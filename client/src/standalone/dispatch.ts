@@ -4,6 +4,7 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+import { dispatchAdmin } from '../admin/phone';
 import type { PlaylistDetail, PlaylistSummary, PlaylistTrack } from '../../../shared/types';
 
 const PLAYLISTS = 'feimao.playlists.v1';
@@ -67,6 +68,8 @@ export async function dispatchPhone(path: string, init?: RequestInit): Promise<u
   const method = (init?.method || 'GET').toUpperCase();
   const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
 
+  const admin = dispatchAdmin(url, method, body);
+  if (admin !== undefined) return admin;
   if (url.pathname === '/api/health') return { ok: true, name: '飞猫音乐', phase: 1 };
   if (url.pathname === '/api/sources' && method === 'GET') {
     return {

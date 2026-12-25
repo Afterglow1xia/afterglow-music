@@ -290,9 +290,10 @@ function MinePage({
         <li><button type="button" onClick={() => onMine('playlists')}><i className="m-ico gold" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 6h10M7 12h10M7 18h10" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></i>歌单<em>{library.playlists.length}</em></button></li>
         <li><button type="button" onClick={() => onMine('local')}><i className="m-ico orange" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 8h6l2 2h8v8H4V8z" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></i>本地音乐<em>0</em></button></li>
         <li><button type="button" onClick={() => onMine('custom')}><i className="m-ico brown" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></i>音源<em>{sourceCount}</em></button></li>
+        <li><button type="button" onClick={() => { location.href = '/admin'; }}><i className="m-ico gold" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 6h14v12H5z" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></i>管理后台<em /></button></li>
       </ul>
       <CoverSetting />
-      <p className="m-legal">v0.5.8 · 个人学习与自用。不绕过会员和版权限制。</p>
+      <p className="m-legal">v0.5.9 · 个人学习与自用。不绕过会员和版权限制。</p>
     </div>
   );
 }

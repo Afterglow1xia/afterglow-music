@@ -1,5 +1,6 @@
 import { Component, StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { AdminApp } from './admin/AdminApp';
 import { App } from './App';
 import './styles.css';
 
@@ -34,10 +35,14 @@ class ErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
 const root = document.getElementById('root');
 if (!root) throw new Error('找不到页面根节点');
 
+if (window.feimaoDesktop) document.documentElement.classList.add('desktop-glass');
+
+const admin = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      {admin ? <AdminApp /> : <App />}
     </ErrorBoundary>
   </StrictMode>,
 );

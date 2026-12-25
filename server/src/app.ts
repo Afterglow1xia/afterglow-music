@@ -2,6 +2,8 @@
 
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { createAdminAuth } from './admin/auth';
+import { registerAdminRoutes } from './admin/routes';
 import { createCustomSourceStore } from './custom/store';
 import { openDatabase } from './db';
 import { createLocalPlugin, initLocalLibrary } from './local/library';
@@ -29,8 +31,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const registry = createRegistry(db, [...options.plugins, createLocalPlugin()], custom);
   const store = createPlaylistStore(db);
   const playback = createPlayback(registry, options.pluginTimeoutMs ?? 8000);
+  const admin = createAdminAuth(db, options.dataDir, () => Number(process.env.PORT) || 3780);
   const app = Fastify({ logger: options.logger ?? false });
   await app.register(cors, { origin: true });
+  registerAdminRoutes(app, {
+    auth: admin,
+    registry,
+    store,
+    custom,
+    pluginTimeoutMs: options.pluginTimeoutMs ?? 8000,
+  });
   registerRoutes(app, {
     registry,
     store,

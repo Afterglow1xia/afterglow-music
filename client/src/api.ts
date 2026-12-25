@@ -12,17 +12,31 @@ import type {
   SourceMeta,
 } from '../../shared/types';
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+function withAdminToken(init?: RequestInit): RequestInit {
+  const headers = new Headers(init?.headers);
+  const token = sessionStorage.getItem('feimao-admin-token');
+  const csrf = document.cookie
+    .split('; ')
+    .find((row) => row.startsWith('feimao_csrf='))
+    ?.slice('feimao_csrf='.length);
+  if (token) headers.set('X-Feimao-Token', token);
+  else if (csrf) headers.set('X-Feimao-Token', decodeURIComponent(csrf));
+  if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  return { ...init, headers };
+}
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const next = withAdminToken(init);
   if (isPhoneApp()) {
     try {
-      return (await dispatchPhone(path, init)) as T;
+      return (await dispatchPhone(path, next)) as T;
     } catch (error) {
       throw new Error(error instanceof Error ? error.message : '手机端请求失败');
     }
   }
   let response: Response;
   try {
-    response = await fetch(path, init);
+    response = await fetch(path, next);
   } catch {
     throw new Error('无法连接飞猫音乐服务。请确认已经运行 npm run dev');
   }

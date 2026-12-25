@@ -12,6 +12,8 @@ import {
 } from 'react';
 import type { LyricLine } from '../../shared/types';
 import { getLyrics, getPlayback } from './api';
+import { Capacitor } from '@capacitor/core';
+import { nativePlayback, usesNativePlayback } from './playback-native';
 
 export interface QueueItem {
   key: string;
@@ -79,6 +81,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [playMode, setPlayMode] = useState<PlayMode>('order');
   const modeRef = useRef<PlayMode>('order');
   const stepRef = useRef<(dir: 1 | -1) => void>(() => undefined);
+  const nativeOn = useRef(false);
+  const playingRef = useRef(false);
 
   const playIndex = useCallback(async (index: number) => {
     const item = queueRef.current[index];
@@ -104,8 +108,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     try {
       const playback = await getPlayback(item.source, item.sourceTrackId);
       if (generation.current !== gen) return;
-      audio.src = playback.streamUrl;
-      await audio.play();
+      const absolute = new URL(playback.streamUrl, location.origin).href;
+      if (usesNativePlayback(playback.streamUrl) || usesNativePlayback(absolute)) {
+        nativeOn.current = true;
+        playingRef.current = true;
+        await nativePlayback.play({
+          url: usesNativePlayback(playback.streamUrl) ? playback.streamUrl : absolute,
+          title: item.title,
+          artist: item.artist,
+          album: item.album,
+          durationMs: item.durationMs,
+        });
+      } else {
+        nativeOn.current = false;
+        audio.src = playback.streamUrl;
+        await audio.play();
+      }
     } catch (error) {
       if (generation.current !== gen) return;
       setState((current) => ({
@@ -172,24 +190,95 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   const toggle = useCallback(() => {
+    if (nativeOn.current) {
+      if (playingRef.current) void nativePlayback.pause();
+      else void nativePlayback.resume();
+      return;
+    }
     const audio = audioRef.current;
     if (!audio?.src) return;
     if (audio.paused) void audio.play().catch(() => undefined);
     else audio.pause();
   }, []);
   const seek = useCallback((time: number) => {
+    if (nativeOn.current) {
+      void nativePlayback.seek({ seconds: Math.max(0, time) });
+      setState((current) => ({ ...current, currentTime: time }));
+      return;
+    }
     const audio = audioRef.current;
     if (!audio || !Number.isFinite(audio.duration)) return;
     audio.currentTime = Math.min(Math.max(0, time), audio.duration);
   }, []);
   const setVolume = useCallback((volume: number) => {
     const nextVolume = Math.min(1, Math.max(0, volume));
+    if (nativeOn.current) void nativePlayback.setVolume({ volume: nextVolume });
     if (audioRef.current) audioRef.current.volume = nextVolume;
     setState((current) => ({ ...current, volume: nextVolume }));
   }, []);
   const setExpanded = useCallback((expanded: boolean) => {
     setState((current) => ({ ...current, expanded }));
   }, []);
+
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'android') return;
+    const time = nativePlayback.addListener('time', (event) => {
+      setState((current) => ({ ...current, currentTime: event.seconds, duration: event.duration || current.duration, status: 'playing' }));
+      playingRef.current = true;
+    });
+    const ended = nativePlayback.addListener('ended', () => stepRef.current(1));
+    const paused = nativePlayback.addListener('paused', () => {
+      playingRef.current = false;
+      setState((current) => ({ ...current, status: 'paused' }));
+    });
+    return () => {
+      void time.then((handle) => handle.remove());
+      void ended.then((handle) => handle.remove());
+      void paused.then((handle) => handle.remove());
+    };
+  }, []);
+
+  useEffect(() => {
+    const item = state.item;
+    if ('mediaSession' in navigator) {
+      if (item) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: item.title,
+          artist: item.artist,
+          album: item.album,
+          artwork: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+        });
+        navigator.mediaSession.playbackState = state.status === 'playing' ? 'playing' : 'paused';
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: Number.isFinite(state.duration) ? state.duration : 0,
+            playbackRate: 1,
+            position: Math.min(state.currentTime, state.duration || state.currentTime),
+          });
+        } catch {
+          // 进度还没就绪时系统会拒绝。
+        }
+      }
+      navigator.mediaSession.setActionHandler('play', () => toggle());
+      navigator.mediaSession.setActionHandler('pause', () => toggle());
+      navigator.mediaSession.setActionHandler('previoustrack', () => prev());
+      navigator.mediaSession.setActionHandler('nexttrack', () => next());
+    }
+    window.feimaoDesktop?.setNowPlaying?.(
+      item ? { title: item.title, artist: item.artist, playing: state.status === 'playing' } : null,
+    );
+    if (item) {
+      localStorage.setItem('feimao.progress', JSON.stringify({ title: item.title, artist: item.artist, seconds: state.currentTime }));
+    }
+  }, [state.item, state.status, state.currentTime, state.duration, toggle, prev, next]);
+
+  useEffect(() => {
+    return window.feimaoDesktop?.onPlaybackCommand?.((command) => {
+      if (command === 'toggle') toggle();
+      if (command === 'next') next();
+      if (command === 'prev') prev();
+    });
+  }, [toggle, next, prev]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -229,10 +318,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }}
         onPlay={() => {
           if (playingGen.current !== generation.current) return;
+          playingRef.current = true;
           setState((current) => ({ ...current, status: 'playing' }));
         }}
         onPause={() => {
           if (playingGen.current !== generation.current) return;
+          playingRef.current = false;
           setState((current) => (current.status === 'loading' ? current : { ...current, status: 'paused' }));
         }}
         onEnded={() => {

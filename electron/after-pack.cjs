@@ -13,8 +13,13 @@ exports.default = async function afterPack(context) {
       if (!KEEP.has(name)) fs.rmSync(path.join(locales, name));
     }
   }
-  for (const name of ['vk_swiftshader.dll', 'vk_swiftshader_icd.json']) {
+  for (const name of ['vk_swiftshader.dll', 'vk_swiftshader_icd.json', 'vulkan-1.dll', 'LICENSES.chromium.html']) {
     const file = path.join(context.appOutDir, name);
+    if (fs.existsSync(file)) fs.rmSync(file);
+  }
+  const bulkyIcons = path.join(context.appOutDir, 'resources', 'client-dist', 'icons');
+  for (const name of ['icon-512.png', 'icon-maskable-512.png']) {
+    const file = path.join(bulkyIcons, name);
     if (fs.existsSync(file)) fs.rmSync(file);
   }
   restoreDict();

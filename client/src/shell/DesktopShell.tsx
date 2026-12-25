@@ -44,6 +44,9 @@ export function DesktopShell() {
           >
             音源
           </button>
+          <button type="button" className="nav-item" onClick={() => { location.href = '/admin'; }}>
+            管理后台
+          </button>
           <span className="nav-rule" />
           <span className={library.online && library.serverOk !== false ? 'net-dot ok' : 'net-dot'}>
             {library.serverOk === false ? '未连接' : library.online ? '在线' : '离线'}
@@ -95,7 +98,7 @@ export function DesktopShell() {
               onPlay={library.playPlaylist}
             />
             <CoverSetting />
-            <p className="rail-legal">v0.5.8 · 个人学习与自用。不绕过会员和版权限制。</p>
+            <p className="rail-legal">v0.5.9 · 个人学习与自用。不绕过会员和版权限制。</p>
           </aside>
           <main>
             {libraryEmpty && center === 'search' ? (

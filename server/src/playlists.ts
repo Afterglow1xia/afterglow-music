@@ -56,6 +56,19 @@ function cleanName(name: string): string {
 }
 
 export function createPlaylistStore(db: DatabaseSync) {
+  try {
+    db.exec(`ALTER TABLE playlists ADD COLUMN sort_index INTEGER NOT NULL DEFAULT 0`);
+  } catch {
+    // 列已经存在。
+  }
+  try {
+    db.exec(`ALTER TABLE playlist_tracks ADD COLUMN position INTEGER NOT NULL DEFAULT 0`);
+  } catch {
+    // 列已经存在。
+  }
+
+  const undoBin = new Map<string, { playlist: PlaylistDetail; expires: number }>();
+
   function requirePlaylist(id: string): PlaylistRow {
     const row = db
       .prepare(
@@ -83,7 +96,7 @@ export function createPlaylistStore(db: DatabaseSync) {
     const tracks = db
       .prepare(
         `SELECT id, playlist_id, source, source_track_id, title, artist, album, duration_ms, added_at
-         FROM playlist_tracks WHERE playlist_id = ? ORDER BY added_at ASC, rowid ASC`,
+         FROM playlist_tracks WHERE playlist_id = ? ORDER BY position ASC, added_at ASC, rowid ASC`,
       )
       .all(id) as unknown as TrackRow[];
     return { ...toSummary(playlist), tracks: tracks.map(mapTrack) };
@@ -95,7 +108,7 @@ export function createPlaylistStore(db: DatabaseSync) {
         .prepare(
           `SELECT p.id, p.name, p.created_at, p.updated_at,
                   (SELECT COUNT(*) FROM playlist_tracks t WHERE t.playlist_id = p.id) AS track_count
-           FROM playlists p ORDER BY p.updated_at DESC`,
+           FROM playlists p ORDER BY p.sort_index ASC, p.updated_at DESC`,
         )
         .all() as unknown as PlaylistRow[];
       return rows.map(toSummary);
@@ -144,10 +157,13 @@ export function createPlaylistStore(db: DatabaseSync) {
       if (Number(count.c) >= 500) throw new HttpError(400, '一个歌单最多 500 首');
       const now = new Date().toISOString();
       const trackId = randomUUID();
+      const maxPosition = db.prepare('SELECT COALESCE(MAX(position), 0) AS p FROM playlist_tracks WHERE playlist_id = ?').get(id) as {
+        p: number;
+      };
       db.prepare(
         `INSERT INTO playlist_tracks
-          (id, playlist_id, source, source_track_id, title, artist, album, duration_ms, added_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (id, playlist_id, source, source_track_id, title, artist, album, duration_ms, added_at, position)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         trackId,
         id,
@@ -158,6 +174,7 @@ export function createPlaylistStore(db: DatabaseSync) {
         input.album.trim().slice(0, 200),
         Number.isFinite(input.durationMs) ? Math.max(0, Math.floor(input.durationMs)) : 0,
         now,
+        Number(maxPosition.p) + 1,
       );
       db.prepare('UPDATE playlists SET updated_at = ? WHERE id = ?').run(now, id);
       const created = db
@@ -173,6 +190,63 @@ export function createPlaylistStore(db: DatabaseSync) {
       const result = db.prepare('DELETE FROM playlist_tracks WHERE playlist_id = ? AND id = ?').run(playlistId, itemId);
       if (Number(result.changes) === 0) throw new HttpError(404, '歌单里没有这首歌');
       db.prepare('UPDATE playlists SET updated_at = ? WHERE id = ?').run(new Date().toISOString(), playlistId);
+    },
+    reorder(ids: string[]): PlaylistSummary[] {
+      ids.forEach((id, index) => {
+        db.prepare('UPDATE playlists SET sort_index = ? WHERE id = ?').run(index, id);
+      });
+      return this.list();
+    },
+    reorderTracks(playlistId: string, ids: string[]): PlaylistDetail {
+      requirePlaylist(playlistId);
+      ids.forEach((id, index) => {
+        db.prepare('UPDATE playlist_tracks SET position = ? WHERE playlist_id = ? AND id = ?').run(index + 1, playlistId, id);
+      });
+      return detail(playlistId);
+    },
+    removeTracks(playlistId: string, ids: string[]): PlaylistDetail {
+      requirePlaylist(playlistId);
+      for (const id of ids) db.prepare('DELETE FROM playlist_tracks WHERE playlist_id = ? AND id = ?').run(playlistId, id);
+      db.prepare('UPDATE playlists SET updated_at = ? WHERE id = ?').run(new Date().toISOString(), playlistId);
+      return detail(playlistId);
+    },
+    removeWithUndo(id: string): { until: number } {
+      const playlist = detail(id);
+      this.remove(id);
+      const until = Date.now() + 5000;
+      undoBin.set(id, { playlist, expires: until });
+      return { until };
+    },
+    undoRemove(id: string): PlaylistDetail {
+      const saved = undoBin.get(id);
+      if (!saved || saved.expires < Date.now()) throw new HttpError(410, '撤销时间已过');
+      undoBin.delete(id);
+      const playlist = saved.playlist;
+      db.prepare('INSERT INTO playlists (id, name, created_at, updated_at, sort_index) VALUES (?, ?, ?, ?, 0)').run(
+        playlist.id,
+        playlist.name,
+        playlist.createdAt,
+        new Date().toISOString(),
+      );
+      for (const [index, track] of playlist.tracks.entries()) {
+        db.prepare(
+          `INSERT INTO playlist_tracks
+            (id, playlist_id, source, source_track_id, title, artist, album, duration_ms, added_at, position)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).run(
+          track.id,
+          playlist.id,
+          track.source,
+          track.sourceTrackId,
+          track.title,
+          track.artist,
+          track.album,
+          track.durationMs,
+          track.addedAt,
+          index + 1,
+        );
+      }
+      return detail(id);
     },
   };
 }

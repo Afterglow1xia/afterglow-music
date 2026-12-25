@@ -1,4 +1,5 @@
 import { PlayerProvider } from './player';
+import { ClosePrompt } from './shell/ClosePrompt';
 import { useAppLayout } from './platform';
 import { PureRoot } from './pure/context';
 import { DesktopShell } from './shell/DesktopShell';
@@ -16,6 +17,7 @@ export function App() {
       <LibraryProvider>
         <PureRoot>
           <ShellSwitch />
+          <ClosePrompt />
         </PureRoot>
       </LibraryProvider>
     </PlayerProvider>

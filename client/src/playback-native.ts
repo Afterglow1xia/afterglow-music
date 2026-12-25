@@ -1,0 +1,24 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+
+export interface NativePlayback {
+  play(options: { url: string; title: string; artist: string; album: string; cover?: string; durationMs: number }): Promise<void>;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
+  seek(options: { seconds: number }): Promise<void>;
+  setVolume(options: { volume: number }): Promise<void>;
+  openBatterySettings(): Promise<void>;
+  addListener(event: 'time', listener: (event: { seconds: number; duration: number }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'ended', listener: () => void): Promise<PluginListenerHandle>;
+  addListener(event: 'paused', listener: (event: { resume: boolean }) => void): Promise<PluginListenerHandle>;
+}
+
+export const nativePlayback = registerPlugin<NativePlayback>('FeimaoPlayback');
+
+export function usesNativePlayback(url: string): boolean {
+  if (Capacitor.getPlatform() !== 'android') return false;
+  return /^(https?:|file:|content:)/.test(url);
+}
+
+export function openBatterySettings(): Promise<void> {
+  return nativePlayback.openBatterySettings();
+}

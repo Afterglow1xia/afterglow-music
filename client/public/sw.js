@@ -3,7 +3,7 @@ const CACHE = 'feimao-shell-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 const OFFLINE_HTML = `<!doctype html><meta charset="utf-8"><title>飞猫音乐</title>
-<body style="margin:0;background:#14110f;color:#f6efe6;font-family:sans-serif">
+<body style="margin:0;background:#bfe8e2;color:#0f2626;font-family:sans-serif">
 <main style="max-width:36rem;padding:32px">
 <h1>飞猫音乐</h1>
 <p>当前没有网络，缓存的页面也还没准备好。请联网后重试。</p>
