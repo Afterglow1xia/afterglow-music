@@ -1,0 +1,419 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { CoverImage } from '../components/CoverImage';
+import { SeekBar, Transport } from '../components/Transport';
+import { type WaveMarker } from '../components/WaveSeek';
+import { useOpenPure } from '../pure/context';
+import { usePlayer } from '../player';
+import { FreeDraggable } from '../components/FreeDraggable';
+import { AudioConsole } from '../components/AudioConsole';
+import { useDspSettings, useSleepState } from '../audio/dspEngine';
+import { useAmbience } from '../audio/ambienceEngine';
+import { SHOWCASE_CAPSULE } from '../audio/showcaseSynth';
+import { usePersonal } from '../personal/themeStore';
+import { useUiConfig } from '../personal/uiConfigStore';
+import { formatClock } from '../format';
+
+export function AmbientFlow({ active }: { active: boolean }) {
+  return (
+    <div className={active ? 'ambient-flow on' : 'ambient-flow'} aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </div>
+  );
+}
+
+export function PlayBar({ compact = false }: { compact?: boolean }) {
+  const player = usePlayer();
+  const openPure = useOpenPure();
+  const { capsules } = usePersonal();
+  const { config: uiConfig } = useUiConfig();
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [eqOpen, setEqOpen] = useState(false);
+  const dsp = useDspSettings();
+  const ambience = useAmbience();
+  const sleep = useSleepState();
+  const ambienceActive = Object.values(ambience).some((v) => v > 0.005);
+  const audioFeatureActive =
+    (dsp.eqEnabled && dsp.preset !== 'flat') ||
+    dsp.reverbMode !== 'off' ||
+    ambienceActive ||
+    sleep.mode !== 'off';
+
+  const audioFeatureTooltip = useMemo(() => {
+    const parts: string[] = [];
+    if (dsp.eqEnabled && dsp.preset !== 'flat') parts.push('EQ 已调音');
+    if (dsp.reverbMode !== 'off') parts.push('声场实验室已开启');
+    if (ambienceActive) parts.push('氛围音景运行中');
+    if (sleep.mode !== 'off') parts.push('日落定时已开启');
+    return parts.length ? `听感调音台 · ${parts.join(' / ')}` : '听感调音台 (EQ / 声场 / 氛围音景 / 日落定时)';
+  }, [dsp.eqEnabled, dsp.preset, dsp.reverbMode, ambienceActive, sleep.mode]);
+
+  const [islandOn, setIslandOn] = useState(false);
+  const [shift, setShift] = useState(0);
+  const [dir, setDir] = useState<'next' | 'prev' | ''>('');
+  const [activeEcho, setActiveEcho] = useState<WaveMarker | null>(null);
+  const firedCapsulesRef = useRef<Set<string>>(new Set());
+  const echoTimerRef = useRef<number>(0);
+  const barRef = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{ x: number; y: number; active: boolean } | null>(null);
+  const lastIndex = useRef(player.index);
+
+  // Active track Time-Capsule markers (including built-in showcase echo)
+  const markers = useMemo<WaveMarker[]>(() => {
+    const item = player.item;
+    if (!item) return [];
+    const list: WaveMarker[] = [];
+    if (item.source === 'showcase') {
+      list.push({
+        id: SHOWCASE_CAPSULE.id,
+        time: SHOWCASE_CAPSULE.time,
+        note: SHOWCASE_CAPSULE.note,
+        lyric: SHOWCASE_CAPSULE.lyric,
+      });
+    }
+    for (const c of capsules) {
+      if (c.trackKey === item.key || (c.trackTitle === item.title && c.trackArtist === item.artist)) {
+        const matchedLine = player.lyrics.find((l) => l.text.trim() === c.text.trim());
+        const markerTime = typeof c.time === 'number' ? c.time : matchedLine?.time;
+        if (typeof markerTime === 'number' && Number.isFinite(markerTime)) {
+          list.push({ id: c.id, time: markerTime, note: c.note || c.text, lyric: c.text });
+        }
+      }
+    }
+    return list;
+  }, [player.item, player.lyrics, capsules]);
+
+  useEffect(() => {
+    firedCapsulesRef.current.clear();
+    setActiveEcho(null);
+    if (echoTimerRef.current) {
+      window.clearTimeout(echoTimerRef.current);
+      echoTimerRef.current = 0;
+    }
+  }, [player.item?.key]);
+
+  useEffect(() => {
+    if (player.status !== 'playing' || markers.length === 0) return;
+    const t = player.currentTime;
+    // Allow re-triggering if user scrubbed back before a marker
+    for (const m of markers) {
+      if (t < m.time - 2.0) firedCapsulesRef.current.delete(m.id);
+    }
+    for (const m of markers) {
+      if (firedCapsulesRef.current.has(m.id)) continue;
+      if (t >= m.time - 0.12 && t <= m.time + 1.2) {
+        firedCapsulesRef.current.add(m.id);
+        setActiveEcho(m);
+        if (echoTimerRef.current) window.clearTimeout(echoTimerRef.current);
+        echoTimerRef.current = window.setTimeout(() => {
+          echoTimerRef.current = 0;
+          setActiveEcho(null);
+        }, 3600);
+        break;
+      }
+    }
+  }, [player.currentTime, player.status, markers]);
+
+  useEffect(() => {
+    void window.feimaoDesktop?.getIsland?.().then((value) => setIslandOn(Boolean(value)));
+    const onOpenEq = () => {
+      setQueueOpen(false);
+      setEqOpen(true);
+    };
+    window.addEventListener('afterglow-open-eq', onOpenEq);
+    return () => window.removeEventListener('afterglow-open-eq', onOpenEq);
+  }, []);
+
+  useEffect(() => {
+    if (player.index === lastIndex.current) return;
+    setDir(player.index >= lastIndex.current ? 'next' : 'prev');
+    lastIndex.current = player.index;
+    const timer = window.setTimeout(() => setDir(''), 420);
+    return () => window.clearTimeout(timer);
+  }, [player.index, player.item?.key]);
+
+  const playing = player.status === 'playing';
+  const duration = player.duration || (player.item ? player.item.durationMs / 1000 : 0);
+  const totalQueueSec = useMemo(
+    () => player.queue.reduce((acc, q) => acc + (q.durationMs ? q.durationMs / 1000 : 0), 0),
+    [player.queue],
+  );
+
+  function onMove(event: PointerEvent<HTMLDivElement>) {
+    const bar = barRef.current;
+    if (!bar || compact) return;
+    const box = bar.getBoundingClientRect();
+    bar.style.setProperty('--gx', `${event.clientX - box.left}px`);
+    bar.style.setProperty('--gy', `${event.clientY - box.top}px`);
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (!compact || !player.item) return;
+    const target = event.target as HTMLElement;
+    // .play-now is itself a <button>; allow swipes that start on it, but not on transport buttons.
+    if (target.closest('.play-mini-controls button, .wave-seek, input')) return;
+    gesture.current = { x: event.clientX, y: event.clientY, active: true };
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    onMove(event);
+    if (!gesture.current?.active) return;
+    const dx = event.clientX - gesture.current.x;
+    const dy = event.clientY - gesture.current.y;
+    if (Math.abs(dx) > Math.abs(dy)) setShift(Math.max(-72, Math.min(72, dx)));
+  }
+
+  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
+    if (!gesture.current?.active) {
+      setShift(0);
+      return;
+    }
+    const dx = event.clientX - gesture.current.x;
+    const dy = event.clientY - gesture.current.y;
+    gesture.current = null;
+    setShift(0);
+    if (dy < -36 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      // Upward swipe on the mobile mini bar opens Pure Mode (ignore horizontal swipes).
+      openPure();
+      return;
+    }
+    if (dx <= -56 && Math.abs(dx) > Math.abs(dy)) player.next();
+    else if (dx >= 56 && Math.abs(dx) > Math.abs(dy)) player.prev();
+  }
+
+  const dock = (
+    <div className={compact ? 'play-dock compact' : 'play-dock'}>
+      <div className="play-fade" aria-hidden="true" />
+      <AmbientFlow active={Boolean(player.item)} />
+      {activeEcho && !eqOpen && !queueOpen && (
+        <div className="ag-capsule-whisper" role="status" aria-live="polite">
+          <span className="ag-capsule-whisper-tag">歌词胶囊</span>
+          <span className="ag-capsule-whisper-sep">·</span>
+          <span className="ag-capsule-whisper-text">“{activeEcho.note}”</span>
+        </div>
+      )}
+      <AudioConsole open={eqOpen} onClose={() => setEqOpen(false)} compact={compact} />
+      {queueOpen && player.queue.length > 0 && (
+        <div className="play-queue" role="dialog" aria-label="播放队列">
+          <header>
+            <div className="play-queue-title">
+              <strong>播放队列</strong>
+              <small className="ag-tabular">
+                {player.queue.length} 首{totalQueueSec > 0 ? ` · ${formatClock(totalQueueSec)}` : ''}
+              </small>
+            </div>
+            <div className="play-queue-actions">
+              <button
+                type="button"
+                className="ghost-button spring-press"
+                onClick={() => {
+                  player.clearQueue();
+                  setQueueOpen(false);
+                }}
+              >
+                清空
+              </button>
+              <button type="button" className="ghost-button spring-press" onClick={() => setQueueOpen(false)}>关闭</button>
+            </div>
+          </header>
+          <ol>
+            {player.queue.map((item, index) => (
+              <li key={`${item.key}-${index}`} className="play-queue-row">
+                <button type="button" className={index === player.index ? 'on' : ''} onClick={() => player.playQueue(player.queue, index)}>
+                  <span>{item.title}</span>
+                  <small>{item.artist}</small>
+                </button>
+                <button
+                  type="button"
+                  className="play-queue-remove"
+                  title="从队列移除"
+                  aria-label={`移除 ${item.title}`}
+                  onClick={() => player.removeFromQueue(index)}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <div
+        ref={barRef}
+        className={(player.item ? 'play-bar' : 'play-bar idle') + (playing ? ' is-playing' : '')}
+        style={compact ? { transform: `translate3d(${shift}px, 0, 0)` } : undefined}
+        onPointerMove={onPointerMove}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => { gesture.current = null; setShift(0); }}
+      >
+        <button
+          type="button"
+          className={dir ? `play-now spring-press slide-${dir}` : 'play-now spring-press'}
+          onClick={() => {
+            if (!player.item) return;
+            if (compact) openPure();
+            else player.setExpanded(true);
+          }}
+          title={compact ? '进入纯享模式' : undefined}
+          disabled={!player.item}
+        >
+          {player.item ? (
+            <CoverImage source={player.item.source} trackId={player.item.sourceTrackId} title={player.item.title} artist={player.item.artist} alt="" />
+          ) : (
+            <span className="play-cover-empty" aria-hidden="true" />
+          )}
+          <i className="play-vinyl-hole" aria-hidden="true" />
+          <span>
+            <strong>{player.item?.title || '未在播放'}</strong>
+            <small>{player.item?.artist || '选一首歌开始听'}</small>
+          </span>
+        </button>
+        {!compact && (
+          <div className="play-center">
+            <Transport
+              playing={playing}
+              loading={player.status === 'loading'}
+              disablePrev={!player.item || (player.playMode !== 'loop' && player.index <= 0)}
+              disableNext={!player.item || (player.playMode !== 'loop' && player.index >= player.queueLength - 1)}
+              onPrev={player.prev}
+              onToggle={player.toggle}
+              onNext={player.next}
+            />
+            {uiConfig.showPlaybarWave && (
+              <SeekBar
+                current={player.currentTime}
+                duration={duration}
+                onSeek={player.seek}
+                playing={playing}
+                markers={markers}
+                activeMarkerId={activeEcho?.id ?? null}
+              />
+            )}
+          </div>
+        )}
+        {compact && (
+          <>
+            <div className="play-mini-controls">
+            <button type="button" className="play-mini-toggle spring-press" aria-label={playing ? '暂停' : '播放'} onClick={player.toggle} disabled={!player.item}>
+              {playing ? (
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <rect x="6.5" y="5" width="3.8" height="14" rx="1.6" fill="currentColor" />
+                  <rect x="13.7" y="5" width="3.8" height="14" rx="1.6" fill="currentColor" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path fill="currentColor" d="M8.2 5.4c0-1 .9-1.6 1.8-1.1l9.4 5.9c.8.5.8 1.7 0 2.2l-9.4 5.9c-.9.5-1.8-.1-1.8-1.1V5.4z" />
+                </svg>
+              )}
+            </button>
+            <button
+              type="button"
+              className="play-mini-next spring-press"
+              aria-label="下一首"
+              title="下一首"
+              onClick={player.next}
+              disabled={!player.item || (player.playMode !== 'loop' && player.index >= player.queueLength - 1)}
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M15.8 5H18v14h-2.2V5zM5.2 5v14l9.6-7L5.2 5z" /></svg>
+            </button>
+            </div>
+            {uiConfig.showPlaybarWave && (
+              <div className="play-mini-wave" aria-hidden="true">
+                <SeekBar
+                  current={player.currentTime}
+                  duration={duration}
+                  onSeek={player.seek}
+                  playing={playing}
+                  compact
+                  markers={markers}
+                  activeMarkerId={activeEcho?.id ?? null}
+                />
+              </div>
+            )}
+          </>
+        )}
+        {!compact && (
+          <div className="play-side">
+            <button
+              type="button"
+              data-eq-trigger="true"
+              className={eqOpen ? 'play-icon play-eq-btn spring-press on' : 'play-icon play-eq-btn spring-press'}
+              onClick={() => { setQueueOpen(false); setEqOpen((value) => !value); }}
+              title={audioFeatureTooltip}
+              aria-label="听感调音台"
+              aria-pressed={eqOpen}
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                <path d="M5 20v-7M5 9V4M12 20v-11M12 5V4M19 20v-5M19 11V4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                <circle cx="5" cy="11" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <circle cx="12" cy="7" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <circle cx="19" cy="13" r="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+              {audioFeatureActive && <i className="play-eq-dot" aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              className="play-icon spring-press"
+              title="纯享模式"
+              aria-label="纯享模式"
+              onClick={openPure}
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={queueOpen ? 'play-icon spring-press on' : 'play-icon spring-press'}
+              title={`播放队列 (${player.queue.length})`}
+              aria-label="播放队列"
+              aria-pressed={queueOpen}
+              disabled={player.queue.length === 0}
+              onClick={() => { setEqOpen(false); setQueueOpen((value) => !value); }}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M4 7h12M4 12h12M4 17h8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                <circle cx="18" cy="16" r="2" fill="currentColor" />
+              </svg>
+            </button>
+            {window.feimaoDesktop?.setIsland && (
+              <button
+                type="button"
+                className={islandOn ? 'play-icon spring-press on' : 'play-icon spring-press'}
+                title={islandOn ? '关闭灵动岛' : '灵动岛'}
+                aria-label={islandOn ? '关闭灵动岛' : '灵动岛'}
+                aria-pressed={islandOn}
+                onClick={() => {
+                  const next = !islandOn;
+                  void window.feimaoDesktop?.setIsland?.(next).then((value) => setIslandOn(Boolean(value)));
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="7.5" cy="12" r="1.6" fill="currentColor"/><path d="M12 12h5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+              </button>
+            )}
+            <label className="play-volume">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path fill="currentColor" d="M4 9h3.2L12 5.2v13.6L7.2 15H4V9z" />
+                <path d="M14.2 10.2a3.2 3.2 0 0 1 0 3.6" stroke="currentColor" strokeWidth="1.5" fill="none" />
+              </svg>
+              <input
+                className="seek volume-range"
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={player.volume}
+                aria-label="音量"
+                style={{ ['--p' as string]: `${player.volume * 100}%` }}
+                onChange={(event) => player.setVolume(Number(event.target.value))}
+              />
+            </label>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  if (compact) return dock;
+  return <FreeDraggable id="playbar">{dock}</FreeDraggable>;
+}

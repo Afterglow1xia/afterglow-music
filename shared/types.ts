@@ -6,6 +6,8 @@ export interface LyricLine {
   text: string;
   /** 音译：拼音、罗马音或韩文罗马字 */
   romanization?: string;
+  /** 为 true 表示 romanization 由服务端自动生成，并非歌词自带的原生音译轨 */
+  romanizationAuto?: boolean;
   /** 翻译。没有来源时留空 */
   translation?: string;
 }

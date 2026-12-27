@@ -10,9 +10,15 @@ export function CoverSetting() {
     return () => window.removeEventListener('feimao-cover-setting', sync);
   }, []);
   return (
-    <div className="cover-setting">
-      <span>没有封面时按歌名补一张图</span>
-      <button type="button" className={on ? 'gold-switch on' : 'gold-switch'} aria-pressed={on} aria-label="网上补封面" onClick={() => setItunesCoverEnabled(!on)} />
-    </div>
+    <button
+      type="button"
+      className={on ? 'rail-foot-btn rail-tool on' : 'rail-foot-btn rail-tool'}
+      aria-pressed={on}
+      aria-label="网上补封面"
+      onClick={() => setItunesCoverEnabled(!on)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="m5.5 17 4.5-4.5 3 3 2.5-2.5 3 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <span>补图 · {on ? '开' : '关'}</span>
+    </button>
   );
 }

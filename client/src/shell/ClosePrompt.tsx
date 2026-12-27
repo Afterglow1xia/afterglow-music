@@ -35,7 +35,7 @@ export function ClosePrompt() {
             记住我的选择
           </label>
           <span style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-            <button type="button" onClick={() => choose('quit')} style={{ height: 36, borderRadius: 999, border: '1px solid rgba(255,255,255,.86)', background: 'rgba(246,253,252,.52)', color: '#0f2626', padding: '0 14px', whiteSpace: 'nowrap', flexShrink: 0, backdropFilter: 'blur(14px) saturate(1.3)', WebkitBackdropFilter: 'blur(14px) saturate(1.3)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.62), 0 6px 16px rgba(15,80,76,.08)' }}>退出飞猫音乐</button>
+            <button type="button" onClick={() => choose('quit')} style={{ height: 36, borderRadius: 999, border: '1px solid rgba(255,255,255,.86)', background: 'rgba(246,253,252,.52)', color: '#0f2626', padding: '0 14px', whiteSpace: 'nowrap', flexShrink: 0, backdropFilter: 'blur(14px) saturate(1.3)', WebkitBackdropFilter: 'blur(14px) saturate(1.3)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.62), 0 6px 16px rgba(15,80,76,.08)' }}>退出 Afterglow</button>
             <button type="button" onClick={() => choose('tray')} style={{ height: 36, borderRadius: 999, border: '1px solid rgba(255,255,255,.58)', background: 'linear-gradient(180deg, rgba(62,206,194,.90), rgba(13,148,136,.84))', color: '#ffffff', fontWeight: 600, padding: '0 14px', whiteSpace: 'nowrap', flexShrink: 0, backdropFilter: 'blur(16px) saturate(1.35)', WebkitBackdropFilter: 'blur(16px) saturate(1.35)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.48), 0 8px 18px rgba(13,148,136,.18)' }}>最小化到托盘</button>
           </span>
         </div>

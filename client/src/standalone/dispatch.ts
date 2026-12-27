@@ -70,7 +70,7 @@ export async function dispatchPhone(path: string, init?: RequestInit): Promise<u
 
   const admin = dispatchAdmin(url, method, body);
   if (admin !== undefined) return admin;
-  if (url.pathname === '/api/health') return { ok: true, name: '飞猫音乐', phase: 1 };
+  if (url.pathname === '/api/health') return { ok: true, name: 'Afterglow', phase: 1 };
   if (url.pathname === '/api/sources' && method === 'GET') {
     return {
       sources: [

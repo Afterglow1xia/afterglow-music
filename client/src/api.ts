@@ -38,7 +38,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(path, next);
   } catch {
-    throw new Error('无法连接飞猫音乐服务。请确认已经运行 npm run dev');
+    throw new Error('无法连接Afterglow服务。请确认已经运行 npm run dev');
   }
   const data = (await response.json().catch(() => ({}))) as { error?: string };
   if (!response.ok) throw new Error(data.error || `请求失败（${response.status}）`);
@@ -148,7 +148,7 @@ export function testCustomSource(config: CustomSourceConfig, keyword: string): P
   });
 }
 
-export function customExamples(): Promise<{ selfBase: string; demo: CustomSourceConfig; netease: CustomSourceConfig }> {
+export function customExamples(): Promise<{ selfBase: string; demo: CustomSourceConfig; netease: CustomSourceConfig; kugou: CustomSourceConfig }> {
   return request('/api/custom-sources/examples');
 }
 

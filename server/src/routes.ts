@@ -3,11 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { demoHttpExample, neteaseTemplate } from './custom/examples';
+import { demoHttpExample, kugouTemplate, neteaseTemplate } from './custom/examples';
 import { listLocalTracks, localCoverBytes, scanLocalFolder } from './local/library';
 import { registerOpenDemo } from './custom/open-demo';
 import { testCustomSource } from './custom/plugin';
 import { normalizeCustomSource, type CustomSourceStore } from './custom/store';
+import { importAccountPlaylists, previewAccount, quickSource } from './custom/account-sync';
 import { HttpError } from './errors';
 import type { PlaylistStore } from './playlists';
 import { isAllowedPlayUrl } from './plugins/http';
@@ -77,6 +78,7 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
     selfBase: deps.selfBaseUrl,
     demo: demoHttpExample(deps.selfBaseUrl),
     netease: neteaseTemplate(),
+    kugou: kugouTemplate(),
   }));
   app.get('/api/custom-sources/export', async () => ({ sources: deps.custom.list() }));
   app.get('/api/custom-sources', async () => ({ sources: deps.custom.list() }));
@@ -105,6 +107,19 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
     const id = paramValue(request.params, 'id');
     deps.custom.remove(id);
     return { ok: true };
+  });
+
+  app.post('/api/account-sync/preview', async (request) => {
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    return previewAccount(body);
+  });
+  app.post('/api/account-sync/import', async (request) => {
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    return importAccountPlaylists(body, { store: deps.store, custom: deps.custom });
+  });
+  app.post('/api/account-sync/quick-source', async (request, reply) => {
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    return reply.code(201).send({ source: quickSource(body, deps.custom) });
   });
 
   app.get('/api/sources', async () => ({ sources: deps.registry.list() }));

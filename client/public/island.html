@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>飞猫音乐灵动岛</title>
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+      .island {
+        margin: 6px auto 0;
+        width: calc(100% - 12px);
+        min-height: 44px;
+        padding: 6px 12px 6px 6px;
+        box-sizing: border-box;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.78);
+        background: rgba(255,255,255,.58);
+        backdrop-filter: blur(32px) saturate(1.8);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.82), 0 12px 28px rgba(21,40,44,.14);
+        color: #1c2426;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .row { display: grid; grid-template-columns: 32px auto minmax(0,1fr); gap: 8px; align-items: center; }
+      img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #e7eef0; }
+      strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+      .wave { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+      .wave i { width: 2px; border-radius: 99px; background: #0891b2; display: block; animation: bar .9s ease-in-out infinite; }
+      .wave i:nth-child(1) { height: 6px; }
+      .wave i:nth-child(2) { height: 11px; animation-delay: .12s; }
+      .wave i:nth-child(3) { height: 8px; animation-delay: .24s; }
+      .wave i:nth-child(4) { height: 13px; animation-delay: .08s; }
+      .wave.off i { animation: none; opacity: .45; }
+      .actions { display: none; justify-content: center; gap: 8px; margin-top: 8px; }
+      .island.open { border-radius: 22px; }
+      .island.open .actions { display: flex; }
+      button {
+        height: 28px; padding: 0 10px; border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.82);
+        background: rgba(255,255,255,.66); color: #0e7490; font-size: 12px;
+      }
+      @keyframes bar { 0%,100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+      @media (prefers-reduced-motion: reduce) { .wave i { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="island" id="island">
+      <div class="row">
+        <img id="cover" alt="" src="/icons/cover-fallback.png" />
+        <span class="wave" id="wave"><i></i><i></i><i></i><i></i></span>
+        <strong id="title">飞猫音乐</strong>
+      </div>
+      <div class="actions">
+        <button type="button" data-cmd="prev">上一首</button>
+        <button type="button" data-cmd="toggle" id="toggle">暂停</button>
+        <button type="button" data-cmd="next">下一首</button>
+      </div>
+    </div>
+    <script>
+      const island = document.getElementById('island');
+      const title = document.getElementById('title');
+      const cover = document.getElementById('cover');
+      const wave = document.getElementById('wave');
+      const toggle = document.getElementById('toggle');
+      function apply(state) {
+        if (!state) return;
+        title.textContent = state.title || '飞猫音乐';
+        cover.src = state.cover || '/icons/cover-fallback.png';
+        wave.className = state.playing ? 'wave' : 'wave off';
+        toggle.textContent = state.playing ? '暂停' : '播放';
+      }
+      const preview = new URLSearchParams(location.search);
+      if (preview.get('preview') === '1') {
+        apply({ title: preview.get('title') || '晚风邮局', cover: preview.get('cover') || '/icons/cover-fallback.png', playing: preview.get('playing') !== '0' });
+        island.classList.add('open');
+      }
+      window.feimaoIsland?.onState(apply);
+      island.addEventListener('mouseenter', () => {
+        island.classList.add('open');
+        window.feimaoIsland?.resize(true);
+      });
+      island.addEventListener('mouseleave', () => {
+        island.classList.remove('open');
+        window.feimaoIsland?.resize(false);
+      });
+      island.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (button) window.feimaoIsland?.command(button.dataset.cmd);
+      });
+    </script>
+  </body>
+</html>

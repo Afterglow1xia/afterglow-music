@@ -19,7 +19,11 @@
     "typecheck": "npm run typecheck -w feimao-server && npm run typecheck -w feimao-client",
     "bundle:server": "esbuild server/src/index.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist-server/index.cjs --external:NeteaseCloudMusicApi --external:kuroshiro --external:kuroshiro-analyzer-kuromoji",
     "pack:win": "npm run build && npm run bundle:server && electron-builder --win nsis portable",
-    "smoke:electron": "node scripts/smoke-electron.mjs"
+    "smoke:electron": "node scripts/smoke-electron.mjs",
+    "build:linux": "npm run build && npm run bundle:server && electron-builder --linux deb AppImage --x64 -c.productName=Afterglow -c.extraMetadata.name=afterglow",
+    "build:linux:deb": "npm run build && npm run bundle:server && electron-builder --linux deb --x64 -c.productName=Afterglow -c.extraMetadata.name=afterglow",
+    "build:linux:appimage": "npm run build && npm run bundle:server && electron-builder --linux AppImage --x64 -c.productName=Afterglow -c.extraMetadata.name=afterglow",
+    "build:linux:arm64": "npm run build && npm run bundle:server && electron-builder --linux deb AppImage --arm64 -c.productName=Afterglow -c.extraMetadata.name=afterglow"
   },
   "dependencies": {
     "kuroshiro": "^1.2.0",
@@ -125,6 +129,59 @@
     },
     "portable": {
       "artifactName": "飞猫音乐-Portable-${version}.${ext}"
+    },
+    "linux": {
+      "executableName": "afterglow",
+      "icon": "assets/icon/linux",
+      "category": "AudioVideo;Audio;Music;Player;",
+      "synopsis": "Afterglow 余晖音乐播放器",
+      "description": "Afterglow：个人使用的多音源余晖音乐播放器。桌面版内置本地服务，支持本地音乐、多音源、歌词与界面自定义。",
+      "maintainer": "Afterglow <afterglow@localhost>",
+      "artifactName": "Afterglow-${version}-${arch}.${ext}",
+      "desktop": {
+        "Name": "Afterglow",
+        "GenericName": "Music Player",
+        "Comment": "Afterglow music player",
+        "Categories": "AudioVideo;Audio;Music;Player;",
+        "StartupWMClass": "Afterglow",
+        "StartupNotify": "true",
+        "Keywords": "music;player;audio;lyrics;afterglow;"
+      },
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "deb": {
+      "packageName": "afterglow",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "libasound2 | libasound2t64",
+        "libgbm1",
+        "libdrm2",
+        "libxkbcommon0",
+        "libxcb-dri3-0",
+        "libpulse0 | pipewire-pulse"
+      ]
     }
-  }
+  },
+  "homepage": "https://github.com/happy839/afterglow"
 }

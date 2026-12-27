@@ -51,13 +51,29 @@ public class FeimaoPlaybackPlugin extends Plugin {
         Intent intent = new Intent(getContext(), PlaybackService.class);
         if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
         else getContext().startService(intent);
+        waitForService(call, 40);
+    }
+
+    private void waitForService(PluginCall call, int tries) {
         getActivity().runOnUiThread(() -> {
             PlaybackService service = PlaybackService.current();
             if (service == null) {
-                call.reject("播放服务还没准备好");
+                if (tries <= 0) {
+                    call.reject("播放服务还没准备好");
+                    return;
+                }
+                getActivity().getWindow().getDecorView().postDelayed(() -> waitForService(call, tries - 1), 50);
                 return;
             }
-            service.play(url, call.getString("title", ""), call.getString("artist", ""), call.getString("album", ""));
+            Double duration = call.getDouble("durationMs", 0d);
+            service.play(
+                call.getString("url", ""),
+                call.getString("title", ""),
+                call.getString("artist", ""),
+                call.getString("album", ""),
+                call.getString("cover", ""),
+                duration == null ? 0L : duration.longValue()
+            );
             call.resolve();
         });
     }
@@ -113,5 +129,11 @@ public class FeimaoPlaybackPlugin extends Plugin {
         JSObject data = new JSObject();
         data.put("resume", resume);
         notifyListeners("paused", data);
+    }
+
+    public void emitSkip(String direction) {
+        JSObject data = new JSObject();
+        data.put("direction", direction);
+        notifyListeners("skip", data);
     }
 }

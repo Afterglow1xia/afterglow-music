@@ -16,9 +16,8 @@ export async function setSystemImmersive(on: boolean): Promise<void> {
     await Immersive.setEnabled({ on }).catch(() => undefined);
     return;
   }
-  if (on) {
-    await document.documentElement.requestFullscreen?.().catch(() => undefined);
-  } else if (document.fullscreenElement) {
+  // In standard web browsers, never auto-invoke requestFullscreen from effects (triggers permission warning).
+  if (!on && document.fullscreenElement) {
     await document.exitFullscreen?.().catch(() => undefined);
   }
 }

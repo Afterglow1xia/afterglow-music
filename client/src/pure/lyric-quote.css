@@ -1,0 +1,38 @@
+.lq-backdrop { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.42); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: lq-fade .22s ease; }
+@keyframes lq-fade { from { opacity: 0 } to { opacity: 1 } }
+.lq-sheet { width: min(960px, 100%); max-height: 92vh; display: flex; flex-direction: column; border-radius: 26px 26px 0 0; background: var(--ag-card-surface-strong, var(--ag-card-bg, #17121d)); color: var(--ag-card-ink, var(--ag-ink)); border: 1px solid var(--ag-card-line, rgba(255,236,224,.12)); box-shadow: 0 -20px 60px rgba(0,0,0,.35); animation: lq-up .32s cubic-bezier(.22,1,.36,1); overflow: hidden; }
+@keyframes lq-up { from { transform: translateY(40px); opacity: .4 } to { transform: none; opacity: 1 } }
+.lq-grab { width: 38px; height: 4px; border-radius: 4px; background: var(--ag-card-ink-3, rgba(255,255,255,.3)); margin: 10px auto 0; }
+.lq-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px 8px; }
+.lq-head strong { display: block; font-size: 16px; }
+.lq-head small { display: block; font-size: 11.5px; color: var(--ag-card-ink-2, var(--ag-ink-2)); margin-top: 2px; }
+.lq-close { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--ag-card-soft, rgba(255,255,255,.08)); color: inherit; cursor: pointer; }
+.lq-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 16px; padding: 6px 18px calc(18px + env(safe-area-inset-bottom)); overflow: auto; }
+.lq-preview { display: flex; justify-content: center; align-items: flex-start; }
+.lq-canvas { width: auto; max-width: 100%; max-height: 62vh; aspect-ratio: 3 / 4; border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.3); display: block; }
+.lq-controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lq-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lq-style, .lq-count { border: 1px solid var(--ag-card-line, rgba(255,236,224,.14)); background: transparent; color: var(--ag-card-ink-2, var(--ag-ink-2)); border-radius: 999px; padding: 8px 6px; font-size: 12.5px; cursor: pointer; }
+.lq-style.on, .lq-count.on { background: var(--ag-accent-soft, rgba(245,162,99,.18)); border-color: var(--ag-card-accent, var(--ag-amber)); color: var(--ag-card-accent, var(--ag-amber)); font-weight: 600; }
+.lq-range { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 16px; background: var(--ag-card-soft, rgba(255,255,255,.05)); }
+.lq-range-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.lq-range-row > span { width: 48px; color: var(--ag-card-ink-2, var(--ag-ink-2)); }
+.lq-range-row button:not(.lq-count) { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--ag-card-line, rgba(255,255,255,.14)); background: transparent; color: inherit; cursor: pointer; font-size: 18px; }
+.lq-range-row button:disabled { opacity: .35; cursor: default; }
+.lq-range-row em { font-style: normal; min-width: 52px; text-align: center; }
+.lq-counts { display: flex; gap: 6px; flex-wrap: wrap; }
+.lq-count { padding: 5px 10px; }
+.lq-count:disabled { opacity: .35; }
+.lq-lines { margin: 2px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ag-card-ink-2, var(--ag-ink-2)); display: flex; flex-direction: column; gap: 3px; }
+.lq-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lq-btn { border-radius: 14px; padding: 11px 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--ag-card-accent, var(--ag-amber)); background: transparent; color: var(--ag-card-accent, var(--ag-amber)); }
+.lq-btn.primary { border: none; color: #fff; background: var(--glass-btn, linear-gradient(135deg, var(--ag-amber), var(--ag-aura-2))); }
+.lq-notice { margin: 0; font-size: 12px; color: var(--ag-card-accent, var(--ag-amber)); text-align: center; }
+@media (max-width: 640px) {
+  .lq-body { grid-template-columns: 1fr; gap: 12px; }
+  .lq-canvas { max-height: 40vh; }
+}
+@media (min-width: 641px) {
+  .lq-backdrop { align-items: center; }
+  .lq-sheet { border-radius: 26px; }
+}

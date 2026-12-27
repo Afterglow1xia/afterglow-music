@@ -8,6 +8,7 @@ import { PureEntry } from '../pure/PureStage';
 import { publishMediaSession, useCoverArt } from '../covers/useCoverArt';
 import { activeLyricIndex } from '../format';
 import { usePlayer } from '../player';
+import { AmbientFlow } from './PlayBar';
 
 /** 手机全屏：上滑看歌词，下滑或点唱片回到黑胶。 */
 export function NowPlaying() {
@@ -33,7 +34,7 @@ export function NowPlaying() {
 
   function onTouchStart(event: TouchEvent) {
     const target = event.target as HTMLElement;
-    if (target.closest('input, .lyric-toolbar, .lyric-scroll, .transport, .seek-label, .chevron')) return;
+    if (target.closest('input, .lyric-toolbar, .lyric-scroll, .transport, .seek-label, .wave-seek, .chevron')) return;
     const touch = event.changedTouches[0];
     start.current = { x: touch.clientX, y: touch.clientY };
   }
@@ -67,6 +68,7 @@ export function NowPlaying() {
       onTouchEnd={onTouchEnd}
     >
       <CoverWash src={art.url} />
+      <AmbientFlow active={playing} />
       <PureEntry onOpen={openPure} />
       <button type="button" className="chevron" aria-label="关闭" onClick={() => player.setExpanded(false)}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -116,7 +118,7 @@ export function NowPlaying() {
       )}
       {player.error && <p className="player-error">{player.error}</p>}
       <div className="m-now-foot">
-        <SeekBar current={player.currentTime} duration={duration} onSeek={player.seek} />
+        <SeekBar current={player.currentTime} duration={duration} onSeek={player.seek} playing={playing} />
         <Transport
           playing={playing}
           loading={player.status === 'loading'}

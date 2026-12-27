@@ -99,3 +99,53 @@ export function neteaseTemplate(): CustomSourceConfig {
     },
   };
 }
+
+/** 酷狗自建接口（KuGouMusicApi 风格）的空表。根地址由用户自己填写。 */
+export function kugouTemplate(): CustomSourceConfig {
+  return {
+    id: 'c-kugouapi',
+    name: '酷狗自建接口模板',
+    enabled: false,
+    baseUrl: 'http://127.0.0.1:3001',
+    headers: {},
+    search: {
+      method: 'GET',
+      path: '/search?keywords={keyword}&page={page}&pagesize=20',
+      listPath: 'data.lists',
+      idPath: 'FileHash',
+      titlePath: 'SongName',
+      artistPath: 'SingerName',
+      albumPath: 'AlbumName',
+      durationPath: 'Duration',
+      durationUnit: 's',
+      coverPath: 'Image',
+    },
+    getPlayUrl: {
+      method: 'GET',
+      path: '/song/url?hash={id}',
+      urlPath: 'data.0.play_url',
+    },
+    getLyric: {
+      method: 'GET',
+      path: '/search/lyric?hash={id}',
+      lyricPath: 'candidates.0.id',
+    },
+    getCover: {
+      method: 'GET',
+      path: '/search?keywords={id}',
+      coverPath: 'data.lists.0.Image',
+    },
+    getPlaylist: {
+      method: 'GET',
+      path: '/playlist/track/all?id={id}',
+      namePath: 'data.list_info.name',
+      listPath: 'data.info',
+      idPath: 'hash',
+      titlePath: 'name',
+      artistPath: 'singername',
+      albumPath: 'album_name',
+      durationPath: 'duration',
+      durationUnit: 'ms',
+    },
+  };
+}

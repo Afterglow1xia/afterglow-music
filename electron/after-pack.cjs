@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { restoreDict } = require('./dict-pack.cjs');
+const { installLinuxLauncher } = require('./linux/after-pack-linux.cjs');
 
 const KEEP = new Set(['en-US.pak', 'zh-CN.pak']);
 
@@ -22,5 +23,6 @@ exports.default = async function afterPack(context) {
     const file = path.join(bulkyIcons, name);
     if (fs.existsSync(file)) fs.rmSync(file);
   }
+  installLinuxLauncher(context);
   restoreDict();
 };

@@ -213,7 +213,7 @@ export function AdminApp() {
       <nav className="nav">
         <button type="button" className="brand" onClick={() => { location.href = '/'; }}>
           <img className="logo" src="/icons/icon-32.png" alt="" />
-          <span><strong>飞猫音乐</strong><small>管理后台</small></span>
+          <span><strong>Afterglow</strong><small>管理后台</small></span>
         </button>
         {NAV.map((item) => (
           <button key={item.id} type="button" className={active === item.id ? 'item on' : 'item'} onClick={() => go(item.id)}>{item.label}</button>
@@ -710,7 +710,7 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
       {confirm ? (
         <div className="modal-mask"><div className="modal" role="dialog">
           <div style={{ display: 'flex', justifyContent: 'space-between' }}><h2>从曲库移出这 {picked.length} 首？</h2><button type="button" className="x" onClick={() => setConfirm(false)}>×</button></div>
-          <p>这些歌会从飞猫的歌曲库里去掉，硬盘上的文件还在。</p>
+          <p>这些歌会从Afterglow 的歌曲库里去掉，硬盘上的文件还在。</p>
           <div className="actions">
             <button type="button" className="btn ghost" onClick={() => setConfirm(false)}>取消</button>
             <button type="button" className="btn solid-danger" onClick={() => {
@@ -1063,13 +1063,13 @@ function Login({ onDone, lockedText }: { onDone: () => void; lockedText: string 
   return (
     <div className="admin" style={{ display: 'grid', placeItems: 'center' }}>
       <div className="modal" style={{ width: 380 }}>
-        <div className="brand"><img className="logo" src="/icons/icon-32.png" alt="" /><strong>飞猫音乐</strong></div>
+        <div className="brand"><img className="logo" src="/icons/icon-32.png" alt="" /><strong>Afterglow</strong></div>
         <h2 style={{ marginTop: 8 }}>{lockedText && !error.includes('锁定') && !error.includes('密码') ? '无法打开' : '登录管理后台'}</h2>
-        {lockedText && !error.includes('密码') && !error.includes('锁定') ? <p className="sub">在飞猫音乐里打开设置，点「管理后台」。</p> : (
+        {lockedText && !error.includes('密码') && !error.includes('锁定') ? <p className="sub">在Afterglow里打开设置，点「管理后台」。</p> : (
           <>
             {locked ? <p className="sub">{error}</p> : null}
             <label className="field" style={{ marginTop: 14 }}>密码<span className={locked ? 'box off' : 'box'}><input type={show ? 'text' : 'password'} value={password} disabled={locked} onChange={(event) => setPassword(event.target.value)} /><button type="button" className="x" aria-label={show ? '藏' : '看'} onClick={() => setShow((value) => !value)}><Eye off={show} /></button></span>{error && !locked ? <span className="errtext">{error}</span> : null}</label>
-            {!locked ? <p className="sub">忘记密码？在电脑上的飞猫音乐里重设</p> : null}
+            {!locked ? <p className="sub">忘记密码？在电脑上的Afterglow里重设</p> : null}
             <button type="button" className={locked ? 'btn off' : 'btn gold'} style={{ width: '100%', marginTop: 16 }} disabled={locked} onClick={() => {
               void request('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) }).then(() => onDone()).catch((reason: Error) => setError(reason.message));
             }}>{locked ? '请稍后再试' : '登录'}</button>

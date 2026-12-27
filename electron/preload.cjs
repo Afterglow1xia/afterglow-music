@@ -24,4 +24,6 @@ contextBridge.exposeInMainWorld('feimaoDesktop', {
     ipcRenderer.on('playback-command', listener);
     return () => ipcRenderer.removeListener('playback-command', listener);
   },
+  getIsland: () => ipcRenderer.invoke('island-get'),
+  setIsland: (on) => ipcRenderer.invoke('island-set', Boolean(on)),
 });

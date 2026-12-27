@@ -94,7 +94,8 @@ async function waitForHealth() {
 
 async function cdp(expression) {
   const list = await fetch(`http://127.0.0.1:${debugPort}/json/list`).then((response) => response.json());
-  const page = list.find((item) => item.type === 'page' && item.webSocketDebuggerUrl);
+  const page = list.find((item) => item.type === 'page' && item.webSocketDebuggerUrl && !String(item.url || '').includes('island.html'))
+    || list.find((item) => item.type === 'page' && item.webSocketDebuggerUrl);
   if (!page) throw new Error('没有找到可调试的窗口页面');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {

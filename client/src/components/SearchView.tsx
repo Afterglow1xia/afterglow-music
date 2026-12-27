@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AggregatedTrack } from '../../../shared/types';
 import { searchTracks } from '../api';
 import { CoverImage } from './CoverImage';
@@ -7,11 +7,12 @@ import { usePlayer } from '../player';
 
 
 interface Props {
+  initialQuery?: string;
   onPlay: (track: AggregatedTrack, list: AggregatedTrack[]) => void;
   onAdd: (track: AggregatedTrack) => void;
 }
 
-export function SearchView({ onPlay, onAdd }: Props) {
+export function SearchView({ initialQuery = '', onPlay, onAdd }: Props) {
   const player = usePlayer();
   const [query, setQuery] = useState('');
   const [tracks, setTracks] = useState<AggregatedTrack[]>([]);
@@ -20,6 +21,12 @@ export function SearchView({ onPlay, onAdd }: Props) {
   const [message, setMessage] = useState('先在「自定义音源」里添加音源，或播放本地音乐和歌单。');
   const [searched, setSearched] = useState(false);
   const seq = useRef(0);
+
+  useEffect(() => {
+    if (initialQuery.trim()) void run(initialQuery);
+    // 只在带入的关键词变化时自动搜一次。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
   async function run(text: string) {
     const q = text.trim();
@@ -53,6 +60,7 @@ export function SearchView({ onPlay, onAdd }: Props) {
         className="search-row"
         onSubmit={(event) => {
           event.preventDefault();
+          (event.currentTarget.querySelector('input') as HTMLInputElement | null)?.blur();
           void run(query);
         }}
       >
@@ -62,7 +70,21 @@ export function SearchView({ onPlay, onAdd }: Props) {
           placeholder="搜索歌名、歌手或专辑"
           aria-label="搜索"
           maxLength={80}
+          enterKeyHint="search"
         />
+        {query && (
+          <button
+            type="button"
+            className="search-clear"
+            aria-label="清空搜索"
+            onClick={(event) => {
+              setQuery('');
+              (event.currentTarget.parentElement?.querySelector('input') as HTMLInputElement | null)?.focus();
+            }}
+          >
+            ×
+          </button>
+        )}
         <button className="primary-button" type="submit" disabled={loading}>
           {loading ? '搜索中' : '搜索'}
         </button>
@@ -76,7 +98,16 @@ export function SearchView({ onPlay, onAdd }: Props) {
           ))}
         </ul>
       )}
-      {message && <p className="empty">{message}</p>}
+      {message && (
+        <div className="empty-rows-card">
+          <p className="empty">{message}</p>
+          <div className="empty-rows-actions">
+            <button type="button" className="primary-button spring-press" onClick={() => player.playShowcase()}>
+              试听示例曲
+            </button>
+          </div>
+        </div>
+      )}
       {searched && tracks.length > 0 && (
         <p className="result-count">
           {tracks.length} 首结果。同一首歌的不同音源已经合并，播放时会选能播的那个。

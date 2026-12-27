@@ -1,0 +1,430 @@
+/* 歌曲分类 · Afterglow 暗房琥珀烟熏玻璃（独立样式文件，仅由 CategoryBar.tsx 引入） */
+
+.cat-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cat-section.is-overview {
+  margin-top: 22px;
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255, 240, 232, 0.045), rgba(255, 240, 232, 0.015));
+  box-shadow: inset 0 1px 0 rgba(255, 236, 220, 0.08), inset 0 0 0 1px rgba(255, 226, 204, 0.05);
+}
+
+.cat-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 4px;
+  min-width: 0;
+}
+
+.cat-head-title {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: rgba(255, 214, 178, 0.82);
+  white-space: nowrap;
+}
+
+.cat-head-note {
+  font-size: 11.5px;
+  color: rgba(235, 222, 215, 0.46);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 4px 2px 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+.cat-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.cat-pill-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.cat-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 240, 232, 0.05);
+  color: rgba(244, 232, 224, 0.74);
+  font: inherit;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 230, 0.07), inset 0 0 0 1px rgba(255, 226, 204, 0.06);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  transition: background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease, transform 0.18s ease;
+}
+
+.cat-pill:hover {
+  background: rgba(255, 240, 232, 0.09);
+  color: #fff4ea;
+}
+
+.cat-pill:active {
+  transform: scale(0.97);
+}
+
+.cat-pill.is-active {
+  background: linear-gradient(150deg, rgba(245, 170, 108, 0.3), rgba(214, 112, 84, 0.2));
+  color: #fff3e6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 196, 0.28),
+    inset 0 0 0 1px rgba(255, 190, 132, 0.42),
+    0 0 18px rgba(245, 158, 96, 0.22);
+}
+
+.cat-pill.is-custom {
+  padding-right: 26px;
+}
+
+.cat-count {
+  font-style: normal;
+  font-size: 10.5px;
+  line-height: 16px;
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 240, 232, 0.08);
+  color: rgba(255, 226, 200, 0.7);
+}
+
+.cat-pill.is-active .cat-count {
+  background: rgba(255, 214, 170, 0.22);
+  color: #fff1e2;
+}
+
+.cat-pill-del {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: rgba(255, 226, 204, 0.55);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cat-pill-del:hover {
+  background: rgba(226, 98, 116, 0.22);
+  color: #ffd9d2;
+}
+
+.cat-create-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.cat-pill.cat-new {
+  background: transparent;
+  color: rgba(255, 206, 160, 0.86);
+  box-shadow: inset 0 0 0 1px rgba(255, 190, 132, 0.28);
+}
+
+.cat-pill.cat-new:hover,
+.cat-pill.cat-new.is-open {
+  background: rgba(245, 162, 99, 0.12);
+  color: #ffe2c6;
+}
+
+.cat-create-pop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 3px 4px 3px 6px;
+  border-radius: 999px;
+  background: rgba(22, 18, 24, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 220, 0.1), inset 0 0 0 1px rgba(255, 196, 140, 0.22), 0 10px 30px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: cat-pop-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cat-create-pop input {
+  width: 132px;
+  height: 26px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #fff4ea;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 0 6px;
+}
+
+.cat-create-pop input::placeholder {
+  color: rgba(235, 222, 215, 0.38);
+}
+
+.cat-create-ok {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(150deg, rgba(245, 170, 108, 0.42), rgba(214, 112, 84, 0.3));
+  color: #fff6ec;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cat-create-cancel {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(235, 222, 215, 0.6);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cat-create-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 12px;
+  z-index: 5;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #ffd2c8;
+  background: rgba(40, 20, 22, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(226, 98, 116, 0.3);
+}
+
+@keyframes cat-pop-in {
+  from { opacity: 0; transform: translateX(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 歌曲行分类标签 */
+.song-row.has-cat-pill {
+  grid-template-columns: 32px 42px minmax(0, 1.6fr) minmax(0, 0.9fr) auto 56px auto;
+}
+
+.cat-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: rgba(255, 222, 196, 0.72);
+  background: rgba(255, 240, 232, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 214, 180, 0.12);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cat-tag:hover,
+.cat-tag.is-open {
+  color: #fff1e2;
+  background: rgba(245, 162, 99, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 190, 132, 0.36);
+}
+
+.cat-tag.is-manual {
+  color: #ffd9b0;
+  box-shadow: inset 0 0 0 1px rgba(255, 190, 132, 0.34);
+}
+
+.cat-empty-filter {
+  margin: 6px 0 0;
+  padding: 18px 14px;
+  border-radius: 14px;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(235, 222, 215, 0.55);
+  background: rgba(255, 240, 232, 0.025);
+}
+
+/* 分类选择浮层 */
+.cat-picker {
+  position: fixed;
+  z-index: 1200;
+  width: 232px;
+  padding: 12px;
+  border-radius: 16px;
+  color: #f6ebe3;
+  background: linear-gradient(165deg, rgba(30, 24, 30, 0.94), rgba(16, 13, 18, 0.96));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 220, 0.1),
+    inset 0 0 0 1px rgba(255, 206, 160, 0.14),
+    0 18px 48px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  animation: cat-picker-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cat-picker-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.cat-picker-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.cat-picker-head strong {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-picker-head small {
+  font-size: 11px;
+  color: rgba(235, 222, 215, 0.5);
+}
+
+.cat-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cat-pick {
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 240, 232, 0.05);
+  color: rgba(244, 232, 224, 0.78);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 204, 0.05);
+}
+
+.cat-pick:hover {
+  background: rgba(255, 240, 232, 0.1);
+  color: #fff4ea;
+}
+
+.cat-pick.is-active {
+  background: linear-gradient(150deg, rgba(245, 170, 108, 0.34), rgba(214, 112, 84, 0.22));
+  color: #fff3e6;
+  box-shadow: inset 0 0 0 1px rgba(255, 190, 132, 0.45), 0 0 14px rgba(245, 158, 96, 0.2);
+}
+
+.cat-pick-auto {
+  width: 100%;
+  margin-top: 8px;
+  height: 28px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 214, 178, 0.8);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 190, 132, 0.2);
+}
+
+.cat-pick-auto:hover {
+  background: rgba(245, 162, 99, 0.1);
+}
+
+/* 手机端：触控友好、不产生横向页面溢出 */
+.ag-mobile .cat-section,
+.m-shell .cat-section {
+  margin: 0 0 10px;
+}
+
+.ag-mobile .cat-bar,
+.m-shell .cat-bar {
+  margin: 0 -16px;
+  padding: 4px 16px 6px;
+  max-width: none;
+  width: calc(100% + 32px);
+}
+
+.ag-mobile .cat-pill,
+.m-shell .cat-pill {
+  height: 34px;
+  padding: 0 15px;
+  font-size: 13px;
+}
+
+.ag-mobile .cat-pill.is-custom,
+.m-shell .cat-pill.is-custom {
+  padding-right: 28px;
+}
+
+@media (max-width: 760px) {
+  .song-row.has-cat-pill {
+    grid-template-columns: 40px minmax(0, 1fr) auto auto;
+    gap: 10px;
+    padding: 8px 8px;
+  }
+  .song-row.has-cat-pill .song-index,
+  .song-row.has-cat-pill .song-album,
+  .song-row.has-cat-pill .song-time {
+    display: none;
+  }
+  .song-row.has-cat-pill .cat-tag {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+  .cat-head-note {
+    font-size: 11px;
+  }
+}

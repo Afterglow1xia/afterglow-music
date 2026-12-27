@@ -1,0 +1,476 @@
+/**
+ * Afterglow 统一配色引擎（BIB-27）
+ * 主题预设 + 按区域自定义颜色 → 解析为完整调色板 → 写入 <html> 的 --ag-* 变量。
+ * themeStore 与 uiConfigStore 都只调用这里的 applyUnifiedPalette，保证单一事实来源。
+ */
+
+export type ThemePresetId =
+  | 'afterglow'
+  | 'midnight'
+  | 'dawn'
+  | 'cyan-mist'
+  | 'synthwave'
+  | 'daylight'
+  | 'sakura';
+
+export type ColorMode = 'light' | 'dark';
+
+export interface ThemePreset {
+  id: ThemePresetId;
+  name: string;
+  en: string;
+  mode: ColorMode;
+  bg: string;
+  bgMid: string;
+  bgHorizon: string;
+  cardBg: string;
+  navBg: string;
+  playbarBg: string;
+  accent: string;
+  rose: string;
+  indigo: string;
+  lyricColor: string;
+  swatch: [string, string, string];
+}
+
+export const THEME_PRESETS: readonly ThemePreset[] = [
+  {
+    id: 'daylight',
+    name: '经典白',
+    en: 'Classic White',
+    mode: 'light',
+    bg: '#f6f7f9',
+    bgMid: '#f6f7f9',
+    bgHorizon: '#f6f7f9',
+    cardBg: '#ffffff',
+    navBg: '#ffffff',
+    playbarBg: '#ffffff',
+    accent: '#e63946',
+    rose: '#2f80ed',
+    indigo: '#c9d6ea',
+    lyricColor: '#e63946',
+    swatch: ['#f6f7f9', '#e63946', '#2f80ed'],
+  },
+  {
+    id: 'afterglow',
+    name: '暗夜黑',
+    en: 'Night Black',
+    mode: 'dark',
+    bg: '#111215',
+    bgMid: '#111215',
+    bgHorizon: '#111215',
+    cardBg: '#1b1c21',
+    navBg: '#16171b',
+    playbarBg: '#1b1c21',
+    accent: '#e63946',
+    rose: '#ff6b6b',
+    indigo: '#3a3d47',
+    lyricColor: '#ff6b72',
+    swatch: ['#111215', '#e63946', '#f2f3f5'],
+  },
+  {
+    id: 'midnight',
+    name: '酷狗蓝',
+    en: 'Kugou Blue',
+    mode: 'light',
+    bg: '#f3f7fc',
+    bgMid: '#f3f7fc',
+    bgHorizon: '#f3f7fc',
+    cardBg: '#ffffff',
+    navBg: '#ffffff',
+    playbarBg: '#ffffff',
+    accent: '#2b7cff',
+    rose: '#5aa2ff',
+    indigo: '#c7dbf7',
+    lyricColor: '#2b7cff',
+    swatch: ['#f3f7fc', '#2b7cff', '#9cc3ff'],
+  },
+  {
+    id: 'cyan-mist',
+    name: '冰川青',
+    en: 'Glacier Teal',
+    mode: 'light',
+    bg: '#eef7f7',
+    bgMid: '#eef7f7',
+    bgHorizon: '#eef7f7',
+    cardBg: '#ffffff',
+    navBg: '#ffffff',
+    playbarBg: '#ffffff',
+    accent: '#0d9488',
+    rose: '#14b8a6',
+    indigo: '#bfe3df',
+    lyricColor: '#0f766e',
+    swatch: ['#eef7f7', '#0d9488', '#5eead4'],
+  },
+  {
+    id: 'dawn',
+    name: '暖阳米',
+    en: 'Warm Ivory',
+    mode: 'light',
+    bg: '#faf6f1',
+    bgMid: '#faf6f1',
+    bgHorizon: '#faf6f1',
+    cardBg: '#ffffff',
+    navBg: '#ffffff',
+    playbarBg: '#ffffff',
+    accent: '#e06d44',
+    rose: '#f0a35e',
+    indigo: '#ecd9c8',
+    lyricColor: '#d6553a',
+    swatch: ['#faf6f1', '#e06d44', '#f0a35e'],
+  },
+  {
+    id: 'sakura',
+    name: '樱花粉',
+    en: 'Sakura Pink',
+    mode: 'light',
+    bg: '#fdf4f7',
+    bgMid: '#fdf4f7',
+    bgHorizon: '#fdf4f7',
+    cardBg: '#ffffff',
+    navBg: '#ffffff',
+    playbarBg: '#ffffff',
+    accent: '#e04f82',
+    rose: '#f472b6',
+    indigo: '#f6d3e0',
+    lyricColor: '#d6336c',
+    swatch: ['#fdf4f7', '#e04f82', '#f9a8d4'],
+  },
+  {
+    id: 'synthwave',
+    name: '深紫夜',
+    en: 'Deep Violet',
+    mode: 'dark',
+    bg: '#181226',
+    bgMid: '#181226',
+    bgHorizon: '#181226',
+    cardBg: '#221a33',
+    navBg: '#1c1529',
+    playbarBg: '#221a33',
+    accent: '#a855f7',
+    rose: '#c084fc',
+    indigo: '#3b2d57',
+    lyricColor: '#c99bff',
+    swatch: ['#181226', '#a855f7', '#e9d5ff'],
+  },
+];
+
+export const THEME_PRESET_IDS: ReadonlySet<string> = new Set(THEME_PRESETS.map((p) => p.id));
+
+export function getPreset(id: string | null | undefined): ThemePreset {
+  return THEME_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0];
+}
+
+/** 按区域自定义的颜色字段；'' 表示「随主题自动」 */
+export interface ZoneColors {
+  canvasBg: string;
+  cardBg: string;
+  navBg: string;
+  playbarBg: string;
+  accentColor: string;
+  aura2Color: string;
+  textColor: string;
+  lyricColor: string;
+}
+
+export type ZoneKey = keyof ZoneColors;
+
+export const ZONE_KEYS: readonly ZoneKey[] = [
+  'canvasBg',
+  'cardBg',
+  'navBg',
+  'playbarBg',
+  'accentColor',
+  'aura2Color',
+  'textColor',
+  'lyricColor',
+];
+
+export const EMPTY_ZONES: ZoneColors = {
+  canvasBg: '',
+  cardBg: '',
+  navBg: '',
+  playbarBg: '',
+  accentColor: '',
+  aura2Color: '',
+  textColor: '',
+  lyricColor: '',
+};
+
+export function isHexColor(v: unknown): v is string {
+  return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.trim());
+}
+
+export function hexToRgb(hex: string): [number, number, number] {
+  const clean = (hex || '').replace('#', '').trim();
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return [245, 162, 99];
+  return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
+}
+
+export function rgbToHex(r: number, g: number, b: number): string {
+  const c = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+export function rgba(hex: string, alpha: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/** 线性混合：t=0 → a，t=1 → b */
+export function mix(a: string, b: string, t: number): string {
+  const [ar, ag, ab] = hexToRgb(a);
+  const [br, bg, bb] = hexToRgb(b);
+  return rgbToHex(ar + (br - ar) * t, ag + (bg - ag) * t, ab + (bb - ab) * t);
+}
+
+export function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function isLightHex(hex: string): boolean {
+  return relativeLuminance(hex) > 0.36;
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const DARK_INK = '#1b1f2a';
+const LIGHT_INK = '#fff8f0';
+
+/** 在给定底色上可读的文字色（略带底色色相，避免死黑/死白） */
+export function inkFor(bg: string): { ink: string; ink2: string; ink3: string; light: boolean } {
+  const light = isLightHex(bg);
+  if (light) {
+    const ink = mix(DARK_INK, bg, 0.08);
+    return { ink, ink2: rgba(ink, 0.68), ink3: rgba(ink, 0.46), light: true };
+  }
+  const ink = mix(LIGHT_INK, bg, 0.04);
+  return { ink, ink2: rgba(ink, 0.66), ink3: rgba(ink, 0.42), light: false };
+}
+
+/** 让强调色在底色上作为文字时仍然清晰：浅底压暗，深底提亮 */
+export function accentForText(accent: string, bg: string): string {
+  let c = accent;
+  const light = isLightHex(bg);
+  for (let i = 0; i < 8 && contrastRatio(c, bg) < 3.2; i++) {
+    c = light ? mix(c, '#000000', 0.16) : mix(c, '#ffffff', 0.16);
+  }
+  return c;
+}
+
+export interface ResolvedPalette {
+  preset: ThemePreset;
+  canvasBg: string;
+  bgMid: string;
+  bgHorizon: string;
+  cardBg: string;
+  navBg: string;
+  playbarBg: string;
+  accent: string;
+  aura2: string;
+  lyric: string;
+  text: string;
+  mode: ColorMode;
+}
+
+export interface ThemeLike {
+  presetId: string;
+  customAccent?: string | null;
+}
+
+export function resolvePalette(theme: ThemeLike, zones: Partial<ZoneColors>): ResolvedPalette {
+  const preset = getPreset(theme.presetId);
+  const pick = (v: string | undefined, fallback: string) => (isHexColor(v) ? v.toLowerCase() : fallback);
+
+  const canvasBg = pick(zones.canvasBg, preset.bg);
+  const canvasCustom = canvasBg !== preset.bg;
+  const canvasLight = isLightHex(canvasBg);
+
+  // 卡片 / 导航 / 播放栏：未单独指定时，若用户改了全局背景，则由背景推导；否则用主题预设
+  const derive = (toward: string, amount: number) => mix(canvasBg, toward, amount);
+  const autoSurface = (presetValue: string) => {
+    if (!canvasCustom) return presetValue;
+    return canvasLight ? derive('#ffffff', 0.62) : derive('#ffffff', 0.07);
+  };
+  const cardBg = pick(zones.cardBg, autoSurface(preset.cardBg));
+  const navBg = pick(zones.navBg, canvasCustom ? (canvasLight ? derive('#ffffff', 0.7) : derive('#ffffff', 0.05)) : preset.navBg);
+  const playbarBg = pick(zones.playbarBg, canvasCustom ? (canvasLight ? derive('#ffffff', 0.78) : derive('#ffffff', 0.09)) : preset.playbarBg);
+
+  const accent = pick(zones.accentColor, isHexColor(theme.customAccent) ? theme.customAccent!.toLowerCase() : preset.accent);
+  const aura2 = pick(zones.aura2Color, preset.rose);
+  const lyricBase = pick(zones.lyricColor, accent === preset.accent ? preset.lyricColor : accent);
+  const text = pick(zones.textColor, '');
+
+  const bgMid = canvasCustom ? (canvasLight ? derive('#000000', 0.025) : derive('#ffffff', 0.035)) : preset.bgMid;
+  const bgHorizon = canvasCustom ? (canvasLight ? derive('#000000', 0.055) : derive('#ffffff', 0.07)) : preset.bgHorizon;
+
+  return {
+    preset,
+    canvasBg,
+    bgMid,
+    bgHorizon,
+    cardBg,
+    navBg,
+    playbarBg,
+    accent,
+    aura2,
+    lyric: lyricBase,
+    text,
+    mode: canvasLight ? 'light' : 'dark',
+  };
+}
+
+function setZoneInk(root: HTMLElement, prefix: string, bg: string, textOverride: string) {
+  const auto = inkFor(bg);
+  let ink = auto.ink;
+  let ink2 = auto.ink2;
+  let ink3 = auto.ink3;
+  if (textOverride && contrastRatio(textOverride, bg) >= 2.6) {
+    ink = textOverride;
+    ink2 = rgba(textOverride, 0.7);
+    ink3 = rgba(textOverride, 0.48);
+  }
+  root.style.setProperty(`--ag-${prefix}-ink`, ink);
+  root.style.setProperty(`--ag-${prefix}-ink-2`, ink2);
+  root.style.setProperty(`--ag-${prefix}-ink-3`, ink3);
+  root.style.setProperty(`--ag-${prefix}-line`, auto.light ? 'rgba(20, 28, 40, 0.10)' : 'rgba(255, 236, 224, 0.12)');
+  root.style.setProperty(`--ag-${prefix}-soft`, auto.light ? 'rgba(20, 28, 40, 0.05)' : 'rgba(255, 244, 236, 0.06)');
+  return auto.light ? 'light' : 'dark';
+}
+
+export function applyUnifiedPalette(theme: ThemeLike, zones: Partial<ZoneColors>): ResolvedPalette {
+  const p = resolvePalette(theme, zones);
+  const root = document.documentElement;
+  const s = root.style;
+  const [ar, ag, ab] = hexToRgb(p.accent);
+  const [br, bgc, bb] = hexToRgb(p.canvasBg);
+  const [sr, sg, sb] = hexToRgb(p.aura2);
+  const [cr, cg, cb] = hexToRgb(p.cardBg);
+  const light = p.mode === 'light';
+
+  s.setProperty('--ag-bg', p.canvasBg);
+  s.setProperty('--bg', p.canvasBg);
+  s.setProperty('--ag-bg-mid', p.bgMid);
+  s.setProperty('--ag-bg-horizon', p.bgHorizon);
+  s.setProperty('--ag-canvas-rgb', `${br}, ${bgc}, ${bb}`);
+
+  s.setProperty('--ag-card-bg', p.cardBg);
+  s.setProperty('--ag-card-rgb', `${cr}, ${cg}, ${cb}`);
+  s.setProperty('--ag-nav-bg', p.navBg);
+  s.setProperty('--ag-playbar-bg', p.playbarBg);
+
+  s.setProperty('--ag-amber', p.accent);
+  s.setProperty('--accent', p.accent);
+  s.setProperty('--aura', p.accent);
+  s.setProperty('--gold', p.accent);
+  s.setProperty('--ag-accent-rgb', `${ar}, ${ag}, ${ab}`);
+  s.setProperty('--aura-soft', rgba(p.accent, 0.34));
+  s.setProperty('--ag-line-warm', rgba(p.accent, light ? 0.42 : 0.32));
+  s.setProperty('--ag-aura-1', rgba(p.accent, 0.28));
+  s.setProperty('--ag-accent-soft', rgba(p.accent, light ? 0.14 : 0.16));
+  s.setProperty('--ag-accent-soft-2', rgba(p.accent, light ? 0.22 : 0.26));
+
+  s.setProperty('--ag-rose', p.aura2);
+  s.setProperty('--aura-glow', p.aura2);
+  s.setProperty('--ag-aura2-rgb', `${sr}, ${sg}, ${sb}`);
+  s.setProperty('--ag-aura-2', rgba(p.aura2, 0.24));
+
+  // 全局文字
+  const base = inkFor(p.canvasBg);
+  const ink = p.text && contrastRatio(p.text, p.canvasBg) >= 2.2 ? p.text : base.ink;
+  const ink2 = p.text && ink === p.text ? rgba(p.text, 0.7) : base.ink2;
+  const ink3 = p.text && ink === p.text ? rgba(p.text, 0.48) : base.ink3;
+  s.setProperty('--ag-ink', ink);
+  s.setProperty('--ag-ink-2', ink2);
+  s.setProperty('--ag-ink-3', ink3);
+  s.setProperty('--text', ink);
+  s.setProperty('--muted', ink2);
+  s.setProperty('--ag-muted', ink2);
+  s.setProperty('--ag-accent-ink', accentForText(p.accent, p.canvasBg));
+  s.setProperty('--ag-lyric-active', accentForText(p.lyric, p.canvasBg));
+  s.setProperty('--ag-lyric-idle', ink2);
+  s.setProperty('--ag-on-accent', isLightHex(p.accent) ? '#1a1420' : '#ffffff');
+
+  if (light) {
+    s.setProperty('--ag-line', 'rgba(22, 30, 46, 0.10)');
+    s.setProperty('--line', 'rgba(22, 30, 46, 0.10)');
+    s.setProperty('--ag-glass', rgba(p.cardBg, 0.72));
+    s.setProperty('--ag-glass-strong', rgba(p.cardBg, 0.9));
+    s.setProperty('--ag-glass-highlight', 'rgba(255, 255, 255, 0.85)');
+    s.setProperty('--ag-input-bg', 'rgba(255, 255, 255, 0.72)');
+    s.setProperty('--ag-shadow', '0 18px 44px -18px rgba(30, 41, 59, 0.22)');
+    s.setProperty('--ag-soft-fill', 'rgba(22, 30, 46, 0.045)');
+    s.setProperty('--ag-soft-fill-2', 'rgba(22, 30, 46, 0.075)');
+    s.setProperty('--glass-bg', rgba(p.cardBg, 0.86));
+    s.setProperty('--glass-strong', rgba(p.cardBg, 0.92));
+    s.setProperty('--glass-line', 'rgba(22, 30, 46, 0.10)');
+    s.setProperty('--surface', 'rgba(255, 255, 255, 0.6)');
+    s.setProperty('--surface-2', 'rgba(255, 255, 255, 0.8)');
+  } else {
+    s.setProperty('--ag-line', 'rgba(255, 236, 224, 0.10)');
+    s.setProperty('--line', 'rgba(255, 236, 224, 0.10)');
+    s.setProperty('--ag-glass', 'rgba(255, 244, 236, 0.045)');
+    s.setProperty('--ag-glass-strong', rgba(p.cardBg, 0.72));
+    s.setProperty('--ag-glass-highlight', 'rgba(255, 242, 230, 0.16)');
+    s.setProperty('--ag-input-bg', 'rgba(255, 244, 236, 0.05)');
+    s.setProperty('--ag-shadow', '0 24px 60px rgba(0, 0, 0, 0.34)');
+    s.setProperty('--ag-soft-fill', 'rgba(255, 244, 236, 0.045)');
+    s.setProperty('--ag-soft-fill-2', 'rgba(255, 244, 236, 0.08)');
+    s.setProperty('--glass-bg', rgba(p.cardBg, 0.66));
+    s.setProperty('--glass-strong', rgba(p.cardBg, 0.86));
+    s.setProperty('--glass-line', 'rgba(255, 236, 224, 0.12)');
+    s.setProperty('--surface', 'rgba(255, 244, 236, 0.045)');
+    s.setProperty('--surface-2', 'rgba(255, 244, 236, 0.075)');
+  }
+  s.setProperty(
+    '--glass-btn',
+    `linear-gradient(135deg, ${rgba(p.accent, 0.94)}, ${rgba(p.aura2, 0.9)})`,
+  );
+  s.setProperty('--glass-cyan', rgba(p.accent, 0.12));
+
+  const cardMode = setZoneInk(root, 'card', p.cardBg, p.text);
+  const navMode = setZoneInk(root, 'nav', p.navBg, p.text);
+  const playbarMode = setZoneInk(root, 'playbar', p.playbarBg, p.text);
+  s.setProperty('--ag-nav-accent', accentForText(p.accent, p.navBg));
+  s.setProperty('--ag-playbar-accent', accentForText(p.accent, p.playbarBg));
+  s.setProperty('--ag-card-accent', accentForText(p.accent, p.cardBg));
+
+  const [nr, ng, nb] = hexToRgb(p.navBg);
+  const [pr, pg, pb] = hexToRgb(p.playbarBg);
+  s.setProperty('--ag-nav-rgb', `${nr}, ${ng}, ${nb}`);
+  s.setProperty('--ag-playbar-rgb', `${pr}, ${pg}, ${pb}`);
+  s.setProperty('--ag-card-surface', rgba(p.cardBg, isLightHex(p.cardBg) ? 0.82 : 0.62));
+  s.setProperty('--ag-card-surface-strong', rgba(p.cardBg, isLightHex(p.cardBg) ? 0.96 : 0.92));
+  s.setProperty('--ag-nav-surface', rgba(p.navBg, isLightHex(p.navBg) ? 0.86 : 0.78));
+  s.setProperty('--ag-playbar-surface', rgba(p.playbarBg, isLightHex(p.playbarBg) ? 0.9 : 0.8));
+  s.setProperty('--ag-canvas-surface', rgba(p.canvasBg, 0.92));
+
+  root.dataset.agColorMode = p.mode;
+  root.dataset.agCardMode = cardMode;
+  root.dataset.agNavMode = navMode;
+  root.dataset.agPlaybarMode = playbarMode;
+  root.dataset.agTheme = p.preset.id;
+  root.style.colorScheme = p.mode;
+  return p;
+}
+
+/* ---------- 主题预设切换广播：任何入口切换预设，都清空按区域的手动覆盖 ---------- */
+export const PRESET_EVENT = 'afterglow:theme-preset-applied';
+
+export function broadcastPresetApplied(id: string): void {
+  try {
+    window.dispatchEvent(new CustomEvent(PRESET_EVENT, { detail: id }));
+  } catch {
+    /* ignore */
+  }
+}

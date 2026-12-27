@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { PlaylistDetail, PlaylistSummary, PlaylistTrack } from '../../../shared/types';
 import { CoverImage } from './CoverImage';
-import { formatDuration } from '../format';
-import { usePlayer } from '../player';
+import { TrackRows } from '../shell/TrackRows';
 
 interface Props {
   playlists: PlaylistSummary[];
@@ -17,6 +16,7 @@ interface Props {
   onBack?: () => void;
   backLabel?: string;
   rail?: boolean;
+  covers?: Record<string, { source: string; trackId: string; title: string; artist: string } | undefined>;
 }
 
 export function PlaylistBrowser({
@@ -32,8 +32,8 @@ export function PlaylistBrowser({
   onBack,
   backLabel = '返回搜索',
   rail = false,
+  covers = {},
 }: Props) {
-  const player = usePlayer();
   const [name, setName] = useState('');
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -79,7 +79,7 @@ export function PlaylistBrowser({
           )}
           {playlists.length === 0 && !adding && (
             <button type="button" className="rail-empty" onClick={() => setAdding(true)}>
-              + 新建歌单
+              暂无歌单 · 点 + 新建
             </button>
           )}
           <ul>
@@ -90,6 +90,13 @@ export function PlaylistBrowser({
                   className={active?.id === playlist.id ? 'rail-item on' : 'rail-item'}
                   onClick={() => onSelect(playlist.id)}
                 >
+                  <span className="rail-thumb">
+                    {covers[playlist.id] ? (
+                      <CoverImage source={covers[playlist.id]!.source} trackId={covers[playlist.id]!.trackId} title={covers[playlist.id]!.title} artist={covers[playlist.id]!.artist} alt="" />
+                    ) : (
+                      <i aria-hidden="true" />
+                    )}
+                  </span>
                   <strong>{playlist.name}</strong>
                   <span>{playlist.trackCount}</span>
                 </button>
@@ -185,45 +192,20 @@ export function PlaylistBrowser({
                 </div>
               </div>
               {active.tracks.length === 0 && <p className="empty">这个歌单还是空的。去搜索里点「加入歌单」。</p>}
-              <div className="track-list">
-                {active.tracks.map((track, index) => (
-                  <article
-                    className={
-                      player.item && player.item.source === track.source && player.item.sourceTrackId === track.sourceTrackId
-                        ? 'track is-playing'
-                        : 'track'
-                    }
-                    key={track.id}
-                    onClick={() => onPlay(active.tracks, index)}
-                  >
-                    <CoverImage source={track.source} trackId={track.sourceTrackId} title={track.title} artist={track.artist} alt="" width={56} height={56} />
-                    <div className="track-text">
-                      <h3>{track.title}</h3>
-                      <p>
-                        {track.artist}
-                        {track.album ? ` · ${track.album}` : ''}
-                      </p>
-                      <div className="badges">
-                        <span className="badge">{track.source === 'demo' ? '演示' : track.source}</span>
-                        <span className="duration">{formatDuration(track.durationMs)}</span>
-                      </div>
-                    </div>
-                    <div className="track-actions">
-                      <button
-                        type="button"
-                        className="add-dot"
-                        aria-label="移出歌单"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          void onRemoveTrack(active.id, track.id);
-                        }}
-                      >
-                        –
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
+              <TrackRows
+                tracks={active.tracks.map((track) => ({
+                  key: track.id,
+                  title: track.title,
+                  artist: track.artist,
+                  album: track.album,
+                  durationMs: track.durationMs,
+                  source: track.source,
+                  sourceName: track.source,
+                  sourceTrackId: track.sourceTrackId,
+                }))}
+                onPlay={(index) => onPlay(active.tracks, index)}
+                onRemove={(item) => void onRemoveTrack(active.id, item.key)}
+              />
             </>
           )}
         </div>

@@ -1,0 +1,96 @@
+/* 词境工坊 · 4 种歌词排版 */
+.ll-picker { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; border: 1px solid var(--ag-card-line, rgba(255,236,224,.12)); background: var(--ag-card-soft, rgba(255,244,236,.05)); color: var(--ag-card-ink, var(--ag-ink)); }
+.ll-picker.is-bare { padding: 0; border: none; background: transparent; }
+.ll-picker-head strong { display: block; font-size: 13.5px; }
+.ll-picker-head small { display: block; font-size: 11px; color: var(--ag-card-ink-2, var(--ag-ink-2)); margin-top: 2px; }
+.ll-picker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ll-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--ag-card-line, rgba(255,236,224,.14)); background: transparent; color: var(--ag-card-ink-2, var(--ag-ink-2)); font-size: 11.5px; cursor: pointer; }
+.ll-opt.on { border-color: var(--ag-card-accent, var(--ag-amber)); color: var(--ag-card-accent, var(--ag-amber)); background: var(--ag-accent-soft, rgba(245,162,99,.14)); }
+.ll-glyph { display: flex; flex-direction: column; gap: 3px; width: 34px; height: 22px; justify-content: center; }
+.ll-glyph b { display: block; height: 3px; border-radius: 2px; background: currentColor; opacity: .8; }
+.ll-glyph-cinema b { margin: 0 auto; }
+.ll-glyph-cinema b:nth-child(1) { width: 60%; } .ll-glyph-cinema b:nth-child(2) { width: 90%; } .ll-glyph-cinema b:nth-child(3) { width: 50%; }
+.ll-glyph-magazine b:nth-child(1) { width: 85%; } .ll-glyph-magazine b:nth-child(2) { width: 65%; } .ll-glyph-magazine b:nth-child(3) { width: 75%; }
+.ll-glyph-vertical { flex-direction: row-reverse; align-items: stretch; }
+.ll-glyph-vertical b { width: 3px; height: auto; }
+.ll-glyph-vertical b:nth-child(1) { height: 80%; } .ll-glyph-vertical b:nth-child(2) { height: 100%; } .ll-glyph-vertical b:nth-child(3) { height: 65%; }
+.ll-glyph-depth3d b:nth-child(1) { width: 50%; margin: 0 auto; opacity: .3; filter: blur(.6px); }
+.ll-glyph-depth3d b:nth-child(2) { width: 95%; margin: 0 auto; height: 4px; }
+.ll-glyph-depth3d b:nth-child(3) { width: 55%; margin: 0 auto; opacity: .3; filter: blur(.6px); }
+@media (max-width: 420px) { .ll-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ll-opt { flex-direction: row; justify-content: center; } }
+
+.lyric-quote-btn { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; border: 1px solid var(--ag-line-warm, rgba(245,162,99,.35)); background: var(--ag-accent-soft, rgba(245,162,99,.12)); color: var(--ag-lyric-active, var(--ag-amber)); border-radius: 999px; padding: 4px 10px; font-size: 11.5px; cursor: pointer; }
+.lyric-pure-bar { display: flex; align-items: center; gap: 8px; }
+
+/* 杂志左对齐 */
+.lyric-sheet-pure.lyric-layout-magazine .verse { text-align: left !important; align-items: flex-start !important; padding-left: 6%; padding-right: 4%; }
+.lyric-sheet-pure.lyric-layout-magazine .verse .verse-lines,
+.lyric-sheet-pure.lyric-layout-magazine .verse .lyric-main-text { align-items: flex-start !important; text-align: left !important; justify-content: flex-start !important; }
+.lyric-sheet-pure.lyric-layout-magazine .verse .verse-text { text-align: left !important; }
+.lyric-sheet-pure.lyric-layout-magazine .verse .verse-text-original { font-size: clamp(26px, 3.2vw, 44px) !important; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+.lyric-sheet-pure.lyric-layout-magazine .verse { opacity: .55; transform-origin: left center; }
+.lyric-sheet-pure.lyric-layout-magazine .verse.on { opacity: 1; }
+
+/* 竖排诗笺 */
+.lyric-sheet-pure.lyric-layout-vertical .lyric-scroll { display: flex; flex-direction: row-reverse; align-items: center; overflow-x: auto; overflow-y: hidden; gap: 10px; padding: 4% 8%; }
+.lyric-sheet-pure.lyric-layout-vertical .verse { writing-mode: vertical-rl; text-orientation: mixed; flex: 0 0 auto; height: 86%; max-height: 86%; padding: 10px 6px !important; text-align: start !important; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-lines,
+.lyric-sheet-pure.lyric-layout-vertical .verse .lyric-main-text { flex-direction: row-reverse; align-items: flex-start; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text-original { font-size: clamp(22px, 3vw, 38px) !important; letter-spacing: .12em; }
+.lyric-sheet-pure.lyric-layout-vertical .verse.on { transform: none !important; }
+
+/* 3D 景深柔焦 */
+.lyric-sheet-pure.lyric-layout-depth3d .lyric-scroll { perspective: 900px; }
+.lyric-sheet-pure.lyric-layout-depth3d .verse { transition: filter .45s ease, opacity .45s ease, transform .45s cubic-bezier(.22,1,.36,1); transform-style: preserve-3d; }
+.lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="1"] { filter: blur(1.2px); opacity: .62; transform: translateZ(-40px) scale(.97); }
+.lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="2"] { filter: blur(2px); opacity: .42; transform: translateZ(-90px) scale(.94); }
+.lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="3"] { filter: blur(2.6px); opacity: .28; transform: translateZ(-140px) scale(.91); }
+.lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="4"] { filter: blur(3px); opacity: .18; transform: translateZ(-180px) scale(.88); }
+.lyric-sheet-pure.lyric-layout-depth3d .verse.on { filter: none; opacity: 1; transform: translateZ(30px) scale(1.06); }
+
+/* 竖排诗笺修正：每句只占自身列宽，避免被撑成整屏宽 */
+.lyric-sheet-pure.lyric-layout-vertical .lyric-scroll { width: 100%; max-width: 100%; justify-content: flex-start; }
+.lyric-sheet-pure.lyric-layout-vertical .verse {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: 0 0 auto !important;
+  height: auto !important;
+  max-height: 80% !important;
+  text-orientation: upright;
+  overflow: visible;
+}
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-lines,
+.lyric-sheet-pure.lyric-layout-vertical .verse .lyric-main-text { width: auto !important; max-width: none !important; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-actions { margin-top: 8px; }
+.lyric-sheet-pure .lyric-pure-bar { justify-content: flex-end; }
+.lyric-sheet-pure.lyric-layout-vertical .verse,
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-lines,
+.lyric-sheet-pure.lyric-layout-vertical .verse .lyric-main-text,
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text { max-height: none !important; height: auto !important; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text { white-space: nowrap; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text-original { font-size: clamp(20px, 2.4vw, 32px) !important; }
+.lyric-sheet-pure.lyric-layout-vertical .lyric-scroll { align-items: center; }
+
+/* 竖排诗笺：限制每句高度在歌词区内，过长自动折成下一列，不再上下溢出 */
+.lyric-sheet-pure.lyric-layout-vertical .lyric-scroll { align-items: center; padding-top: 8px; padding-bottom: 8px; }
+.lyric-sheet-pure.lyric-layout-vertical .verse {
+  max-height: 100% !important;
+  height: auto !important;
+  overflow: visible;
+  box-sizing: border-box;
+}
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-lines,
+.lyric-sheet-pure.lyric-layout-vertical .verse .lyric-main-text,
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text {
+  max-height: min(46vh, 330px) !important;
+}
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text { white-space: normal !important; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text-original { font-size: clamp(18px, 2vw, 26px) !important; letter-spacing: .08em; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-actions { margin-top: 6px; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-lines,
+.lyric-sheet-pure.lyric-layout-vertical .verse .lyric-main-text,
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text { max-height: min(52vh, 400px) !important; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-text-original { font-size: clamp(17px, 1.8vw, 23px) !important; letter-spacing: .06em; }
+.lyric-sheet-pure.lyric-layout-vertical .verse { background: transparent !important; box-shadow: none !important; }
+.lyric-sheet-pure.lyric-layout-vertical .verse .verse-actions { display: none !important; }

@@ -68,7 +68,14 @@ export function readLyrics(value: unknown): LyricLine[] {
     const time = Number(record.time ?? record.t ?? 0);
     const text = asText(record.text ?? record.lineLyric ?? record.lyric);
     if (!text || !Number.isFinite(time) || time < 0) continue;
-    lines.push({ time, text });
+    const romanization = asText(record.romanization ?? record.roma ?? record.romaji ?? record.transliteration).trim();
+    const translation = asText(record.translation ?? record.trans).trim();
+    lines.push({
+      time,
+      text,
+      ...(romanization ? { romanization } : {}),
+      ...(translation ? { translation } : {}),
+    });
   }
   return lines.sort((a, b) => a.time - b.time);
 }

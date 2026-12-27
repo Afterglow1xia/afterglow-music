@@ -1,138 +1,375 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AggregatedTrack } from '../../../shared/types';
-import { searchTracks } from '../api';
+import { getPlaylist, localTracks, searchTracks } from '../api';
 import { CustomSources } from '../components/CustomSources';
 import { LocalMusic } from '../components/LocalMusic';
 import { PlaylistBrowser } from '../components/PlaylistBrowser';
 import { CoverImage } from '../components/CoverImage';
-import { CoverSetting } from '../covers/CoverSetting';
+import { ProfilePage } from '../personal/ProfilePage';
+import { PlatformSyncCard } from '../components/PlatformSyncCard';
+import { PersonalBgLayer } from '../personal/themeStore';
+import { useUiConfig, type MobileTabId } from '../personal/uiConfigStore';
 import { formatDuration, preferredVariant } from '../format';
-import { usePlayer } from '../player';
+import { usePlayer, type QueueItem } from '../player';
 import { StatusBanners, useLibrary } from './library';
 import { NowPlaying } from './NowPlaying';
+import { PlayBar } from './PlayBar';
+import { PlaylistGrid, TrackRows } from './TrackRows';
+import { CategoryBar } from '../components/CategoryBar';
+import { ALL_CATEGORY } from '../library/categories';
+import { readLikedTracks, readRecent, toQueue } from './history';
+import { SmartPlaylistSection } from '../library/SmartPlaylistSection';
 import '../mobile.css';
 import '../chrome.css';
+import '../liquid.css';
+import '../afterglow.css';
 
-type Tab = 'discover' | 'search' | 'mine';
-type Mine = 'menu' | 'playlists' | 'local' | 'custom';
+const SHOWCASE_MOODS = [
+  { id: 'horizon', title: '示例曲 · 轻快钢琴', desc: '内置示例 · 从头播放', tone: 'tone-a', startAt: 0 },
+  { id: 'darkroom', title: '示例曲 · 温暖低音', desc: '内置示例 · 从 0:13 播放', tone: 'tone-b', startAt: 13.5 },
+  { id: 'stardust', title: '示例曲 · 夜间节奏', desc: '内置示例 · 从 0:24 播放', tone: 'tone-c', startAt: 24.5 },
+] as const;
+
+type Tab = MobileTabId;
+type Mine = 'menu' | 'playlists' | 'local' | 'custom' | 'recent' | 'liked';
+
+interface LocalTrack {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  durationMs: number;
+}
+
+function MobileTabIcon({ id }: { id: MobileTabId }) {
+  switch (id) {
+    case 'discover':
+      return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.5"/><path d="M12 8l2 6-6-2z" fill="currentColor"/></svg>;
+    case 'search':
+      return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.5"/><path d="M16 16l4 4" stroke="currentColor" strokeWidth="1.5"/></svg>;
+    case 'mine':
+      return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3" fill="none" stroke="currentColor" strokeWidth="1.5"/><path d="M6 18c1.2-2.4 3-3.6 6-3.6S16.8 15.6 18 18" fill="none" stroke="currentColor" strokeWidth="1.5"/></svg>;
+    case 'recent':
+      return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.5"/><path d="M12 8v4l2.8 1.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>;
+    case 'liked':
+      return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19s-6-3.6-6-8a3.2 3.2 0 0 1 6-1.4A3.2 3.2 0 0 1 18 11c0 4.4-6 8-6 8z" fill="none" stroke="currentColor" strokeWidth="1.5"/></svg>;
+    case 'local':
+      return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h6l2 2h8v8H4V8z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>;
+    case 'sources':
+      return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>;
+  }
+}
 
 export function MobileShell() {
-  const library = useLibrary();
   const player = usePlayer();
+  const library = useLibrary();
+  const { config: uiConfig } = useUiConfig();
   const [tab, setTab] = useState<Tab>('discover');
   const [mine, setMine] = useState<Mine>('menu');
   const [playlistOpen, setPlaylistOpen] = useState(false);
+  const [docked, setDocked] = useState(false);
+  const lastScroll = useRef(0);
+
+  const enabledTabs = uiConfig.mobileTabItems.filter((item) => item.enabled);
+
+  useEffect(() => {
+    if (enabledTabs.length > 0 && !enabledTabs.some((t) => t.id === tab)) {
+      setTab(enabledTabs[0].id);
+    }
+  }, [enabledTabs, tab]);
+
+  const recentTracks = tab === 'recent' ? readRecent().map(toQueue) : [];
+  const likedTracks = tab === 'liked' ? readLikedTracks().map(toQueue) : [];
 
   return (
-    <div className="m-shell">
-      <div className="m-body">
-        <StatusBanners />
-        {tab === 'discover' && (
-          <Discover
-            onOpenPlaylist={() => { setTab('mine'); setMine('playlists'); setPlaylistOpen(true); }}
-            onAddSource={() => { setTab('mine'); setMine('custom'); }}
-            onLocal={() => { setTab('mine'); setMine('local'); }}
-          />
-        )}
-        {tab === 'search' && <MobileSearch />}
-        {tab === 'mine' && (
-          <MinePage
-            mine={mine}
-            playlistOpen={playlistOpen}
-            onMine={setMine}
-            onPlaylistOpen={setPlaylistOpen}
-          />
-        )}
-      </div>
-      {player.item && !player.expanded && (
-        <div className="m-mini">
-          <button type="button" className="m-mini-main" onClick={() => player.setExpanded(true)}>
-            <CoverImage source={player.item.source} trackId={player.item.sourceTrackId} title={player.item.title} artist={player.item.artist} alt="" />
-            <span>
-              <strong>{player.item.title}</strong>
-              <small>{player.item.artist}</small>
-            </span>
-          </button>
-          <button type="button" className="m-mini-play" aria-label={player.status === 'playing' ? '暂停' : '播放'} onClick={player.toggle}>
-            {player.status === 'playing' ? (
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path fill="currentColor" d="M6 4h4.2v16H6V4zm7.8 0H18v16h-4.2V4z" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path fill="currentColor" d="M8 5.2v13.6l11-6.8L8 5.2z" />
-              </svg>
-            )}
-          </button>
-          <i style={{ width: `${progress(player.currentTime, player.duration || player.item.durationMs / 1000)}%` }} />
-        </div>
-      )}
-      {!(tab === 'mine' && mine === 'custom') && <nav className="m-tabs" aria-label="手机导航">
-        <button type="button" aria-selected={tab === 'discover'} onClick={() => setTab('discover')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M12 8l2 6-6-2z" fill="currentColor"/></svg>
-          发现
-        </button>
-        <button type="button" aria-selected={tab === 'search'} onClick={() => setTab('search')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M16 16l4 4" stroke="currentColor" strokeWidth="1.6"/></svg>
-          搜索
-        </button>
-        <button type="button" aria-selected={tab === 'mine'} onClick={() => setTab('mine')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M6 18c1.2-2.4 3-3.6 6-3.6S16.8 15.6 18 18" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
-          我的
-        </button>
-      </nav>}
-      {player.expanded && <NowPlaying />}
-    </div>
-  );
-}
+      <div className={docked ? 'm-shell ag-mobile dock-collapsed' : 'm-shell ag-mobile'}>
+        <PersonalBgLayer />
 
-function progress(current: number, duration: number): number {
-  if (!duration) return 0;
-  return Math.max(0, Math.min(100, (current / duration) * 100));
-}
-
-function Discover({ onOpenPlaylist, onAddSource, onLocal }: { onOpenPlaylist: () => void; onAddSource: () => void; onLocal: () => void }) {
-  const library = useLibrary();
-
-  return (
-    <div className="m-page">
-      <h1 className="m-discover-title">发现</h1>
-      {library.playlists.length === 0 ? (
-        <>
-          <section className="m-guide">
-            <div className="m-guide-art" aria-hidden="true">
-              <span className="vinyl-stage"><span className="vinyl-rotor"><span className="vinyl-label"><img src="/icons/cover-fallback.png" alt="" className="cover-fallback" /></span></span></span>
+        <div
+          className="m-body"
+          onScroll={(event) => {
+            const top = event.currentTarget.scrollTop;
+            const delta = top - lastScroll.current;
+            lastScroll.current = top;
+            if (delta > 10 && top > 24) setDocked(true);
+            else if (delta < -8) setDocked(false);
+          }}
+          onPointerDown={() => setDocked(false)}
+        >
+          <StatusBanners />
+          <div key={`${tab}-${mine}`} className="ag-view-enter">
+          {tab === 'discover' && (
+            <Discover
+              onOpenPlaylist={() => { setTab('mine'); setMine('playlists'); setPlaylistOpen(true); }}
+              onAddSource={() => { setTab('mine'); setMine('custom'); }}
+              onLocal={() => { setTab('mine'); setMine('local'); }}
+              onLiked={() => { setTab('mine'); setMine('liked'); }}
+              onSearch={() => setTab('search')}
+              onSettings={() => window.dispatchEvent(new CustomEvent('afterglow:open-settings', { detail: 'theme' }))}
+              onEq={() => window.dispatchEvent(new CustomEvent('afterglow:open-settings', { detail: 'playback' }))}
+            />
+          )}
+          {tab === 'search' && <MobileSearch onAddSource={() => { setTab('mine'); setMine('custom'); }} />}
+          {tab === 'mine' && (
+            <MinePage
+              mine={mine}
+              playlistOpen={playlistOpen}
+              onMine={setMine}
+              onPlaylistOpen={setPlaylistOpen}
+            />
+          )}
+          {tab === 'recent' && (
+            <div className="m-page">
+              <header className="m-top"><h1>最近播放</h1></header>
+              <TrackRows
+                tracks={recentTracks}
+                onPlay={(index) => player.playQueue(recentTracks, index)}
+                onImportLocal={() => setTab('local')}
+                onAddSource={() => setTab('sources')}
+              />
             </div>
-            <h2>开始搭建你的音乐库</h2>
-            <p>添加一个音源或导入本地音乐，<br />就能开始听歌。</p>
-            <button type="button" className="primary-button" onClick={onAddSource}>添加音源</button>
-            <button type="button" className="ghost-button" onClick={onLocal}>导入本地音乐</button>
-          </section>
-          <section className="m-recent">
-            <h2>最近播放</h2>
-            <div className="m-recent-row" aria-hidden="true"><span>♪</span><span>♪</span><span>♪</span></div>
-            <small>播放后会出现在这里</small>
-          </section>
-        </>
-      ) : (
-        <section>
-          <h2>我的歌单</h2>
-          <div className="m-cards">
-            {library.playlists.map((playlist) => (
-              <button key={playlist.id} type="button" className="m-card" onClick={() => { void library.selectPlaylist(playlist.id).then(onOpenPlaylist); }}>
-                <strong>{playlist.name}</strong>
-                <span>{playlist.trackCount} 首</span>
+          )}
+          {tab === 'liked' && (
+            <div className="m-page">
+              <header className="m-top"><h1>我喜欢</h1></header>
+              <TrackRows
+                tracks={likedTracks}
+                onPlay={(index) => player.playQueue(likedTracks, index)}
+                onImportLocal={() => setTab('local')}
+                onAddSource={() => setTab('sources')}
+              />
+            </div>
+          )}
+          {tab === 'local' && (
+            <div className="m-page">
+              <LocalMusic onClose={() => setTab(enabledTabs[0]?.id ?? 'discover')} />
+            </div>
+          )}
+          {tab === 'sources' && (
+            <div className="m-page">
+              <header className="m-top"><h1>音源接入</h1></header>
+              <PlatformSyncCard compact />
+              <CustomSources onChanged={() => void library.reloadSources().catch(() => undefined)} />
+            </div>
+          )}
+          </div>
+        </div>
+        {!(tab === 'mine' && mine === 'menu') && (
+          <div className="ag-settings-host" hidden aria-hidden="true">
+            <ProfilePage compact />
+          </div>
+        )}
+        {player.item && !player.expanded && <PlayBar compact />}
+        {!(tab === 'mine' && mine === 'custom') && (
+          <nav
+            className="m-tabs"
+            aria-label="手机导航"
+            style={{ gridTemplateColumns: `repeat(${enabledTabs.length}, minmax(0, 1fr))` }}
+          >
+            {enabledTabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-selected={tab === item.id}
+                onClick={() => {
+                  setTab(item.id);
+                  if (item.id === 'mine') setMine('menu');
+                }}
+              >
+                <MobileTabIcon id={item.id} />
+                <span>{item.label}</span>
               </button>
             ))}
+          </nav>
+        )}
+        {player.item ? (
+          <div className={player.expanded ? 'stage-expand is-open' : 'stage-expand'}>
+            <NowPlaying />
           </div>
-        </section>
+        ) : null}
+      </div>
+  );
+}
+
+function Discover({
+  onOpenPlaylist,
+  onAddSource,
+  onLocal,
+  onLiked,
+  onSearch,
+  onSettings,
+  onEq,
+}: {
+  onOpenPlaylist: () => void;
+  onAddSource: () => void;
+  onLocal: () => void;
+  onLiked: () => void;
+  onSearch: () => void;
+  onSettings: () => void;
+  onEq: () => void;
+}) {
+  const library = useLibrary();
+  const player = usePlayer();
+  const [covers, setCovers] = useState<Record<string, { source: string; trackId: string; title: string; artist: string }>>({});
+  const [songs, setSongs] = useState<QueueItem[]>([]);
+
+  useEffect(() => {
+    let stop = false;
+    void Promise.all(library.playlists.map(async (playlist) => {
+      const detail = await getPlaylist(playlist.id);
+      const first = detail.playlist.tracks[0];
+      return { playlist, first, tracks: detail.playlist.tracks };
+    })).then(async (rows) => {
+      if (stop) return;
+      const next: Record<string, { source: string; trackId: string; title: string; artist: string }> = {};
+      const collected: QueueItem[] = [];
+      for (const row of rows) {
+        if (row.first) next[row.playlist.id] = { source: row.first.source, trackId: row.first.sourceTrackId, title: row.first.title, artist: row.first.artist };
+        for (const track of row.tracks) {
+          collected.push({
+            key: track.id,
+            title: track.title,
+            artist: track.artist,
+            album: track.album,
+            durationMs: track.durationMs,
+            source: track.source,
+            sourceName: track.source === 'local' ? '本地' : track.source,
+            sourceTrackId: track.sourceTrackId,
+          });
+        }
+      }
+      const local = await localTracks().catch(() => ({ tracks: [] as LocalTrack[] }));
+      for (const track of local.tracks ?? []) {
+        if (collected.some((item) => item.sourceTrackId === track.id)) continue;
+        collected.push({
+          key: track.id,
+          title: track.title,
+          artist: track.artist,
+          album: track.album,
+          durationMs: track.durationMs,
+          source: 'local',
+          sourceName: '本地',
+          sourceTrackId: track.id,
+        });
+      }
+      setCovers(next);
+      setSongs(collected);
+    }).catch(() => undefined);
+    return () => { stop = true; };
+  }, [library.playlists]);
+
+  const empty = library.playlists.length === 0 && songs.length === 0;
+  const playShowcaseAt = (startAt: number) => {
+    player.playShowcase();
+    if (startAt > 0) window.setTimeout(() => player.seek(startAt), 450);
+  };
+
+  const quick: { id: string; label: string; onClick: () => void; icon: ReactNode }[] = [
+    {
+      id: 'local', label: '本地音乐', onClick: onLocal,
+      icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.2l9-1.8v11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="6.8" cy="17.6" r="2.3" fill="none" stroke="currentColor" strokeWidth="1.8"/><circle cx="15.8" cy="15.6" r="2.3" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg>,
+    },
+    {
+      id: 'liked', label: '我喜欢', onClick: onLiked,
+      icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.2s-6.6-3.9-6.6-8.6A3.5 3.5 0 0 1 12 8.3a3.5 3.5 0 0 1 6.6 2.3c0 4.7-6.6 8.6-6.6 8.6z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>,
+    },
+    {
+      id: 'smart', label: '动态歌单', onClick: onOpenPlaylist,
+      icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h10M4.5 17h7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M17.5 14.2v5.2m-2.6-2.6h5.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>,
+    },
+    {
+      id: 'eq', label: '音效', onClick: onEq,
+      icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5v15M12 4.5v15M18 4.5v15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><circle cx="6" cy="9" r="2" fill="var(--ag-card-bg, #fff)" stroke="currentColor" strokeWidth="1.8"/><circle cx="12" cy="15" r="2" fill="var(--ag-card-bg, #fff)" stroke="currentColor" strokeWidth="1.8"/><circle cx="18" cy="8" r="2" fill="var(--ag-card-bg, #fff)" stroke="currentColor" strokeWidth="1.8"/></svg>,
+    },
+    {
+      id: 'sources', label: '音源', onClick: onAddSource,
+      icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4l-1 1" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-2.1 2.1a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>,
+    },
+  ];
+
+  return (
+    <div className="m-page ag-discover">
+      <header className="ag-disc-top">
+        <button type="button" className="ag-disc-search" onClick={onSearch} aria-label="搜索歌曲、歌手、歌单">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M15.6 15.6L20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+          <span>搜索歌曲、歌手、歌单</span>
+        </button>
+        <button type="button" className="ag-disc-gear" onClick={onSettings} aria-label="设置" title="设置">
+          <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </header>
+
+      <nav className="ag-quick5" aria-label="快捷入口">
+        {quick.map((q) => (
+          <button key={q.id} type="button" className="ag-quick5-item" onClick={q.onClick}>
+            <i aria-hidden="true">{q.icon}</i>
+            <span>{q.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {empty && (
+        <div className="ag-empty-bar" role="status">
+          <span>还没有导入本地歌曲</span>
+          <button type="button" className="ag-empty-btn is-primary" onClick={onLocal}>导入</button>
+          <button type="button" className="ag-empty-btn" onClick={onAddSource}>音源</button>
+        </div>
+      )}
+
+      <section className="ag-shelf" aria-label="推荐试听">
+        <div className="ag-shelf-head">
+          <h2>推荐试听</h2>
+          <button type="button" className="ag-shelf-more" onClick={() => playShowcaseAt(0)}>播放全部</button>
+        </div>
+        <div className="ag-shelf-scroll">
+          {SHOWCASE_MOODS.map((mood) => (
+            <button key={mood.id} type="button" className={`ag-rec-card ${mood.tone}`} onClick={() => playShowcaseAt(mood.startAt)}>
+              <span className="ag-rec-cover" aria-hidden="true">
+                <span className="ag-rec-badge">示例</span>
+                <span className="ag-rec-art">
+                  <svg viewBox="0 0 48 48" width="44" height="44"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" strokeWidth="1.4" opacity="0.55"/><circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.35"/><path d="M28.5 14.5v14.2" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><path d="M28.5 14.5l-8 2.2v13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/><ellipse cx="18" cy="30.2" rx="3.4" ry="2.6" fill="currentColor" transform="rotate(-18 18 30.2)"/><ellipse cx="26" cy="28.4" rx="3.4" ry="2.6" fill="currentColor" transform="rotate(-18 26 28.4)"/></svg>
+                </span>
+                <span className="ag-rec-play">
+                  <svg viewBox="0 0 24 24" width="12" height="12"><path d="M8.5 5.8v12.4l10.2-6.2L8.5 5.8z" fill="currentColor" /></svg>
+                </span>
+              </span>
+              <strong>{mood.title}</strong>
+              <small>{mood.desc}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {!empty && (
+        <>
+          {library.playlists.length > 0 && (
+            <section className="ag-shelf">
+              <div className="ag-shelf-head"><h2>歌单</h2></div>
+              <PlaylistGrid
+                playlists={library.playlists}
+                covers={covers}
+                onOpen={(id) => { void library.selectPlaylist(id).then(onOpenPlaylist); }}
+              />
+            </section>
+          )}
+          {songs.length > 0 && (
+            <section className="ag-shelf">
+              <div className="ag-shelf-head"><h2>歌曲</h2><small className="ag-tabular">{songs.length} 首</small></div>
+              <TrackRows tracks={songs} onPlay={(index) => player.playQueue(songs, index)} />
+            </section>
+          )}
+        </>
       )}
     </div>
   );
 }
 
-function MobileSearch() {
+function MobileSearch({ onAddSource }: { onAddSource: () => void }) {
   const library = useLibrary();
+  const player = usePlayer();
   const [query, setQuery] = useState('');
   const [tracks, setTracks] = useState<AggregatedTrack[]>([]);
   const [loading, setLoading] = useState(false);
@@ -161,20 +398,45 @@ function MobileSearch() {
 
   return (
     <div className="m-page">
-      <h1>搜索</h1>
+      <p className="ag-eyebrow m-ag-eyebrow">SEARCH · 检索</p>
+      <h1 className="m-discover-title">搜索</h1>
       <form
         className="m-search"
         onSubmit={(event) => {
           event.preventDefault();
+          (event.currentTarget.querySelector('input') as HTMLInputElement | null)?.blur();
           void run(query);
         }}
       >
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="歌名、歌手" aria-label="搜索" maxLength={80} />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="歌名、歌手" aria-label="搜索" maxLength={80} enterKeyHint="search" />
+        {query && (
+          <button
+            type="button"
+            className="search-clear"
+            aria-label="清空搜索"
+            onClick={(event) => {
+              setQuery('');
+              (event.currentTarget.parentElement?.querySelector('input') as HTMLInputElement | null)?.focus();
+            }}
+          >
+            ×
+          </button>
+        )}
         <button type="submit" disabled={loading}>
           {loading ? '…' : '搜索'}
         </button>
       </form>
       {message && <p className="m-empty">{message}</p>}
+      {!tracks.length && !loading && (
+        <div className="m-search-actions">
+          <button type="button" className="welcome-primary spring-press" onClick={() => player.playShowcase()}>
+            试听示例曲
+          </button>
+          <button type="button" className="welcome-secondary spring-press" onClick={onAddSource}>
+            添加音源
+          </button>
+        </div>
+      )}
       <TrackStack tracks={tracks} />
     </div>
   );
@@ -225,8 +487,46 @@ function MinePage({
   onPlaylistOpen: (open: boolean) => void;
 }) {
   const library = useLibrary();
+  const player = usePlayer();
+  const { openCustomizer } = useUiConfig();
+  const [localCount, setLocalCount] = useState(0);
+  useEffect(() => {
+    void localTracks().then((res) => setLocalCount((res.tracks ?? []).length)).catch(() => setLocalCount(0));
+  }, [mine]);
 
-  if (mine === 'local') return <div className="m-page m-sub"><LocalMusic onClose={() => onMine('menu')} /></div>;
+  if (mine === 'recent') {
+    const recent = readRecent().map(toQueue);
+    return (
+      <div className="m-page m-sub">
+        <div className="m-subnav">
+          <button type="button" aria-label="返回" onClick={() => onMine('menu')}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5 L7.5 12 L14.5 19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
+          <h1>最近播放</h1>
+          <span />
+        </div>
+        <TrackRows tracks={recent} onPlay={(index) => player.playQueue(recent, index)} onImportLocal={() => onMine('local')} onAddSource={() => onMine('custom')} />
+      </div>
+    );
+  }
+
+  if (mine === 'liked') {
+    const liked = readLikedTracks().map(toQueue);
+    return (
+      <div className="m-page m-sub">
+        <div className="m-subnav">
+          <button type="button" aria-label="返回" onClick={() => onMine('menu')}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5 L7.5 12 L14.5 19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
+          <h1>我喜欢</h1>
+          <span />
+        </div>
+        <TrackRows tracks={liked} onPlay={(index) => player.playQueue(liked, index)} onImportLocal={() => onMine('local')} onAddSource={() => onMine('custom')} />
+      </div>
+    );
+  }
+
+  if (mine === 'local') return <div className="m-page m-sub m-local-full"><LocalMusic onClose={() => onMine('menu')} /></div>;
   if (mine === 'custom') {
     return (
       <div className="m-page m-sub">
@@ -237,6 +537,7 @@ function MinePage({
           <h1>添加音源</h1>
           <span />
         </div>
+        <PlatformSyncCard compact />
         <CustomSources onChanged={() => void library.reloadSources().catch(() => undefined)} />
       </div>
     );
@@ -270,6 +571,7 @@ function MinePage({
           onBack={playlistOpen ? () => onPlaylistOpen(false) : undefined}
           backLabel="返回歌单"
         />
+        {!playlistOpen && <SmartPlaylistSection compact />}
       </div>
     );
   }
@@ -277,23 +579,15 @@ function MinePage({
   const sourceCount = library.sources.filter((source) => source.id.startsWith('c-')).length;
   return (
     <div className="m-page">
-      <h1 className="m-discover-title">我的</h1>
-      <div className="m-overview">
-        <div><strong>{library.playlists.length}</strong><span>歌单</span></div>
-        <div><strong>0</strong><span>本地歌曲</span></div>
-        <div><strong>{sourceCount}</strong><span>音源</span></div>
-        {library.playlists.length === 0 && sourceCount === 0 && (
-          <button type="button" className="m-add-link" onClick={() => onMine('custom')}>添加第一个音源 →</button>
-        )}
-      </div>
-      <ul className="m-group">
-        <li><button type="button" onClick={() => onMine('playlists')}><i className="m-ico gold" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 6h10M7 12h10M7 18h10" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></i>歌单<em>{library.playlists.length}</em></button></li>
-        <li><button type="button" onClick={() => onMine('local')}><i className="m-ico orange" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 8h6l2 2h8v8H4V8z" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></i>本地音乐<em>0</em></button></li>
-        <li><button type="button" onClick={() => onMine('custom')}><i className="m-ico brown" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></i>音源<em>{sourceCount}</em></button></li>
-        <li><button type="button" onClick={() => { location.href = '/admin'; }}><i className="m-ico gold" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 6h14v12H5z" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></i>管理后台<em /></button></li>
-      </ul>
-      <CoverSetting />
-      <p className="m-legal">v0.5.9 · 个人学习与自用。不绕过会员和版权限制。</p>
+      <ProfilePage
+        compact
+        onImportLocal={() => onMine('local')}
+        onAddSource={() => onMine('custom')}
+        onNavigate={(kind) => {
+          if (kind === 'sources') onMine('custom');
+          else onMine(kind === 'smart' ? 'playlists' : kind);
+        }}
+      />
     </div>
   );
 }

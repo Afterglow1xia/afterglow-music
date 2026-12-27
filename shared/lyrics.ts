@@ -138,7 +138,11 @@ export async function enrichLyricLines(lines: LyricLine[]): Promise<LyricLine[]>
       continue;
     }
     const romanization = await romanizeText(line.text);
-    result.push({ ...line, romanization: romanization || undefined });
+    result.push(
+      romanization
+        ? { ...line, romanization, romanizationAuto: true }
+        : { ...line, romanization: undefined },
+    );
   }
   return result;
 }

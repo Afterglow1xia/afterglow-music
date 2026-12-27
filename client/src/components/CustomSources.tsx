@@ -10,6 +10,7 @@ import {
   saveCustomSource,
   testCustomSource,
 } from '../api';
+import { SourceHelpButton, SourceHelpModal } from './SourceHelp';
 
 type CapKey = 'search' | 'getPlayUrl' | 'getLyric' | 'getCover' | 'getPlaylist';
 
@@ -59,6 +60,7 @@ export function CustomSources({ onChanged, onHelp }: { onChanged: () => void; on
   const [advanced, setAdvanced] = useState(false);
   const [sheet, setSheet] = useState<CapKey | 'json' | null>(null);
   const [fieldError, setFieldError] = useState('');
+  const [localHelp, setLocalHelp] = useState(false);
 
   async function reload() {
     const body = await listCustomSources();
@@ -117,9 +119,9 @@ export function CustomSources({ onChanged, onHelp }: { onChanged: () => void; on
     }
   }
 
-  async function loadExample(kind: 'demo' | 'netease') {
+  async function loadExample(kind: 'demo' | 'netease' | 'kugou') {
     const examples = await customExamples();
-    open(kind === 'demo' ? examples.demo : examples.netease);
+    open(kind === 'demo' ? examples.demo : kind === 'kugou' ? examples.kugou : examples.netease);
     setSheet(null);
     setMessage(kind === 'demo' ? '已填入示例接口，请检查地址后再保存。' : '已填入模板。把根地址改成你自己的接口，不要使用带解锁的地址。');
   }
@@ -146,9 +148,12 @@ export function CustomSources({ onChanged, onHelp }: { onChanged: () => void; on
 
   return (
     <section className="custom-page source-form">
-      <header className="source-head">
-        <h2>添加音源</h2>
-        <p>填入接口地址，或导入 JSON。</p>
+      <header className="source-head source-head-row">
+        <div>
+          <h2>添加音源</h2>
+          <p>填入接口地址，或导入 JSON。</p>
+        </div>
+        <SourceHelpButton onClick={() => setLocalHelp(true)} />
       </header>
       <p className="source-banner">只播放接口自己返回的地址。地址为空、或路径里带解锁字样，都不会播放。</p>
       <div className="sources-switch" role="tablist">
@@ -268,7 +273,10 @@ export function CustomSources({ onChanged, onHelp }: { onChanged: () => void; on
       <p className="source-help">
         <button type="button" onClick={() => onHelp?.()}>不知道怎么填？查看音源说明</button>
         <button type="button" onClick={() => void loadExample('demo')}>填入示例</button>
+        <button type="button" onClick={() => void loadExample('netease')}>填入网易云模板</button>
+        <button type="button" onClick={() => void loadExample('kugou')}>填入酷狗模板</button>
       </p>
+      {localHelp && <SourceHelpModal onClose={() => setLocalHelp(false)} />}
     </section>
   );
 }

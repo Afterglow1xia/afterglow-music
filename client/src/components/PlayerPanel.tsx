@@ -8,6 +8,7 @@ import { SeekBar, Transport } from './Transport';
 import { VinylRecord } from './VinylRecord';
 import { useOpenPure } from '../pure/context';
 import { PureEntry } from '../pure/PureStage';
+import { AmbientFlow } from '../shell/PlayBar';
 
 interface Props {
   layout: 'side' | 'overlay';
@@ -31,7 +32,7 @@ export function PlayerPanel({ layout, onAdd }: Props) {
   }, [player.item, art.url, art.fallback, playing]);
 
   return (
-    <aside className={layout === 'overlay' ? 'player-panel open' : 'player-panel'} aria-label="正在播放">
+    <aside className={layout === 'overlay' ? (player.expanded ? 'player-panel open' : 'player-panel') : 'player-panel'} aria-label="正在播放">
       {!player.item && (
         <div className="standby">
           <div className="vinyl-stage vinyl-md standby-disc" aria-hidden="true">
@@ -66,6 +67,7 @@ export function PlayerPanel({ layout, onAdd }: Props) {
         <>
           <PureEntry onOpen={openPure} />
           <CoverWash src={art.url} />
+          <AmbientFlow active={playing} />
           <div className="player-split">
             <div className="player-disc">
               <VinylRecord src={art.url} fallback={art.fallback} playing={playing} size="md" />
@@ -84,7 +86,7 @@ export function PlayerPanel({ layout, onAdd }: Props) {
                 )}
               </div>
               {player.error && <p className="player-error">{player.error}</p>}
-              <SeekBar current={player.currentTime} duration={duration} onSeek={player.seek} />
+              <SeekBar current={player.currentTime} duration={duration} onSeek={player.seek} playing={playing} />
               <Transport
                 playing={playing}
                 loading={player.status === 'loading'}

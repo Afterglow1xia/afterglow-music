@@ -10,13 +10,14 @@ export interface NativePlayback {
   addListener(event: 'time', listener: (event: { seconds: number; duration: number }) => void): Promise<PluginListenerHandle>;
   addListener(event: 'ended', listener: () => void): Promise<PluginListenerHandle>;
   addListener(event: 'paused', listener: (event: { resume: boolean }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'skip', listener: (event: { direction: 'next' | 'prev' }) => void): Promise<PluginListenerHandle>;
 }
 
 export const nativePlayback = registerPlugin<NativePlayback>('FeimaoPlayback');
 
 export function usesNativePlayback(url: string): boolean {
   if (Capacitor.getPlatform() !== 'android') return false;
-  return /^(https?:|file:|content:)/.test(url);
+  return Boolean(url);
 }
 
 export function openBatterySettings(): Promise<void> {

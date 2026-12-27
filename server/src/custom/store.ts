@@ -59,7 +59,7 @@ export function normalizeCustomSource(input: unknown, fallbackId?: string): Cust
   if (raw.headers && typeof raw.headers === 'object' && !Array.isArray(raw.headers)) {
     for (const [key, value] of Object.entries(raw.headers as Record<string, unknown>)) {
       if (!/^[\w-]{1,40}$/.test(key)) throw new HttpError(400, `请求头名称无效：${key}`);
-      if (typeof value !== 'string' || value.length > 500) throw new HttpError(400, `请求头内容无效：${key}`);
+      if (typeof value !== 'string' || value.length > 4096) throw new HttpError(400, `请求头内容无效：${key}`);
       headers[key] = value;
     }
   }

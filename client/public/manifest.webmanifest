@@ -1,12 +1,12 @@
 {
-  "name": "飞猫音乐",
-  "short_name": "飞猫音乐",
-  "description": "个人使用的多音源音乐播放器",
+  "name": "Afterglow",
+  "short_name": "Afterglow",
+  "description": "个人使用的多音源余晖音乐播放器",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#bfe8e2",
-  "theme_color": "#bfe8e2",
+  "background_color": "#0b0a10",
+  "theme_color": "#0b0a10",
   "lang": "zh-CN",
   "icons": [
     {

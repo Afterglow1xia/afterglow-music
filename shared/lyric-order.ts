@@ -27,8 +27,8 @@ export type LyricVisibility = Record<LyricRole, boolean>;
 
 export const DEFAULT_LYRIC_VISIBILITY: LyricVisibility = {
   original: true,
-  romanization: true,
-  translation: true,
+  romanization: false,
+  translation: false,
 };
 
 export function parseLyricVisibility(raw: string | null | undefined): LyricVisibility {

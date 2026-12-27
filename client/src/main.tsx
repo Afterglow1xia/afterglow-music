@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { AdminApp } from './admin/AdminApp';
 import { App } from './App';
 import './styles.css';
+import './motion.css';
 
 interface BoundaryState {
   error: string | null;
@@ -19,7 +20,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
     if (this.state.error) {
       return (
         <main className="fatal">
-          <h1>飞猫音乐</h1>
+          <h1>Afterglow</h1>
           <p>界面遇到问题，请刷新页面。如果刚刚启动，请确认命令行窗口还开着。</p>
           <p>{this.state.error}</p>
           <button type="button" className="primary-button" onClick={() => location.reload()}>

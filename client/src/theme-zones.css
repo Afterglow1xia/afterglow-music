@@ -1,0 +1,341 @@
+/* ==========================================================================
+   BIB-27 · 全局 / 按区域配色：所有主要界面区域跟随统一的 --ag-* 变量
+   ========================================================================== */
+
+html, body {
+  background: linear-gradient(180deg, var(--ag-bg) 0%, var(--ag-bg-mid) 55%, var(--ag-bg-horizon) 100%) !important;
+  color: var(--ag-ink);
+}
+
+/* ---------- 卡片 / 面板 ---------- */
+.pf-hero,
+.pf-section,
+.pf-control-card,
+.pf-radio-tile,
+.pf-pure-prefs,
+.pf-capsule-card,
+.pf-journal-card,
+.pf-theme-card,
+.pf-stat-card,
+.ag-mobile .m-card,
+.ag-mobile .m-group,
+.m-group,
+.m-overview,
+.m-guide,
+.ag-console,
+.dialog,
+.toast,
+.ag-help-modal,
+.ag-postcard-modal,
+.cmdk-dialog,
+.play-queue,
+.ag-popover,
+.queue-drawer,
+.sp-menu,
+.sp-modal,
+.cat-create-pop,
+.cat-picker,
+.ag-customizer-drawer,
+.ag-room-card,
+.ag-cz-section,
+.fdc-preset-menu,
+.capsule-composer,
+.pure-studio-drawer,
+.pure-more-menu,
+.wave-preview,
+.free-drag-controls:not(.is-inline),
+.pf-avatar-pop {
+  background: var(--ag-card-surface) !important;
+  border-color: var(--ag-card-line, var(--ag-line)) !important;
+  color: var(--ag-card-ink) !important;
+  box-shadow: var(--ag-shadow) !important;
+}
+.dialog, .toast, .cmdk-dialog, .ag-help-modal, .ag-postcard-modal, .sp-modal, .play-queue, .ag-popover,
+.ag-customizer-drawer, .pure-studio-drawer, .pure-more-menu, .cat-picker, .pf-avatar-pop, .fdc-preset-menu, .queue-drawer {
+  background: var(--ag-card-surface-strong) !important;
+}
+
+/* 卡片内部的柔和填充 */
+.pf-theme-card,
+.ag-cz-color-card,
+.ag-cz-starter,
+.sp-card,
+.cat-chip,
+.m-chips button {
+  color: var(--ag-card-ink);
+}
+
+/* ---------- 顶部导航（桌面） ---------- */
+.ag-topbar {
+  background: linear-gradient(180deg, var(--ag-nav-surface) 0%, rgba(var(--ag-nav-rgb), 0.35) 72%, transparent 100%) !important;
+  color: var(--ag-nav-ink) !important;
+}
+html[data-nav-pos="left"] .ag-topbar {
+  background: var(--ag-nav-surface) !important;
+  border-color: var(--ag-nav-line) !important;
+}
+.ag-topbar .ag-brand,
+.ag-topbar .ag-nav-item,
+.ag-topbar button {
+  color: var(--ag-nav-ink-2);
+}
+.ag-topbar .ag-nav-item.on,
+.ag-topbar .ag-brand-name {
+  color: var(--ag-nav-ink) !important;
+}
+.ag-hidden-nav-pill {
+  background: var(--ag-nav-surface) !important;
+  color: var(--ag-nav-ink) !important;
+  border-color: var(--ag-nav-line) !important;
+}
+
+/* ---------- 手机底部标签栏 = 导航栏区域 ---------- */
+.ag-mobile .m-tabs,
+.m-tabs {
+  background: var(--ag-nav-surface) !important;
+  border: 1px solid var(--ag-nav-line) !important;
+  box-shadow: inset 0 1px 0 var(--ag-glass-highlight), 0 12px 30px -10px rgba(0, 0, 0, 0.22) !important;
+}
+.ag-mobile .m-tabs button,
+.m-tabs button {
+  color: var(--ag-nav-ink-3) !important;
+}
+.ag-mobile .m-tabs button[aria-selected="true"],
+.ag-mobile .m-tabs button[aria-selected='true'],
+.m-tabs button[aria-selected='true'] {
+  color: var(--ag-nav-accent) !important;
+}
+
+/* ---------- 底部播放栏（桌面 + 手机迷你条） ---------- */
+.ag-app .play-bar,
+.ag-app .play-bar.idle,
+.ag-mobile .play-dock.compact .play-bar,
+.play-bar,
+.m-mini {
+  background: var(--ag-playbar-surface) !important;
+  border-color: var(--ag-playbar-line) !important;
+  color: var(--ag-playbar-ink) !important;
+  box-shadow:
+    inset 0 1px 0 var(--ag-glass-highlight),
+    0 18px 42px -12px rgba(0, 0, 0, 0.22),
+    0 0 34px -10px rgba(var(--ag-accent-rgb), 0.22) !important;
+}
+.play-bar .play-title, .play-bar strong, .play-bar .play-now strong,
+.m-mini strong { color: var(--ag-playbar-ink) !important; }
+.play-bar .play-artist, .play-bar small, .play-bar .play-now small,
+.m-mini small, .play-bar .time { color: var(--ag-playbar-ink-2) !important; }
+.play-bar .play-icon, .play-bar button, .m-mini button { color: var(--ag-playbar-ink); }
+.ag-app .play-bar::before {
+  background: linear-gradient(90deg, transparent, rgba(var(--ag-accent-rgb), 0.55), rgba(var(--ag-aura2-rgb), 0.45), transparent) !important;
+}
+.play-mini-toggle {
+  background: linear-gradient(180deg, rgba(var(--ag-accent-rgb), 0.95), rgba(var(--ag-aura2-rgb), 0.9)) !important;
+  color: var(--ag-on-accent) !important;
+}
+
+/* 播放栏下方的渐隐，跟随背景而不是黑色 */
+.play-fade,
+.ag-mobile .play-dock.compact .play-fade {
+  background: linear-gradient(to top, rgba(var(--ag-canvas-rgb), 0.85), rgba(var(--ag-canvas-rgb), 0.35) 50%, transparent) !important;
+}
+
+/* ---------- 输入框 ---------- */
+input[type='text'], input[type='search'], input:not([type]), textarea, select,
+.sources-page input, .sources-page textarea, .sources-page select,
+.pf-name-input, .pf-bio-input, .pf-capsule-edit input, .psync-field input, .psync-field textarea {
+  background: var(--ag-input-bg) !important;
+  color: var(--ag-card-ink, var(--ag-ink)) !important;
+  border-color: var(--ag-line) !important;
+}
+
+/* ---------- 文字：使用变量的地方自动跟随；硬编码的浅色文字在浅色模式下改成深色 ---------- */
+.ag-eyebrow, .m-ag-eyebrow { color: var(--ag-accent-ink) !important; }
+
+html[data-ag-color-mode='light'] .ag-mobile .m-now,
+html[data-ag-color-mode='light'] .ag-mobile .m-now .now-meta h2 {
+  color: var(--ag-ink) !important;
+}
+html[data-ag-color-mode='light'] .ag-mobile .m-now .now-meta p {
+  color: var(--ag-ink-2) !important;
+}
+
+/* ---------- 个人主页标题溢出 ---------- */
+.pf-copy { min-width: 0; max-width: 100%; }
+.pf-copy .ag-eyebrow {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.12em;
+}
+.ag-profile-compact .pf-copy .ag-eyebrow,
+.ag-profile-compact .pf-identity { max-width: 100%; }
+.ag-profile-compact .pf-identity { width: 100%; }
+@media (max-width: 520px) {
+  .pf-copy .ag-eyebrow { letter-spacing: 0.08em; font-size: 10.5px; }
+}
+
+/* ---------- 纯享模式 ---------- */
+.pure { background: var(--ag-bg) !important; color: var(--ag-ink) !important; }
+.pure-bg { background-color: var(--ag-bg) !important; }
+html[data-ag-color-mode='light'] .pure-bg { filter: blur(64px) saturate(1.1) brightness(1.25) contrast(0.95) !important; }
+.pure-bg.plain {
+  background:
+    radial-gradient(62% 50% at 30% 25%, rgba(var(--ag-accent-rgb), 0.24), transparent 65%),
+    radial-gradient(56% 52% at 75% 70%, rgba(var(--ag-aura2-rgb), 0.18), transparent 68%),
+    radial-gradient(60% 60% at 50% 50%, rgba(var(--ag-accent-rgb), 0.10), var(--ag-bg) 78%) !important;
+}
+html[data-ag-color-mode='dark'] .pure-shade {
+  background:
+    radial-gradient(85% 75% at 50% 38%, rgba(var(--ag-canvas-rgb), 0.38) 0%, rgba(var(--ag-canvas-rgb), 0.84) 72%, rgba(var(--ag-canvas-rgb), 0.94) 100%),
+    linear-gradient(180deg, rgba(var(--ag-canvas-rgb), 0.45) 0%, rgba(var(--ag-canvas-rgb), 0.25) 45%, rgba(var(--ag-canvas-rgb), 0.78) 100%) !important;
+}
+html[data-ag-color-mode='light'] .pure-shade {
+  background:
+    radial-gradient(85% 75% at 50% 38%, rgba(var(--ag-canvas-rgb), 0.30) 0%, rgba(var(--ag-canvas-rgb), 0.70) 72%, rgba(var(--ag-canvas-rgb), 0.86) 100%),
+    linear-gradient(180deg, rgba(var(--ag-canvas-rgb), 0.40) 0%, rgba(var(--ag-canvas-rgb), 0.22) 45%, rgba(var(--ag-canvas-rgb), 0.72) 100%) !important;
+}
+.pure, .pure .pure-exit, .pure-top, .pure-title { color: var(--ag-ink); }
+.lyric-sheet .verse.on .verse-text-original:not(.verse-words),
+.verse.on .verse-word.lit {
+  background-image: linear-gradient(
+    90deg,
+    var(--ag-lyric-active) 0%,
+    var(--ag-lyric-active) var(--sweep, 50%),
+    var(--ag-lyric-idle) calc(var(--sweep, 50%) + 8%),
+    var(--ag-lyric-idle) 100%
+  ) !important;
+  filter: drop-shadow(0 0 16px rgba(var(--ag-accent-rgb), 0.28));
+}
+.verse.on .verse-word.lit {
+  background-image: linear-gradient(
+    90deg,
+    var(--ag-lyric-active) 0%,
+    var(--ag-lyric-active) var(--w-sweep, 100%),
+    var(--ag-lyric-idle) calc(var(--w-sweep, 100%) + 12%)
+  ) !important;
+}
+.verse-word { color: var(--ag-ink-3); }
+.lyric-sheet .verse .verse-text-original { color: var(--ag-ink-2); }
+.verse.on .verse-text-original { color: var(--ag-lyric-active); }
+
+/* 背景画布：原来写死的暗房黑渐变 → 跟随主题背景 */
+.ag-canvas {
+  background:
+    radial-gradient(120% 85% at 50% 108%, rgba(var(--ag-accent-rgb), 0.16) 0%, rgba(var(--ag-aura2-rgb), 0.08) 34%, transparent 66%),
+    radial-gradient(95% 70% at 15% 18%, rgba(var(--ag-aura2-rgb), 0.14) 0%, transparent 62%),
+    radial-gradient(85% 65% at 88% 24%, rgba(var(--ag-accent-rgb), 0.10) 0%, transparent 58%),
+    linear-gradient(180deg, var(--ag-bg) 0%, var(--ag-bg-mid) 56%, var(--ag-bg-horizon) 100%) !important;
+}
+.ag-orb-indigo {
+  background: radial-gradient(circle, rgba(var(--ag-aura2-rgb), 0.9) 0%, rgba(var(--ag-aura2-rgb), 0) 72%) !important;
+  opacity: 0.14;
+}
+.ag-horizon-glow {
+  background: radial-gradient(60% 100% at 50% 100%, rgba(var(--ag-accent-rgb), 0.22) 0%, rgba(var(--ag-aura2-rgb), 0.10) 42%, transparent 78%) !important;
+}
+.ag-mobile, .ag-app, .m-shell {
+  background-color: var(--ag-bg) !important;
+}
+
+/* 浅色模式：原来写死的浅色文字改为深色墨色 */
+html[data-ag-color-mode='light'] .welcome-primary,
+html[data-ag-color-mode='light'] .welcome-secondary {
+  color: var(--ag-ink) !important;
+  border-color: var(--ag-line-warm) !important;
+}
+html[data-ag-color-mode='light'] .welcome-primary {
+  background: linear-gradient(135deg, rgba(var(--ag-accent-rgb), 0.20), rgba(var(--ag-aura2-rgb), 0.16)) !important;
+  color: var(--ag-accent-ink) !important;
+}
+html[data-ag-color-mode='light'] .welcome-secondary {
+  background: var(--ag-card-surface) !important;
+  border-color: var(--ag-line) !important;
+}
+
+html[data-ag-color-mode='light'] :is(.cat-head-title, .cat-pill, .cat-pill:hover, .cat-count, .cat-pill-del, .cat-tag, .cat-empty-filter, .cat-picker-head small, .cat-pick, .cat-pick:hover, .cat-create-cancel, .cat-create-pop input) {
+  color: var(--ag-card-ink) !important;
+}
+html[data-ag-color-mode='light'] :is(.cat-head-note, .cat-create-pop input::placeholder) {
+  color: var(--ag-card-ink-2) !important;
+}
+html[data-ag-color-mode='light'] :is(.cat-pill.is-active, .cat-pill.is-active .cat-count, .cat-pill.cat-new, .cat-create-ok, .cat-tag.is-open, .cat-pick.is-active, .cat-pick-auto) {
+  color: var(--ag-card-accent) !important;
+}
+html[data-ag-color-mode='light'] .cat-pill {
+  background: var(--ag-card-surface) !important;
+  border-color: var(--ag-line) !important;
+}
+html[data-ag-color-mode='light'] .cat-pill.is-active {
+  background: var(--ag-accent-soft) !important;
+  border-color: var(--ag-line-warm) !important;
+}
+html[data-ag-color-mode='light'] :is(.sp-title, .sp-card-name, .sp-detail-meta h2, .sp-empty-title, .sp-menu button, .sp-pill-btn, .sp-title-input, .sp-select, .sp-input, .sp-seg button.on) {
+  color: var(--ag-card-ink) !important;
+}
+html[data-ag-color-mode='light'] :is(.sp-sub, .sp-text-btn, .sp-card-rule, .sp-back, .sp-detail-rule, .sp-detail-count, .sp-empty, .sp-hint, .sp-preview, .sp-field > span, .sp-num em) {
+  color: var(--ag-card-ink-2) !important;
+}
+
+/* 手机迷你播放条文字 / 按钮：跟随播放栏自身明暗 */
+.ag-mobile .play-dock.compact .play-now strong,
+.ag-mobile .play-dock.compact .play-bar strong {
+  color: var(--ag-playbar-ink) !important;
+}
+.ag-mobile .play-dock.compact .play-now small,
+.ag-mobile .play-dock.compact .play-bar small {
+  color: var(--ag-playbar-ink-2) !important;
+}
+.ag-mobile .play-mini-toggle,
+.ag-mobile .play-mini-next {
+  background: var(--ag-accent-soft) !important;
+  border: 1px solid var(--ag-line-warm) !important;
+  color: var(--ag-playbar-accent) !important;
+  box-shadow: none !important;
+}
+.ag-mobile .play-mini-next { background: transparent !important; border-color: transparent !important; color: var(--ag-playbar-ink) !important; }
+
+/* 纯享模式背景跟随主题（流体网格底色原本写死 #09080f） */
+.ag-fluid-mesh { background: var(--ag-bg) !important; }
+.ag-fluid-mesh-vignette {
+  background:
+    radial-gradient(88% 78% at 50% 42%, rgba(var(--ag-canvas-rgb), 0.14) 0%, rgba(var(--ag-canvas-rgb), 0.68) 72%, rgba(var(--ag-canvas-rgb), 0.88) 100%),
+    linear-gradient(180deg, rgba(var(--ag-canvas-rgb), 0.36) 0%, rgba(var(--ag-canvas-rgb), 0.12) 48%, rgba(var(--ag-canvas-rgb), 0.72) 100%) !important;
+}
+html[data-ag-color-mode='light'] .ag-fluid-mesh-cover-bleed { filter: blur(72px) saturate(1.2) brightness(1.25) contrast(0.92) !important; opacity: 0.45 !important; }
+html[data-ag-color-mode='light'] .ag-fluid-mesh-vignette {
+  background:
+    radial-gradient(88% 78% at 50% 42%, rgba(var(--ag-canvas-rgb), 0.10) 0%, rgba(var(--ag-canvas-rgb), 0.45) 72%, rgba(var(--ag-canvas-rgb), 0.70) 100%),
+    linear-gradient(180deg, rgba(var(--ag-canvas-rgb), 0.30) 0%, rgba(var(--ag-canvas-rgb), 0.10) 48%, rgba(var(--ag-canvas-rgb), 0.55) 100%) !important;
+}
+html[data-ag-color-mode='light'] .ag-atmo-vignette {
+  background: radial-gradient(ellipse at 50% 45%, rgba(var(--ag-canvas-rgb), 0) 42%, rgba(var(--ag-canvas-rgb), 0.25) 80%, rgba(var(--ag-canvas-rgb), 0.45) 100%) !important;
+}
+html[data-ag-color-mode='light'] .pure,
+html[data-ag-color-mode='light'] .pure :is(h1, h2, h3, p, span, small, button, div, time) {
+  color: var(--ag-ink);
+}
+html[data-ag-color-mode='light'] .pure :is(.pure-artist, .pure-album, .verse:not(.on) .verse-text-original, .verse-text-translation, .verse-text-romanization, .pure-time, .time) {
+  color: var(--ag-ink-2) !important;
+}
+html[data-ag-color-mode='light'] .pure .verse.on .verse-text-original:not(.verse-words) {
+  color: transparent !important;
+}
+.pure-controls {
+  background: linear-gradient(transparent, rgba(var(--ag-canvas-rgb), 0.78) 46%, rgba(var(--ag-canvas-rgb), 0.92) 100%) !important;
+}
+html[data-ag-color-mode='light'] .pure-controls {
+  background: linear-gradient(transparent, rgba(var(--ag-canvas-rgb), 0.70) 46%, rgba(var(--ag-canvas-rgb), 0.92) 100%) !important;
+}
+html[data-ag-color-mode='light'] .pure .pure-transport button { color: var(--ag-ink) !important; }
+html[data-ag-color-mode='light'] .pure .pure-transport .pure-play {
+  background: linear-gradient(135deg, var(--ag-amber), var(--ag-rose)) !important;
+  border-color: transparent !important;
+  color: var(--ag-on-accent) !important;
+}
+html[data-ag-color-mode='light'] .pure :is(.pure-rate, .pure-ab, .pure-chip-btn) { color: var(--ag-ink-2) !important; border-color: var(--ag-line) !important; }
+
+/* BIB-28: crisper inactive nav tabs on dark / mixed custom nav bars */
+.ag-mobile .m-tabs button:not([aria-selected='true']),
+.m-tabs button:not([aria-selected='true']) {
+  color: color-mix(in srgb, var(--ag-nav-ink, #f5efe9) 64%, transparent) !important;
+}

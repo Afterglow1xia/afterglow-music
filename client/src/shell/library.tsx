@@ -295,7 +295,7 @@ export function StatusBanners() {
   return (
     <>
       {serverOk === false && (
-        <div className="banner bad">还没有连上飞猫音乐服务。请在项目目录运行 npm run dev，然后刷新这个页面。</div>
+        <div className="banner bad">还没有连上Afterglow服务。请在项目目录运行 npm run dev，然后刷新这个页面。</div>
       )}
       {!online && (
         <div className="banner">
