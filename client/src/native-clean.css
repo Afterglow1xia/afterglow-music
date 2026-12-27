@@ -740,3 +740,279 @@ html[data-ag-album-sync='on'] .m-shell {
 .m-shell {
   transition: background-color 550ms ease;
 }
+
+/* ==========================================================================
+   BIB-39 · 桌面发现页比例：推荐试听三列铺满内容区，消除右侧大片空白
+   ========================================================================== */
+@media (min-width: 980px) {
+  .ag-app .ag-dd .ag-dd-shelf-scroll {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    overflow: visible;
+    margin: 0;
+    padding: 2px 0 4px;
+  }
+  .ag-app .ag-dd .ag-rec-card {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .ag-app .ag-dd .ag-rec-cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    border-radius: 16px;
+    box-shadow: 0 10px 26px -14px rgba(var(--ag-accent-rgb, 200, 110, 70), 0.45);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+  }
+  .ag-app .ag-dd .ag-rec-card:hover .ag-rec-cover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -14px rgba(var(--ag-accent-rgb, 200, 110, 70), 0.55);
+  }
+  .ag-app .ag-dd .ag-rec-play {
+    width: 32px;
+    height: 32px;
+    right: 10px;
+    bottom: 10px;
+  }
+  .ag-app .ag-dd .ag-rec-card strong {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  .ag-app .ag-dd .ag-rec-card small {
+    font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+   BIB-39 · 桌面右侧播放列表：默认隐藏 + 右边缘「<」拉手，按需滑出浮层抽屉
+   ========================================================================== */
+.ag-queue-edge {
+  --ag-qe-w: min(360px, calc(100vw - 72px));
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.ag-queue-tab {
+  pointer-events: auto;
+  position: fixed;
+  top: 50%;
+  right: 0;
+  width: 22px;
+  height: 68px;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px 0 0 12px;
+  border: 1px solid rgba(255, 236, 224, 0.14);
+  border-right: 0;
+  background: rgba(22, 18, 28, 0.62);
+  color: rgba(255, 246, 238, 0.82);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: -6px 8px 22px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    right 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 240ms ease,
+    color 240ms ease,
+    width 200ms ease,
+    border-color 240ms ease;
+}
+.ag-queue-tab svg {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.9;
+}
+.ag-queue-tab:hover {
+  width: 26px;
+  color: rgb(var(--ag-accent-rgb, 245, 162, 99));
+  border-color: rgba(var(--ag-accent-rgb, 245, 162, 99), 0.38);
+}
+.ag-queue-edge.is-open .ag-queue-tab {
+  right: var(--ag-qe-w);
+}
+.ag-queue-edge.is-open .ag-queue-tab svg {
+  transform: rotate(180deg);
+}
+.ag-queue-side.queue-drawer {
+  pointer-events: auto;
+  position: fixed;
+  top: 68px;
+  bottom: 104px;
+  right: 0;
+  left: auto;
+  width: var(--ag-qe-w);
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 14px 14px;
+  border-radius: 22px 0 0 22px;
+  border: 1px solid rgba(255, 236, 224, 0.12);
+  border-right: 0;
+  background: rgba(20, 16, 27, 0.78);
+  color: rgba(255, 248, 240, 0.94);
+  backdrop-filter: blur(34px) saturate(170%);
+  -webkit-backdrop-filter: blur(34px) saturate(170%);
+  box-shadow: -24px 18px 60px -24px rgba(0, 0, 0, 0.6), inset 1px 0 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  transform: translateX(calc(100% + 2px));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 61;
+}
+.ag-queue-edge.is-open .ag-queue-side.queue-drawer {
+  transform: translateX(0);
+}
+.ag-queue-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 6px 12px;
+  border-bottom: 1px solid rgba(255, 236, 224, 0.1);
+  margin-bottom: 8px;
+}
+.ag-queue-side-head strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.ag-queue-side ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+}
+.ag-queue-side .play-queue-row > button:first-child {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ag-queue-side-cover {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  overflow: hidden;
+  display: block;
+  background: rgba(255, 255, 255, 0.06);
+}
+.ag-queue-side-cover img,
+.ag-queue-side-cover .cover-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ag-queue-side-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.ag-queue-side-text > span,
+.ag-queue-side-text small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-queue-side-text > span { font-size: 13px; }
+.ag-queue-side-text small { font-size: 11.5px; opacity: 0.62; }
+.ag-queue-side .play-queue-row.on > button:first-child {
+  background: rgba(var(--ag-accent-rgb, 245, 162, 99), 0.16);
+}
+.ag-queue-side .play-queue-row.on .ag-queue-side-text > span {
+  color: rgb(var(--ag-accent-rgb, 245, 162, 99));
+  font-weight: 600;
+}
+.ag-queue-side-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: rgba(235, 222, 215, 0.62);
+  font-size: 13px;
+}
+.ag-queue-side-empty p { margin: 0; }
+.ag-queue-side-try {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--ag-accent-rgb, 245, 162, 99), 0.45);
+  background: rgba(var(--ag-accent-rgb, 245, 162, 99), 0.16);
+  color: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+/* Light mode */
+html[data-ag-color-mode='light'] .ag-queue-tab {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(var(--ag-accent-rgb, 200, 110, 70), 0.22);
+  color: rgba(40, 32, 30, 0.78);
+  box-shadow: -6px 8px 22px -14px rgba(60, 40, 30, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+html[data-ag-color-mode='light'] .ag-queue-tab:hover {
+  color: rgb(var(--ag-accent-rgb, 200, 90, 60));
+}
+html[data-ag-color-mode='light'] .ag-queue-side.queue-drawer {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(var(--ag-accent-rgb, 200, 110, 70), 0.16);
+  color: rgba(36, 28, 26, 0.92);
+  box-shadow: -24px 18px 60px -28px rgba(80, 50, 40, 0.35), inset 1px 0 0 rgba(255, 255, 255, 0.9);
+}
+html[data-ag-color-mode='light'] .ag-queue-side-head {
+  border-bottom-color: rgba(40, 30, 28, 0.08);
+}
+html[data-ag-color-mode='light'] .ag-queue-side .play-queue-title small,
+html[data-ag-color-mode='light'] .ag-queue-side-empty {
+  color: rgba(60, 48, 44, 0.6) !important;
+}
+html[data-ag-color-mode='light'] .ag-queue-side .play-queue-row > button:first-child {
+  color: rgba(36, 28, 26, 0.92) !important;
+}
+html[data-ag-color-mode='light'] .ag-queue-side .play-queue-remove {
+  color: rgba(60, 48, 44, 0.45);
+}
+html[data-ag-color-mode='light'] .ag-queue-side .play-queue-actions .ghost-button {
+  color: rgba(50, 40, 36, 0.75) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-queue-tab,
+  .ag-queue-side.queue-drawer,
+  .ag-queue-tab svg { transition: none; }
+}
+
+/* Dark-mode polish: subtle category container and high-contrast import button */
+html:not([data-ag-color-mode='light']) .cat-section.is-overview {
+  border-color: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+html:not([data-ag-color-mode='light']) .ag-app .ag-dd-actions button.is-primary {
+  background: var(--ag-dark-primary-bg, var(--accent)) !important;
+  border-color: var(--ag-dark-primary-bg, var(--accent)) !important;
+  color: var(--ag-dark-primary-ink, #0b1220) !important;
+}

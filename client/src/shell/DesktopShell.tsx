@@ -844,7 +844,9 @@ function SplitStage({ enabled, children }: { enabled: boolean; children: React.R
       ? { source: splitItem.source, trackId: splitItem.sourceTrackId, title: splitItem.title, artist: splitItem.artist }
       : null,
   );
-  if (!enabled) return <>{children}</>;
+  // BIB-39 · 右侧分屏卡片不再内嵌占位；播放列表改为右侧边缘浮层抽屉，按需滑出。
+  void enabled;
+  return <>{children}</>;
 
   const playing = player.status === 'playing';
   let activeIdx = -1;

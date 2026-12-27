@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { CoverImage } from '../components/CoverImage';
 import { SeekBar, Transport } from '../components/Transport';
 import { type WaveMarker } from '../components/WaveSeek';
@@ -194,7 +195,7 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       <AudioConsole open={eqOpen} onClose={() => setEqOpen(false)} compact={compact} />
-      {queueOpen && player.queue.length > 0 && (
+      {compact && queueOpen && player.queue.length > 0 && (
         <div className="play-queue" role="dialog" aria-label="播放队列">
           <header>
             <div className="play-queue-title">
@@ -369,7 +370,7 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
               title={`播放队列 (${player.queue.length})`}
               aria-label="播放队列"
               aria-pressed={queueOpen}
-              disabled={player.queue.length === 0}
+              disabled={compact && player.queue.length === 0}
               onClick={() => { setEqOpen(false); setQueueOpen((value) => !value); }}
             >
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -415,5 +416,130 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
     </div>
   );
   if (compact) return dock;
-  return <FreeDraggable id="playbar">{dock}</FreeDraggable>;
+  return (
+    <>
+      <FreeDraggable id="playbar">{dock}</FreeDraggable>
+      {createPortal(
+        <DesktopQueueEdge
+          open={queueOpen}
+          onOpen={() => { setEqOpen(false); setQueueOpen(true); }}
+          onClose={() => setQueueOpen(false)}
+        />,
+        document.body,
+      )}
+    </>
+  );
+}
+
+
+/** BIB-39 · 桌面右侧播放列表：默认隐藏，仅右侧边缘保留「<」拉手；点拉手或底栏队列键滑出浮层抽屉。 */
+function DesktopQueueEdge({ open, onOpen, onClose }: { open: boolean; onOpen: () => void; onClose: () => void }) {
+  const player = usePlayer();
+  const drawerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    const onDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (drawerRef.current?.contains(target)) return;
+      if (target.closest('.ag-queue-tab') || target.closest('[aria-label="播放队列"]')) return;
+      onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousedown', onDown);
+    };
+  }, [open, onClose]);
+
+  const totalSec = player.queue.reduce((acc, q) => acc + (q.durationMs ? q.durationMs / 1000 : 0), 0);
+
+  return (
+    <div className={open ? 'ag-queue-edge is-open' : 'ag-queue-edge'}>
+      <button
+        type="button"
+        className="ag-queue-tab"
+        title={open ? '收起播放列表' : '展开播放列表'}
+        aria-label={open ? '收起播放列表' : '展开播放列表'}
+        aria-expanded={open}
+        onClick={() => (open ? onClose() : onOpen())}
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <aside
+        ref={drawerRef}
+        className="queue-drawer ag-queue-side"
+        role="dialog"
+        aria-label="播放列表"
+        aria-hidden={!open}
+      >
+        <header className="ag-queue-side-head">
+          <div className="play-queue-title">
+            <strong>播放列表</strong>
+            <small className="ag-tabular">
+              {player.queue.length > 0
+                ? `${player.queue.length} 首${totalSec > 0 ? ` · ${formatClock(totalSec)}` : ''}`
+                : '队列为空'}
+            </small>
+          </div>
+          <div className="play-queue-actions">
+            {player.queue.length > 0 && (
+              <button
+                type="button"
+                className="ghost-button spring-press"
+                onClick={() => {
+                  player.clearQueue();
+                }}
+              >
+                清空
+              </button>
+            )}
+            <button type="button" className="ghost-button spring-press" onClick={onClose} aria-label="关闭播放列表">
+              关闭
+            </button>
+          </div>
+        </header>
+        {player.queue.length === 0 ? (
+          <div className="ag-queue-side-empty">
+            <p>播放列表还是空的</p>
+            <button type="button" className="ag-queue-side-try spring-press" onClick={() => player.playShowcase()}>
+              试听示例曲
+            </button>
+          </div>
+        ) : (
+          <ol>
+            {player.queue.map((item, index) => (
+              <li key={`${item.key}-${index}`} className={index === player.index ? 'play-queue-row on' : 'play-queue-row'}>
+                <button type="button" className={index === player.index ? 'on' : ''} onClick={() => player.playQueue(player.queue, index)}>
+                  <span className="ag-queue-side-cover" aria-hidden="true">
+                    <CoverImage source={item.source} trackId={item.sourceTrackId} title={item.title} artist={item.artist} alt="" />
+                  </span>
+                  <span className="ag-queue-side-text">
+                    <span>{item.title}</span>
+                    <small>{item.artist}</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="play-queue-remove"
+                  title="从队列移除"
+                  aria-label={`移除 ${item.title}`}
+                  onClick={() => player.removeFromQueue(index)}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </aside>
+    </div>
+  );
 }

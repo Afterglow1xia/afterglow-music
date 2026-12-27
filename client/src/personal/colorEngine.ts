@@ -521,6 +521,15 @@ export function applyUnifiedPalette(
   s.setProperty('--ag-lyric-active', accentForText(effectiveLyric, p.canvasBg));
   s.setProperty('--ag-lyric-idle', ink2);
   s.setProperty('--ag-on-accent', isLightHex(effectiveAccent) ? '#1a1420' : '#ffffff');
+  // Dedicated high-contrast colors for the dark-mode Discover primary button.
+  let primaryBg = effectiveAccent;
+  const useDarkPrimaryInk = contrastRatio(effectiveAccent, '#0b1220') >= contrastRatio(effectiveAccent, '#ffffff');
+  const primaryInk = useDarkPrimaryInk ? '#0b1220' : '#ffffff';
+  for (let i = 0; i < 20 && contrastRatio(primaryBg, primaryInk) < 4.5; i++) {
+    primaryBg = mix(primaryBg, useDarkPrimaryInk ? '#ffffff' : '#000000', 0.1);
+  }
+  s.setProperty('--ag-dark-primary-bg', primaryBg);
+  s.setProperty('--ag-dark-primary-ink', primaryInk);
 
   if (light) {
     s.setProperty('--ag-line', 'rgba(22, 30, 46, 0.10)');
