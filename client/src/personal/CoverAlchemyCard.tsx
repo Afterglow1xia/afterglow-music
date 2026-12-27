@@ -99,6 +99,8 @@ export function CoverAlchemyCard({ compact = false }: { compact?: boolean }) {
         </button>
       </div>
 
+      <IslandSettingRow />
+
       <div className="ca-head">
         <div>
           <strong>封面炼金 · 写入手动配色</strong>
@@ -183,4 +185,70 @@ export function CoverAlchemySync() {
   }, [auto, key, item]);
 
   return null;
+}
+
+const ISLAND_PREF_KEY = 'afterglow.island.enabled';
+
+/** BIB-38 · 设置里的「后台灵动岛」开关 + 体验预览入口 */
+function IslandSettingRow() {
+  const desktop = typeof window !== 'undefined' ? window.feimaoDesktop : undefined;
+  const [on, setOn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ISLAND_PREF_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (!desktop?.getIsland) return;
+    let alive = true;
+    void desktop.getIsland().then((value) => {
+      if (alive) setOn(Boolean(value));
+    }).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [desktop]);
+
+  const toggle = () => {
+    const next = !on;
+    setOn(next);
+    try {
+      localStorage.setItem(ISLAND_PREF_KEY, next ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+    const setter = desktop?.setIsland;
+    if (setter) void setter(next).then((value) => setOn(Boolean(value))).catch(() => undefined);
+  };
+
+  return (
+    <div className="ca-auto-row ca-island-row" data-island-setting="true">
+      <span>
+        <strong>后台灵动岛</strong>
+        <small>切到后台播放时，在屏幕顶部浮现随专辑变色的黑曜石胶囊</small>
+      </span>
+      <span className="ca-island-actions">
+        <a
+          className="ca-island-preview"
+          href="/island.html?preview=1"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          体验预览
+        </a>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label="后台灵动岛"
+          data-island-toggle="settings"
+          className={on ? 'ca-switch on' : 'ca-switch'}
+          onClick={toggle}
+        >
+          <i />
+        </button>
+      </span>
+    </div>
+  );
 }

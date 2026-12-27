@@ -162,16 +162,25 @@ export function WaveSeek({
         return;
       }
       const ratio = Math.min(2.5, window.devicePixelRatio || 1);
+      // Give the progress bead and its halo room beyond the original track
+      // without changing the wave geometry or the pointer interaction area.
+      const beadPadding = compact ? 0 : 10;
       const pixelW = Math.floor(width * ratio);
-      const pixelH = Math.floor(height * ratio);
+      const pixelH = Math.floor((height + beadPadding * 2) * ratio);
       if (canvas.width !== pixelW || canvas.height !== pixelH) {
         canvas.width = pixelW;
         canvas.height = pixelH;
         canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
+        canvas.style.height = `${height + beadPadding * 2}px`;
+        if (!compact) {
+          canvas.style.position = 'absolute';
+          canvas.style.left = '0';
+          canvas.style.top = `-${beadPadding}px`;
+          canvas.style.pointerEvents = 'none';
+        }
       }
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.clearRect(0, 0, width, height);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, beadPadding * ratio);
+      ctx.clearRect(0, -beadPadding, width, height + beadPadding * 2);
 
       const reduced = reducedQuery.matches;
       const livePlaying = playingRef.current;

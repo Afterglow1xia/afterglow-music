@@ -65,3 +65,31 @@
 .ca-card { gap: 8px; padding: 11px 12px; border-radius: 14px; }
 .ca-pill { padding: 5px 4px; }
 .ca-extract { padding: 9px 12px; border-radius: 12px; }
+
+
+/* BIB-38 · 设置「后台灵动岛」行 */
+.ca-island-row {
+  margin: 0 0 14px;
+  padding: 12px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--ag-card-ink-2, var(--ag-ink-2)) 16%, transparent);
+}
+.ca-island-actions { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.ca-island-preview {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--ag-accent-rgb, 232, 132, 76), 0.34);
+  background: rgba(var(--ag-accent-rgb, 232, 132, 76), 0.08);
+  color: var(--ag-card-accent, var(--ag-accent, var(--ag-amber))) !important;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+.ca-island-preview:hover {
+  background: rgba(var(--ag-accent-rgb, 232, 132, 76), 0.16);
+  border-color: rgba(var(--ag-accent-rgb, 232, 132, 76), 0.5);
+}

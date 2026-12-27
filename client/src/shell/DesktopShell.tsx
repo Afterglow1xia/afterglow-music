@@ -823,8 +823,8 @@ function DesktopDiscover({
                   <svg viewBox="0 0 24 24" width="13" height="13"><path d="M8.5 5.8v12.4l10.2-6.2L8.5 5.8z" fill="currentColor" /></svg>
                 </span>
               </span>
-              <strong>{mood.title}</strong>
-              <small>{mood.desc}</small>
+              <strong title={mood.title}>{mood.title.split(' · ')[0]}</strong>
+              <small>{mood.title.split(' · ')[1] ?? mood.desc}</small>
             </button>
           ))}
         </div>

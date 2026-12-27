@@ -263,10 +263,11 @@ html, body {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 .ag-rec-card strong {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: 7px;
   font-size: 12.5px;
   font-weight: 500;
@@ -710,4 +711,32 @@ html[data-ag-album-sync='on'] .ag-mobile .play-dock.compact .play-bar {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+
+/* ==========================================================================
+   BIB-38 · 推荐试听卡：主标题单行 + 副标题第二行，杜绝单字孤行折行
+   ========================================================================== */
+.ag-rec-card strong,
+.ag-rec-card small {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: keep-all;
+}
+.ag-rec-card small { margin-top: 1px; }
+
+/* BIB-38 · 整机专辑氛围光：主壳层顶部柔光（浅色克制、深色更有呼吸感），550ms 平滑溶变 */
+html[data-ag-album-sync='on'] .ag-app,
+html[data-ag-album-sync='on'] .ag-mobile,
+html[data-ag-album-sync='on'] .m-shell {
+  background-image: var(--ag-ambient-wash, none) !important;
+  background-repeat: no-repeat !important;
+}
+.ag-app,
+.ag-mobile,
+.m-shell {
+  transition: background-color 550ms ease;
 }

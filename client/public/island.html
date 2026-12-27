@@ -323,6 +323,19 @@
         font-size: 12px; font-weight: 600; line-height: 1;
       }
       .lyric-line { -webkit-mask-image: none; mask-image: none; }
+      .l-lyric .lyric-line.overflow {
+        -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%);
+      }
+      .l-lyric .lyric-line.overflow.scrolled {
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+      }
+      .l-lyric .lyric-line.scrolled:not(.overflow) {
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 100%);
+      }
+      .l-lyric .lyric-line > span { will-change: transform; transition: none; }
       .hint-mobile { display: none; }
 
       @media (max-width: 640px) {
@@ -564,17 +577,105 @@
       }
       island.addEventListener('transitionend', function (e) { if (e.target === island) updateLyricOverflow(); });
 
-      function updateLyricOverflow() {
-        document.querySelectorAll('[data-lyric-box]').forEach(function (box) {
-          var span = box.firstElementChild;
-          var over = box.clientWidth > 0 && span.scrollWidth > box.clientWidth + 1;
-          box.classList.toggle('overflow', over);
-          span.style.transform = '';
-          if (over && box.classList.contains('ex-lyric') === false && mode === 'lyric') {
-            // gently reveal the tail once, then settle back
-          }
+      /* BIB-38 · 单行歌词胶囊平滑缓滚：
+         溢出时起点停 1.5s（仅右侧渐隐）→ 缓慢滚到末尾 → 末尾停 1.2s → 轻柔回到起点并循环；
+         暂停 / 隐藏时停止；未溢出时完全静止且两侧无任何渐隐。 */
+      var marquee = { key: '', raf: 0, phase: 'idle', phaseAt: 0, offset: 0, dist: 0, speed: 26, frozenAt: 0 };
+      function marqueeBoxes() {
+        return Array.prototype.filter.call(document.querySelectorAll('[data-lyric-box]'), function (b) {
+          return !b.classList.contains('ex-lyric');
         });
       }
+      function marqueeApply(offset) {
+        marquee.offset = offset;
+        marqueeBoxes().forEach(function (box) {
+          box.firstElementChild.style.transform = offset ? 'translate3d(' + (-offset).toFixed(2) + 'px,0,0)' : '';
+        });
+      }
+      function marqueeMask(kind) {
+        marqueeBoxes().forEach(function (box) {
+          box.classList.toggle('overflow', kind === 'right' || kind === 'both');
+          box.classList.toggle('scrolled', kind === 'left' || kind === 'both');
+        });
+      }
+      function marqueeStop() {
+        if (marquee.raf) cancelAnimationFrame(marquee.raf);
+        marquee.raf = 0;
+      }
+      function marqueeHalted() {
+        return !visible || document.hidden || !state.playing || mode !== 'lyric';
+      }
+      function marqueeTick(now) {
+        marquee.raf = 0;
+        if (marquee.phase === 'idle') return;
+        if (marqueeHalted()) { if (!marquee.frozenAt) marquee.frozenAt = now; return; }
+        if (marquee.frozenAt) { marquee.phaseAt += now - marquee.frozenAt; marquee.frozenAt = 0; }
+        var el = now - marquee.phaseAt;
+        if (marquee.phase === 'start') {
+          marqueeApply(0);
+          marqueeMask('right');
+          if (el >= 1500) { marquee.phase = 'scroll'; marquee.phaseAt = now; }
+        } else if (marquee.phase === 'scroll') {
+          var dur = Math.max(1400, (marquee.dist / marquee.speed) * 1000);
+          var p = Math.min(1, el / dur);
+          var eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          marqueeApply(marquee.dist * eased);
+          marqueeMask(p > 0.02 && p < 0.98 ? 'both' : 'right');
+          if (p >= 1) { marquee.phase = 'end'; marquee.phaseAt = now; marqueeApply(marquee.dist); marqueeMask('left'); }
+        } else if (marquee.phase === 'end') {
+          marqueeApply(marquee.dist);
+          marqueeMask('left');
+          if (el >= 1200) { marquee.phase = 'reset'; marquee.phaseAt = now; }
+        } else if (marquee.phase === 'reset') {
+          var rp = Math.min(1, el / 700);
+          var re = 1 - Math.pow(1 - rp, 3);
+          marqueeApply(marquee.dist * (1 - re));
+          marqueeMask(rp < 0.98 ? 'both' : 'right');
+          if (rp >= 1) { marquee.phase = 'start'; marquee.phaseAt = now; marqueeApply(0); marqueeMask('right'); }
+        }
+        marquee.raf = requestAnimationFrame(marqueeTick);
+      }
+      function marqueeResume() {
+        if (marquee.phase !== 'idle' && !marquee.raf && !marqueeHalted()) {
+          marquee.raf = requestAnimationFrame(marqueeTick);
+        }
+      }
+      function updateLyricOverflow() {
+        var pillOver = false, pillDist = 0, key = '';
+        document.querySelectorAll('[data-lyric-box]').forEach(function (box) {
+          var span = box.firstElementChild;
+          var isPill = !box.classList.contains('ex-lyric');
+          var over = box.clientWidth > 0 && span.scrollWidth > box.clientWidth + 2;
+          if (!isPill) {
+            box.classList.toggle('overflow', over);
+            return;
+          }
+          key = span.textContent || '';
+          if (over && mode === 'lyric') { pillOver = true; pillDist = Math.max(pillDist, span.scrollWidth - box.clientWidth); }
+          if (!over) { box.classList.remove('overflow', 'scrolled'); span.style.transform = ''; }
+        });
+        if (!pillOver) {
+          marqueeStop();
+          marquee.phase = 'idle';
+          marquee.key = '';
+          marqueeApply(0);
+          marqueeMask('none');
+          return;
+        }
+        marquee.dist = pillDist;
+        if (marquee.key !== key || marquee.phase === 'idle') {
+          marquee.key = key;
+          marqueeStop();
+          marquee.frozenAt = 0;
+          marquee.phase = 'start';
+          marquee.phaseAt = performance.now();
+          marqueeApply(0);
+          marqueeMask('right');
+        }
+        marqueeResume();
+      }
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) marqueeResume(); });
+
       function renderMeta() {
         covers.forEach(function (img) { if (state.cover && img.getAttribute('src') !== state.cover) img.src = state.cover; });
         titles.forEach(function (el) { el.textContent = state.title || 'Afterglow'; });
@@ -821,7 +922,7 @@
         if (PREVIEW) {
           if (state.playing) { state.currentTime = progressNow(); state.playing = false; }
           else { demoClockAt = performance.now(); state.playing = true; }
-          renderMeta(); kick();
+          renderMeta(); kick(); marqueeResume();
           return;
         }
         send({ type: 'toggle' });
@@ -1048,6 +1149,33 @@
         else setVolume(volBeforeMute || 0.8, true);
       });
 
+      // BIB-38 · Electron 透明阴影边距鼠标穿透
+      (function setupClickThrough() {
+        if (PREVIEW || !bridge || !bridge.setClickThrough) return;
+        var ignoring = null;
+        var down = false;
+        function setCT(ignore) {
+          if (ignoring === ignore) return;
+          ignoring = ignore;
+          bridge.setClickThrough(ignore);
+        }
+        function inside(e) {
+          var r = island.getBoundingClientRect();
+          return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        }
+        setCT(true);
+        document.addEventListener('mousemove', function (e) {
+          if (down || ptr) { setCT(false); return; }
+          setCT(!inside(e));
+        });
+        island.addEventListener('pointerenter', function () { setCT(false); });
+        island.addEventListener('pointerleave', function () { if (!down && !ptr) setCT(true); });
+        island.addEventListener('pointerdown', function () { down = true; setCT(false); });
+        window.addEventListener('pointerup', function () { down = false; });
+        window.addEventListener('pointercancel', function () { down = false; });
+        document.addEventListener('mouseleave', function () { if (!down) setCT(true); });
+      })();
+
       // hover expand (mouse only)
       island.addEventListener('pointerenter', function (e) {
         if (e.pointerType !== 'mouse') return;
@@ -1182,7 +1310,7 @@
         if (bridge && bridge.onState) bridge.onState(apply);
         if (bridge && bridge.onVisibility) bridge.onVisibility(function (v) {
           visible = Boolean(v);
-          if (visible) { kick(); return; }
+          if (visible) { kick(); marqueeResume(); return; }
           hoveringReset();
         });
       }

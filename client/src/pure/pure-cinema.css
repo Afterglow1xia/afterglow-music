@@ -698,3 +698,22 @@ html .pure .mv-next *,
 html[data-ag-color-mode='light'] .pure .mv-next * {
   color: inherit !important;
 }
+
+
+/* BIB-38 · 桌面纯享：上下句歌词可读性提升（不抢当前句焦点；当前句字号不变） */
+@media (min-width: 1024px) {
+  html .pure .mv-prev,
+  html[data-ag-color-mode='light'] .pure .mv-prev,
+  html .pure .mv-next,
+  html[data-ag-color-mode='light'] .pure .mv-next {
+    color: rgba(236, 242, 255, 0.60) !important;
+  }
+  html[data-ag-album-tone='cool'] .pure .mv-prev,
+  html[data-ag-album-tone='cool'] .pure .mv-next {
+    color: rgba(226, 240, 255, 0.68) !important;
+  }
+  html .pure .mv-prev:hover,
+  html .pure .mv-next:hover {
+    color: rgba(255, 249, 242, 0.82) !important;
+  }
+}

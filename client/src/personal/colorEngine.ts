@@ -438,6 +438,7 @@ export function applyUnifiedPalette(
     else _ph = (((_rn - _gn) / _d) + 4) * 60;
   }
   const _isCoolAlbum = _ph >= 180 && _ph <= 280;
+  root.dataset.agAlbumTone = overlay ? (_isCoolAlbum ? 'cool' : 'warm') : 'none';
 
   s.setProperty('--ag-album-primary', albumVis.primary);
   s.setProperty('--ag-album-primary-rgb', `${pr1}, ${pg1}, ${pb1}`);
@@ -492,8 +493,8 @@ export function applyUnifiedPalette(
     s.setProperty(
       '--ag-ambient-wash',
       light
-        ? `radial-gradient(ellipse 90% 38% at 50% 0%, rgba(${ar}, ${ag}, ${ab}, 0.11) 0%, rgba(${ar}, ${ag}, ${ab}, 0.03) 55%, transparent 100%)`
-        : `radial-gradient(96% 52% at 50% 0%, rgba(${ar}, ${ag}, ${ab}, 0.16) 0%, rgba(${pr2}, ${pg2}, ${pb2}, 0.10) 56%, transparent 100%)`,
+        ? `radial-gradient(ellipse 120% 46% at 50% -6%, rgba(${ar}, ${ag}, ${ab}, 0.17) 0%, rgba(${ar}, ${ag}, ${ab}, 0.07) 48%, transparent 100%), radial-gradient(ellipse 70% 40% at 8% 0%, rgba(${sr}, ${sg}, ${sb}, 0.07) 0%, transparent 100%)`
+        : `radial-gradient(ellipse 120% 58% at 50% -8%, rgba(${ar}, ${ag}, ${ab}, 0.26) 0%, rgba(${pr2}, ${pg2}, ${pb2}, 0.14) 52%, transparent 100%), radial-gradient(ellipse 64% 46% at 6% 0%, rgba(${sr}, ${sg}, ${sb}, 0.12) 0%, transparent 100%)`,
     );
     s.setProperty('--ag-playbar-tint', rgba(effectiveAccent, light ? 0.065 : 0.14));
     s.setProperty('--ag-playbar-border-tint', rgba(effectiveAccent, light ? 0.24 : 0.30));

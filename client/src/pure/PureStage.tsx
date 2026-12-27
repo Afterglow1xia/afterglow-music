@@ -241,6 +241,14 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
       return;
     }
     setLiked(isLiked(`${item.source}:${item.sourceTrackId}`));
+    // BIB-38 · 灵动岛点喜欢时，主窗口纯享页红心实时同步
+    const sync = () => setLiked(isLiked(`${item.source}:${item.sourceTrackId}`));
+    window.addEventListener('afterglow:favorites-changed', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('afterglow:favorites-changed', sync);
+      window.removeEventListener('storage', sync);
+    };
   }, [item]);
 
   function scheduleHudHide() {

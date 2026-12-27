@@ -19,7 +19,8 @@ import { Capacitor } from '@capacitor/core';
 import { nativePlayback, usesNativePlayback } from './playback-native';
 import { makeShowcaseSvgCover, resolveCover } from './covers/resolve';
 import { applyPalette, DEFAULT_PALETTE, extractCoverPalette } from './covers/palette';
-import { isLiked, toggleLiked } from './pure/likes';
+import { FAVORITES_CHANGED_EVENT, isLiked, toggleLiked } from './pure/likes';
+import { rememberLiked } from './shell/history';
 import { setDspOutputVolume } from './audio/dspEngine';
 import {
   bindAudioElement,
@@ -1124,6 +1125,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [state.item, state.status, state.currentTime, state.duration, toggle, prev, next, seek, persistResume]);
 
   useEffect(() => {
+    const sync = () => publishIslandRef.current();
+    window.addEventListener(FAVORITES_CHANGED_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(FAVORITES_CHANGED_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  useEffect(() => {
     return window.feimaoDesktop?.onPlaybackCommand?.((command) => {
       const type = typeof command === 'string' ? command : command?.type;
       if (type === 'toggle') toggle();
@@ -1134,7 +1145,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (type === 'like') {
         const item = islandStateRef.current.item;
         if (item) {
-          toggleLiked(`${item.source}:${item.sourceTrackId}`);
+          const likeId = `${item.source}:${item.sourceTrackId}`;
+          const nowLiked = toggleLiked(likeId);
+          // 同步「我喜欢」列表（会广播 feimao-history），并通知所有已打开的红心 UI
+          rememberLiked(item, nowLiked);
+          window.dispatchEvent(new CustomEvent('afterglow:favorites-changed', { detail: { id: likeId, liked: nowLiked, source: 'island' } }));
           publishIslandRef.current();
         }
       }

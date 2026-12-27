@@ -423,6 +423,8 @@ function syncIsland() {
           backgroundThrottling: false,
         },
       });
+      // BIB-38 · 默认穿透透明边距，指针进入胶囊本体时由 island.html 关闭穿透
+      islandWindow.setIgnoreMouseEvents(true, { forward: true });
       islandWindow.setAlwaysOnTop(true, 'screen-saver');
       islandWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
       islandWindow.webContents.setBackgroundThrottling(false);
@@ -572,6 +574,11 @@ ipcMain.on('island-move', (_event, delta) => {
   if (!islandAnchor) islandAnchor = defaultIslandAnchor();
   islandAnchor = clampIslandAnchor({ cx: islandAnchor.cx + dx, top: islandAnchor.top + dy }, islandMode);
   islandWindow.setBounds(islandBounds(islandMode));
+});
+ipcMain.on('island-click-through', (_event, ignore) => {
+  if (!islandWindow || islandWindow.isDestroyed()) return;
+  if (ignore) islandWindow.setIgnoreMouseEvents(true, { forward: true });
+  else islandWindow.setIgnoreMouseEvents(false);
 });
 ipcMain.on('island-save-position', () => {
   writeIsland(islandEnabled);
