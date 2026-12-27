@@ -39,7 +39,10 @@ let failed = false;
 let quitting = false;
 let nowPlaying = null;
 let serverPort = 0;
-let islandEnabled = false;
+let islandEnabled = true;
+let islandAnchor = null; // { cx, top } of the island pill, remembered in island.json
+let islandMode = 'compact';
+let islandShown = false;
 
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
@@ -212,6 +215,13 @@ function openWindow() {
   mainWindow.on('maximize', () => applyWindowGlass(mainWindow));
   mainWindow.on('unmaximize', () => applyWindowGlass(mainWindow));
   mainWindow.on('restore', () => applyWindowGlass(mainWindow));
+  // 灵动岛只在后台出现：回到主窗口立刻收起，切到后台且正在播放时再浮现。
+  mainWindow.on('focus', () => hideIsland());
+  mainWindow.on('show', () => hideIsland());
+  mainWindow.on('restore', () => hideIsland());
+  mainWindow.on('blur', () => syncIsland());
+  mainWindow.on('minimize', () => syncIsland());
+  mainWindow.on('hide', () => syncIsland());
   return mainWindow;
 }
 
@@ -295,28 +305,69 @@ function islandFile() {
   return path.join(app.getPath('userData'), 'island.json');
 }
 
-function readIsland() {
+function readIslandConfig() {
   try {
-    return JSON.parse(fs.readFileSync(islandFile(), 'utf8')).enabled === true;
+    const data = JSON.parse(fs.readFileSync(islandFile(), 'utf8'));
+    return {
+      enabled: data.enabled !== false,
+      x: Number.isFinite(data.x) ? data.x : null,
+      y: Number.isFinite(data.y) ? data.y : null,
+    };
   } catch {
-    return false;
+    // 还没有 island.json 时默认开启灵动岛（仅在后台播放时出现）。
+    return { enabled: true, x: null, y: null };
   }
+}
+
+function readIsland() {
+  return readIslandConfig().enabled;
 }
 
 function writeIsland(enabled) {
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
-  fs.writeFileSync(islandFile(), JSON.stringify({ enabled: Boolean(enabled) }));
+  const data = { enabled: Boolean(enabled) };
+  if (islandAnchor) {
+    data.x = Math.round(islandAnchor.cx);
+    data.y = Math.round(islandAnchor.top);
+  }
+  fs.writeFileSync(islandFile(), JSON.stringify(data));
 }
 
-function islandBounds(expanded) {
-  const display = screen.getPrimaryDisplay().workArea;
-  const width = expanded ? 320 : 280;
-  const height = expanded ? 92 : 58;
+const ISLAND_SIZES = {
+  compact: [176, 38],
+  lyric: [288, 38],
+  toast: [306, 46],
+  expanded: [368, 180],
+};
+const ISLAND_PAD_X = 36;
+const ISLAND_PAD_TOP = 22;
+const ISLAND_PAD_BOTTOM = 44;
+
+function defaultIslandAnchor() {
+  const area = screen.getPrimaryDisplay().workArea;
+  return { cx: area.x + area.width / 2, top: area.y + 10 };
+}
+
+function clampIslandAnchor(anchor, mode) {
+  const size = ISLAND_SIZES[mode] || ISLAND_SIZES.compact;
+  const display = screen.getDisplayNearestPoint({ x: Math.round(anchor.cx), y: Math.round(anchor.top) });
+  const area = display.workArea;
+  const half = size[0] / 2;
   return {
-    width,
-    height,
-    x: Math.round(display.x + (display.width - width) / 2),
-    y: display.y + 8,
+    cx: Math.max(area.x + half, Math.min(area.x + area.width - half, anchor.cx)),
+    top: Math.max(area.y, Math.min(area.y + area.height - size[1], anchor.top)),
+  };
+}
+
+function islandBounds(mode) {
+  const size = ISLAND_SIZES[mode] || ISLAND_SIZES.compact;
+  if (!islandAnchor) islandAnchor = defaultIslandAnchor();
+  islandAnchor = clampIslandAnchor(islandAnchor, mode);
+  return {
+    width: size[0] + ISLAND_PAD_X * 2,
+    height: size[1] + ISLAND_PAD_TOP + ISLAND_PAD_BOTTOM,
+    x: Math.round(islandAnchor.cx - size[0] / 2 - ISLAND_PAD_X),
+    y: Math.round(islandAnchor.top - ISLAND_PAD_TOP),
   };
 }
 
@@ -326,18 +377,32 @@ function pushIslandState() {
 }
 
 function hideIsland() {
-  if (islandWindow && !islandWindow.isDestroyed()) islandWindow.hide();
+  islandShown = false;
+  if (islandWindow && !islandWindow.isDestroyed() && islandWindow.isVisible()) {
+    islandWindow.hide();
+    islandWindow.webContents.send('island-visibility', false);
+  }
+}
+
+/** 主窗口最小化、隐藏到托盘或失去焦点时视为后台。 */
+function isMainWindowInBackground() {
+  if (!mainWindow || mainWindow.isDestroyed()) return true;
+  if (mainWindow.isMinimized()) return true;
+  if (!mainWindow.isVisible()) return true;
+  return !mainWindow.isFocused();
 }
 
 function syncIsland() {
-  if (!islandEnabled || !nowPlaying || !serverPort) {
+  const shouldShow = Boolean(islandEnabled && nowPlaying && nowPlaying.playing && serverPort && isMainWindowInBackground());
+  if (!shouldShow) {
     hideIsland();
     return;
   }
   try {
     if (!islandWindow || islandWindow.isDestroyed()) {
+      islandMode = 'compact';
       islandWindow = new BrowserWindow({
-        ...islandBounds(false),
+        ...islandBounds('compact'),
         frame: false,
         transparent: true,
         alwaysOnTop: true,
@@ -348,7 +413,7 @@ function syncIsland() {
         fullscreenable: false,
         hasShadow: false,
         show: false,
-        focusable: true,
+        focusable: false,
         backgroundColor: '#00000000',
         webPreferences: {
           preload: path.join(__dirname, 'island-preload.cjs'),
@@ -361,11 +426,20 @@ function syncIsland() {
       islandWindow.setAlwaysOnTop(true, 'screen-saver');
       islandWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
       islandWindow.webContents.setBackgroundThrottling(false);
-      islandWindow.on('closed', () => { islandWindow = null; });
+      islandWindow.on('closed', () => { islandWindow = null; islandShown = false; });
+      islandWindow.webContents.on('did-finish-load', () => {
+        pushIslandState();
+        if (islandWindow && !islandWindow.isDestroyed()) islandWindow.webContents.send('island-visibility', islandShown);
+      });
       void islandWindow.loadURL(`http://127.0.0.1:${serverPort}/island.html`);
     }
-    islandWindow.setBounds(islandBounds(false));
-    islandWindow.showInactive();
+    if (!islandShown) {
+      islandMode = 'compact';
+      islandWindow.setBounds(islandBounds('compact'));
+      islandWindow.showInactive();
+      islandShown = true;
+      islandWindow.webContents.send('island-visibility', true);
+    }
     pushIslandState();
   } catch (error) {
     writeLog(`灵动岛没有打开：${error instanceof Error ? error.message : error}`);
@@ -467,11 +541,40 @@ ipcMain.on('now-playing', (_event, state) => {
 ipcMain.handle('island-get', () => islandEnabled);
 ipcMain.handle('island-set', (_event, on) => setIslandEnabled(on));
 ipcMain.on('island-command', (_event, command) => {
-  if (command === 'toggle' || command === 'next' || command === 'prev') sendCommand(command);
+  const type = typeof command === 'string' ? command : command && command.type;
+  if (type === 'toggle' || type === 'next' || type === 'prev') {
+    sendCommand(type);
+    return;
+  }
+  if (type === 'openMain') {
+    showMain();
+    hideIsland();
+    return;
+  }
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (type === 'seek' && Number.isFinite(Number(command.time))) {
+    mainWindow.webContents.send('playback-command', { type: 'seek', time: Number(command.time) });
+  } else if (type === 'volume' && Number.isFinite(Number(command.volume))) {
+    mainWindow.webContents.send('playback-command', { type: 'volume', volume: Math.max(0, Math.min(1, Number(command.volume))) });
+  } else if (type === 'like') {
+    mainWindow.webContents.send('playback-command', { type: 'like' });
+  }
 });
-ipcMain.on('island-resize', (_event, expanded) => {
+ipcMain.on('island-resize', (_event, mode) => {
   if (!islandWindow || islandWindow.isDestroyed()) return;
-  islandWindow.setBounds(islandBounds(Boolean(expanded)));
+  islandMode = typeof mode === 'string' && ISLAND_SIZES[mode] ? mode : (mode ? 'expanded' : 'compact');
+  islandWindow.setBounds(islandBounds(islandMode));
+});
+ipcMain.on('island-move', (_event, delta) => {
+  if (!islandWindow || islandWindow.isDestroyed() || !delta) return;
+  const dx = Number(delta.dx) || 0;
+  const dy = Number(delta.dy) || 0;
+  if (!islandAnchor) islandAnchor = defaultIslandAnchor();
+  islandAnchor = clampIslandAnchor({ cx: islandAnchor.cx + dx, top: islandAnchor.top + dy }, islandMode);
+  islandWindow.setBounds(islandBounds(islandMode));
+});
+ipcMain.on('island-save-position', () => {
+  writeIsland(islandEnabled);
 });
 
 async function boot() {
@@ -504,7 +607,9 @@ async function boot() {
   await waitForServer(port);
   writeLog(`服务已就绪：127.0.0.1:${port}`);
   await window.loadURL(`http://127.0.0.1:${port}/`);
-  islandEnabled = readIsland();
+  const islandConfig = readIslandConfig();
+  islandEnabled = islandConfig.enabled;
+  if (islandConfig.x !== null && islandConfig.y !== null) islandAnchor = { cx: islandConfig.x, top: islandConfig.y };
   refreshTray();
 }
 

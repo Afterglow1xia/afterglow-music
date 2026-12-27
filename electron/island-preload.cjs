@@ -6,6 +6,13 @@ contextBridge.exposeInMainWorld('feimaoIsland', {
     ipcRenderer.on('island-state', listener);
     return () => ipcRenderer.removeListener('island-state', listener);
   },
+  onVisibility: (cb) => {
+    const listener = (_event, visible) => cb(Boolean(visible));
+    ipcRenderer.on('island-visibility', listener);
+    return () => ipcRenderer.removeListener('island-visibility', listener);
+  },
   command: (command) => ipcRenderer.send('island-command', command),
-  resize: (expanded) => ipcRenderer.send('island-resize', Boolean(expanded)),
+  resize: (mode) => ipcRenderer.send('island-resize', mode),
+  moveBy: (dx, dy) => ipcRenderer.send('island-move', { dx: Number(dx) || 0, dy: Number(dy) || 0 }),
+  savePosition: () => ipcRenderer.send('island-save-position'),
 });

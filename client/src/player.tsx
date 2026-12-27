@@ -17,8 +17,9 @@ import { rememberRecent } from './shell/history';
 import { recordTrackPlay } from './library/trackStats';
 import { Capacitor } from '@capacitor/core';
 import { nativePlayback, usesNativePlayback } from './playback-native';
-import { resolveCover } from './covers/resolve';
+import { makeShowcaseSvgCover, resolveCover } from './covers/resolve';
 import { applyPalette, DEFAULT_PALETTE, extractCoverPalette } from './covers/palette';
+import { isLiked, toggleLiked } from './pure/likes';
 import { setDspOutputVolume } from './audio/dspEngine';
 import {
   bindAudioElement,
@@ -44,6 +45,19 @@ import {
   type ShowcaseMoodId,
 } from './audio/showcaseSynth';
 import { recordJournalSession, updateJournalSessionDuration } from './personal/SoundJournal';
+
+function makeShowcaseSvgCoverSafe(trackId: string): string {
+  // 与封面解析保持一致的示例唱片封面，灵动岛直接使用。
+  return makeShowcaseSvgCover(trackId);
+}
+
+function paletteToIsland(accent: string, glow: string) {
+  const rgb = (hex: string) => {
+    const n = parseInt(hex.replace('#', ''), 16);
+    return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+  };
+  return { accentHex: accent, accentRgb: rgb(accent), secondaryHex: glow, secondaryRgb: rgb(glow) };
+}
 
 export interface QueueItem {
   key: string;
@@ -269,6 +283,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const showcaseOn = useRef(false);
   const playingRef = useRef(false);
   const coverRef = useRef('');
+  const islandStateRef = useRef<typeof state>(state);
+  islandStateRef.current = state;
   const loopLineRef = useRef<LoopLineRange | null>(null);
   const pauseTimerRef = useRef<number>(0);
   const preloadRef = useRef<{ key: string; streamUrl: string } | null>(null);
@@ -977,16 +993,68 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+
+  const islandPaletteRef = useRef<{ accentHex: string; accentRgb: string; secondaryHex: string; secondaryRgb: string } | null>(null);
+  const publishIslandRef = useRef<() => void>(() => {});
+
+  const publishIsland = useCallback(() => {
+    const desktop = window.feimaoDesktop;
+    if (!desktop?.setNowPlaying) return;
+    const item = islandStateRef.current.item;
+    if (!item) {
+      desktop.setNowPlaying(null);
+      return;
+    }
+    const snapshot = islandStateRef.current;
+    const palette = islandPaletteRef.current;
+    const lines = snapshot.lyrics || [];
+    let lyric = '';
+    for (const line of lines) {
+      if (line.time <= snapshot.currentTime + 0.05) lyric = line.text;
+      else break;
+    }
+    const showcase = item.source === 'showcase';
+    const showcaseAccent = item.sourceTrackId.includes('glacier') || item.sourceTrackId.includes('darkroom')
+      ? ['#4ea1f3', '124, 108, 240']
+      : item.sourceTrackId.includes('emerald') || item.sourceTrackId.includes('stardust')
+        ? ['#34c78a', '43, 179, 192']
+        : ['#e8844c', '217, 85, 107'];
+    const accentHex = showcase ? showcaseAccent[0] : (palette?.accentHex ?? '#e8844c');
+    const secondaryHex = showcase ? undefined : palette?.secondaryHex;
+    const toRgb = (hex: string) => {
+      const n = parseInt(hex.replace('#', ''), 16);
+      return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+    };
+    desktop.setNowPlaying({
+      title: item.title,
+      artist: item.artist,
+      playing: snapshot.status === 'playing',
+      cover: coverRef.current || new URL('/icons/icon-192.png', location.origin).href,
+      duration: snapshot.duration,
+      currentTime: snapshot.currentTime,
+      lyric,
+      liked: isLiked(`${item.source}:${item.sourceTrackId}`),
+      volume: snapshot.volume,
+      accentHex,
+      accentRgb: showcase ? toRgb(showcaseAccent[0]) : (palette?.accentRgb ?? toRgb(accentHex)),
+      secondaryHex: showcase ? undefined : (secondaryHex ?? '#c2557a'),
+      secondaryRgb: showcase ? showcaseAccent[1] : (palette?.secondaryRgb ?? '194, 85, 122'),
+    });
+  }, []);
+  publishIslandRef.current = publishIsland;
+
   useEffect(() => {
     const item = state.item;
     if (!item) {
       coverRef.current = '';
+      islandPaletteRef.current = null;
       window.feimaoDesktop?.setNowPlaying?.(null);
       return;
     }
     if (item.source === 'showcase') {
-      const cover = new URL('/icons/icon-192.png', location.origin).href;
-      coverRef.current = cover;
+      coverRef.current = makeShowcaseSvgCoverSafe(item.sourceTrackId);
+      islandPaletteRef.current = null;
+      publishIslandRef.current();
       return;
     }
     let stop = false;
@@ -994,6 +1062,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (stop) return;
       const cover = art.fallback ? new URL('/icons/icon-192.png', location.origin).href : new URL(art.url, location.origin).href;
       coverRef.current = cover;
+      void extractCoverPalette(art.url, art.fallback).then((palette) => {
+        if (stop) return;
+        islandPaletteRef.current = paletteToIsland(palette.accent, palette.glow);
+        publishIslandRef.current();
+      });
       if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: item.title,
@@ -1043,15 +1116,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         // ignore
       }
     }
-    if (item && item.source !== 'showcase') {
-      window.feimaoDesktop?.setNowPlaying?.({
-        title: item.title,
-        artist: item.artist,
-        playing: state.status === 'playing',
-        cover: coverRef.current,
-        duration: state.duration,
-        currentTime: state.currentTime,
-      });
+    if (item) {
+      publishIslandRef.current();
       localStorage.setItem('feimao.progress', JSON.stringify({ title: item.title, artist: item.artist, seconds: state.currentTime }));
       persistResume(queueRef.current, indexRef.current, state.currentTime, false);
     }
@@ -1059,11 +1125,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     return window.feimaoDesktop?.onPlaybackCommand?.((command) => {
-      if (command === 'toggle') toggle();
-      if (command === 'next') next();
-      if (command === 'prev') prev();
+      const type = typeof command === 'string' ? command : command?.type;
+      if (type === 'toggle') toggle();
+      if (type === 'next') next();
+      if (type === 'prev') prev();
+      if (type === 'seek' && typeof command !== 'string' && typeof command.time === 'number') seek(command.time);
+      if (type === 'volume' && typeof command !== 'string' && typeof command.volume === 'number') setVolume(command.volume);
+      if (type === 'like') {
+        const item = islandStateRef.current.item;
+        if (item) {
+          toggleLiked(`${item.source}:${item.sourceTrackId}`);
+          publishIslandRef.current();
+        }
+      }
     });
-  }, [toggle, next, prev]);
+  }, [toggle, next, prev, seek, setVolume]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

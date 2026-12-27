@@ -2,91 +2,1202 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <title>飞猫音乐灵动岛</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Afterglow 灵动岛</title>
+    <link rel="icon" href="data:,">
     <style>
-      html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
-      .island {
-        margin: 6px auto 0;
-        width: calc(100% - 12px);
-        min-height: 44px;
-        padding: 6px 12px 6px 6px;
-        box-sizing: border-box;
+      @property --acc { syntax: '<color>'; inherits: true; initial-value: #e8844c; }
+      @property --acc2 { syntax: '<color>'; inherits: true; initial-value: #c2557a; }
+      :root {
+        --acc: #e8844c;
+        --acc2: #c2557a;
+        --spring: cubic-bezier(0.22, 1.24, 0.36, 1);
+        --ease: cubic-bezier(0.32, 0.72, 0, 1);
+        --pad-x: 36px;
+        --pad-top: 22px;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body {
+        margin: 0; width: 100%; height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #f4f6f8;
+        -webkit-font-smoothing: antialiased;
+        user-select: none; -webkit-user-select: none;
+      }
+      button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+      svg { display: block; }
+
+      /* ---------- Preview stage (only with ?preview=1) ---------- */
+      .stage { position: fixed; inset: 0; display: none; overflow: hidden; }
+      body.preview { --pad-x: 36px; --pad-top: 22px; }
+      body.preview .stage { display: block; }
+      body.preview.bg-dark .stage {
+        background:
+          radial-gradient(90% 70% at 18% 8%, rgba(64, 72, 110, 0.55) 0%, transparent 60%),
+          radial-gradient(70% 60% at 86% 92%, rgba(70, 48, 84, 0.5) 0%, transparent 62%),
+          linear-gradient(165deg, #151a27 0%, #0d1018 52%, #090b11 100%);
+      }
+      body.preview.bg-light .stage {
+        background:
+          radial-gradient(80% 60% at 20% 10%, rgba(255, 255, 255, 0.95) 0%, transparent 60%),
+          radial-gradient(70% 60% at 85% 90%, rgba(196, 214, 236, 0.75) 0%, transparent 62%),
+          linear-gradient(165deg, #eef2f7 0%, #e2e8f0 55%, #d6dee9 100%);
+      }
+      .menubar {
+        position: absolute; top: 0; left: 0; right: 0; height: 28px;
+        display: none; align-items: center; gap: 18px; padding: 0 16px;
+        font-size: 12.5px; letter-spacing: 0.01em;
+        backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      }
+      body.preview.desktop .menubar { display: flex; }
+      .menubar b { font-weight: 600; }
+      .menubar .sp { flex: 1; }
+      .menubar .mb-ico { display: inline-flex; align-items: center; gap: 5px; opacity: 0.9; }
+      body.bg-dark .menubar { background: rgba(12, 14, 20, 0.42); color: rgba(255,255,255,0.86); border-bottom: 1px solid rgba(255,255,255,0.05); }
+      body.bg-light .menubar { background: rgba(255, 255, 255, 0.5); color: rgba(20, 26, 36, 0.82); border-bottom: 1px solid rgba(20, 26, 36, 0.06); }
+      .wallpaper-mark {
+        position: absolute; left: 50%; bottom: 16%; transform: translateX(-50%);
+        font-size: 13px; letter-spacing: 0.32em; text-transform: uppercase; font-weight: 500;
+        pointer-events: none;
+      }
+      body.bg-dark .wallpaper-mark { color: rgba(255,255,255,0.10); }
+      body.bg-light .wallpaper-mark { color: rgba(20, 30, 48, 0.12); }
+      body.preview.mobile .wallpaper-mark { bottom: 24%; }
+
+      .dock {
+        position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        max-width: calc(100vw - 16px);
+      }
+      body.nohud .dock { display: none; }
+      .dock-row {
+        display: flex; align-items: center; gap: 4px; padding: 5px;
         border-radius: 999px;
-        border: 1px solid rgba(255,255,255,.78);
-        background: rgba(255,255,255,.58);
-        backdrop-filter: blur(32px) saturate(1.8);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.82), 0 12px 28px rgba(21,40,44,.14);
-        color: #1c2426;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
+        backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
       }
-      .row { display: grid; grid-template-columns: 32px auto minmax(0,1fr); gap: 8px; align-items: center; }
-      img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #e7eef0; }
-      strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-      .wave { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
-      .wave i { width: 2px; border-radius: 99px; background: #0891b2; display: block; animation: bar .9s ease-in-out infinite; }
-      .wave i:nth-child(1) { height: 6px; }
-      .wave i:nth-child(2) { height: 11px; animation-delay: .12s; }
-      .wave i:nth-child(3) { height: 8px; animation-delay: .24s; }
-      .wave i:nth-child(4) { height: 13px; animation-delay: .08s; }
-      .wave.off i { animation: none; opacity: .45; }
-      .actions { display: none; justify-content: center; gap: 8px; margin-top: 8px; }
-      .island.open { border-radius: 22px; }
-      .island.open .actions { display: flex; }
-      button {
-        height: 28px; padding: 0 10px; border-radius: 999px;
-        border: 1px solid rgba(255,255,255,.82);
-        background: rgba(255,255,255,.66); color: #0e7490; font-size: 12px;
+      body.bg-dark .dock-row { background: rgba(16, 18, 24, 0.62); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+      body.bg-light .dock-row { background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(20, 26, 36, 0.08); box-shadow: 0 10px 30px rgba(30, 40, 60, 0.12); }
+      .dock button {
+        height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+        display: inline-flex; align-items: center; gap: 6px;
+        transition: background 160ms ease, color 160ms ease;
       }
-      @keyframes bar { 0%,100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
-      @media (prefers-reduced-motion: reduce) { .wave i { animation: none; } }
+      body.bg-dark .dock button { color: rgba(255,255,255,0.72); }
+      body.bg-light .dock button { color: rgba(20, 26, 36, 0.7); }
+      body.bg-dark .dock button:hover { background: rgba(255,255,255,0.08); }
+      body.bg-light .dock button:hover { background: rgba(20, 26, 36, 0.06); }
+      body.bg-dark .dock button.on { background: rgba(255,255,255,0.14); color: #fff; }
+      body.bg-light .dock button.on { background: rgba(20, 26, 36, 0.1); color: #111827; }
+      .dock .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+      .dock .sep { width: 1px; height: 16px; margin: 0 3px; }
+      body.bg-dark .dock .sep { background: rgba(255,255,255,0.1); }
+      body.bg-light .dock .sep { background: rgba(20, 26, 36, 0.1); }
+      .dock-hint { font-size: 11.5px; letter-spacing: 0.02em; white-space: nowrap; }
+      body.bg-dark .dock-hint { color: rgba(255,255,255,0.42); }
+      body.bg-light .dock-hint { color: rgba(20, 26, 36, 0.46); }
+      body.mobile .dock { bottom: 18px; }
+      body.mobile .dock-row { flex-wrap: wrap; justify-content: center; border-radius: 20px; max-width: 360px; }
+      body.mobile .dock button { padding: 0 9px; font-size: 11.5px; }
+      body.mobile .dock-hint { font-size: 11px; }
+
+      /* ---------- Island window shell ---------- */
+      .shell {
+        position: fixed;
+        left: calc(50% - var(--pad-x));
+        top: calc(10px - var(--pad-top));
+        padding: var(--pad-top) var(--pad-x) 0;
+        transition: --acc 550ms ease, --acc2 550ms ease;
+        touch-action: none;
+      }
+      body:not(.preview) .shell { left: 0; top: 0; }
+
+      .island {
+        position: relative;
+        width: 176px; height: 38px;
+        border-radius: 19px;
+        background: rgba(10, 12, 16, 0.92);
+        backdrop-filter: blur(34px) saturate(1.65); -webkit-backdrop-filter: blur(34px) saturate(1.65);
+        border: 1px solid color-mix(in srgb, var(--acc) 18%, rgba(255, 255, 255, 0.12));
+        box-shadow:
+          0 14px 36px rgba(0, 0, 0, 0.42),
+          0 2px 8px rgba(0, 0, 0, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          inset 0 0 0 0.5px rgba(255, 255, 255, 0.02);
+        overflow: hidden;
+        cursor: default;
+        transition:
+          width 520ms var(--spring),
+          height 520ms var(--spring),
+          border-radius 520ms var(--spring),
+          transform 420ms var(--spring),
+          border-color 550ms ease;
+        will-change: width, height, transform;
+      }
+      .island.dragging { transition: width 520ms var(--spring), height 520ms var(--spring), border-radius 520ms var(--spring), border-color 550ms ease; cursor: grabbing; }
+      .island.swiping { transition: width 520ms var(--spring), height 520ms var(--spring), border-radius 520ms var(--spring), border-color 550ms ease; }
+      .island[data-mode="lyric"] { width: 288px; height: 38px; border-radius: 19px; }
+      .island[data-mode="toast"] { width: 306px; height: 46px; border-radius: 23px; }
+      .island[data-mode="expanded"] { width: 368px; height: 180px; border-radius: 28px; }
+
+      /* internal ambient cover bleed */
+      .bleed {
+        position: absolute; pointer-events: none;
+        left: -26px; top: -30px; width: 120px; height: 100px;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 62%, transparent) 0%, color-mix(in srgb, var(--acc2) 26%, transparent) 48%, transparent 100%);
+        filter: blur(14px);
+        opacity: 0.55;
+        transition: opacity 500ms ease, left 520ms var(--spring), top 520ms var(--spring), width 520ms var(--spring), height 520ms var(--spring);
+      }
+      .island[data-mode="expanded"] .bleed { left: -30px; top: -34px; width: 230px; height: 170px; opacity: 0.5; }
+      .island[data-mode="toast"] .bleed { opacity: 0.62; }
+      .island.bloom .bleed { animation: bloom 1100ms var(--ease); }
+      @keyframes bloom {
+        0% { opacity: 0.5; transform: scale(0.8); }
+        35% { opacity: 0.95; transform: scale(1.35); }
+        100% { opacity: 0.55; transform: scale(1); }
+      }
+      .sheen {
+        position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+        background: linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 42%);
+      }
+
+      /* drag strip */
+      .handle {
+        position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+        width: 64px; height: 9px; z-index: 6; cursor: grab;
+        display: flex; align-items: flex-end; justify-content: center;
+      }
+      .handle::after {
+        content: ""; width: 26px; height: 3px; border-radius: 3px; margin-bottom: 1px;
+        background: rgba(255,255,255,0.0); transition: background 200ms ease;
+      }
+      .island[data-mode="expanded"] .handle { width: 90px; height: 12px; }
+      .island[data-mode="expanded"]:hover .handle::after { background: rgba(255,255,255,0.22); }
+
+      /* ---------- layers ---------- */
+      .layer {
+        position: absolute; inset: 0;
+        opacity: 0; pointer-events: none;
+        transition: opacity 200ms ease, transform 420ms var(--ease);
+      }
+      .island[data-mode="compact"] .l-compact,
+      .island[data-mode="lyric"] .l-lyric,
+      .island[data-mode="toast"] .l-toast,
+      .island[data-mode="expanded"] .l-expanded { opacity: 1; pointer-events: auto; transition: opacity 260ms ease 120ms, transform 460ms var(--ease) 60ms; }
+
+      .cover {
+        display: block; object-fit: cover; flex: none;
+        background: #1a1d24;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.45), inset 0 0 0 0.5px rgba(255,255,255,0.14);
+      }
+
+      /* compact */
+      .l-compact { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 6px; transform: scale(0.96); }
+      .island[data-mode="compact"] .l-compact { transform: none; }
+      .l-compact .cover { width: 26px; height: 26px; border-radius: 7px; }
+      .l-compact canvas { width: 112px; height: 22px; }
+
+      /* lyric pill */
+      .l-lyric { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 6px; transform: scale(0.97); }
+      .island[data-mode="lyric"] .l-lyric { transform: none; }
+      .l-lyric .cover { width: 26px; height: 26px; border-radius: 7px; }
+      .lyric-line {
+        position: relative; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap;
+        font-size: 13px; line-height: 20px; letter-spacing: 0.01em; color: rgba(255,255,255,0.94); font-weight: 500;
+      }
+      .lyric-line > span { display: inline-block; white-space: nowrap; transition: transform 600ms var(--ease); }
+      .lyric-line.overflow {
+        -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%);
+      }
+      .l-lyric canvas { width: 34px; height: 20px; flex: none; }
+
+      /* toast */
+      .l-toast { display: flex; align-items: center; gap: 11px; padding: 0 16px 0 7px; transform: translateX(10px); }
+      .island[data-mode="toast"] .l-toast { transform: none; }
+      .l-toast .cover { width: 32px; height: 32px; border-radius: 9px; }
+      .toast-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+      .toast-meta strong { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; letter-spacing: 0.005em; }
+      .toast-meta span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255,255,255,0.58); }
+      .l-toast canvas { width: 40px; height: 20px; flex: none; }
+
+      /* expanded */
+      .l-expanded { padding: 14px 16px 16px; display: flex; flex-direction: column; transform: scale(0.94); transform-origin: 50% 0; }
+      .island[data-mode="expanded"] .l-expanded { transform: none; }
+      .ex-top { display: flex; align-items: center; gap: 12px; height: 46px; flex: none; }
+      .ex-top .cover { width: 46px; height: 46px; border-radius: 12px; cursor: pointer; }
+      .ex-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+      .ex-meta strong { font-size: 14.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.002em; }
+      .ex-meta span { font-size: 12px; color: rgba(255,255,255,0.58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ex-tools { display: flex; gap: 4px; flex: none; align-self: flex-start; margin-top: -2px; }
+      .icon-btn {
+        width: 32px; height: 32px; flex: none; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: rgba(255,255,255,0.66);
+        transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+      }
+      .icon-btn:hover { background: rgba(255,255,255,0.09); color: #fff; }
+      .icon-btn:active { transform: scale(0.92); }
+      .icon-btn.on { color: var(--acc); background: color-mix(in srgb, var(--acc) 16%, transparent); }
+      .icon-btn svg { width: 16px; height: 16px; }
+
+      .ex-lyric {
+        margin-top: 9px; height: 17px; flex: none;
+        font-size: 12.5px; line-height: 17px; font-weight: 500;
+        color: color-mix(in srgb, var(--acc) 55%, #ffffff);
+        transition: color 550ms ease;
+      }
+      .ex-mid { margin-top: 8px; height: 28px; flex: none; display: flex; align-items: center; gap: 9px; }
+      .time { font-size: 10.5px; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; color: rgba(255,255,255,0.52); width: 32px; flex: none; letter-spacing: 0.02em; }
+      .time.end { text-align: right; }
+      .scrub { position: relative; flex: 1; height: 28px; min-height: 26px; padding: 8px 0; cursor: pointer; touch-action: none; }
+      .scrub canvas { position: absolute; left: 0; top: 3px; width: 100%; height: 22px; pointer-events: none; }
+      .thumb {
+        position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent), 0 1px 4px rgba(0,0,0,0.5);
+        transition: transform 160ms var(--spring);
+        pointer-events: none;
+      }
+      .scrub:hover .thumb, .scrub.scrubbing .thumb { transform: scale(1.25); }
+
+      .ex-bottom { margin-top: auto; height: 38px; flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; }
+      .t-btn {
+        width: 34px; height: 34px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: rgba(255,255,255,0.86);
+        transition: background 160ms ease, color 160ms ease, transform 160ms var(--spring);
+      }
+      .t-btn:hover { background: rgba(255,255,255,0.09); color: #fff; }
+      .t-btn:active { transform: scale(0.9); }
+      .t-btn svg { width: 19px; height: 19px; }
+      .t-btn.liked { color: var(--acc); }
+      .t-btn.liked svg { fill: currentColor; }
+      .play {
+        width: 38px; height: 38px; border-radius: 50%;
+        background: #fff; color: #0b0d11;
+        display: inline-flex; align-items: center; justify-content: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.35), 0 0 0 0.5px rgba(255,255,255,0.4);
+        transition: transform 180ms var(--spring), background 160ms ease;
+      }
+      .play:hover { transform: scale(1.05); }
+      .play:active { transform: scale(0.93); }
+      .play svg { width: 17px; height: 17px; fill: currentColor; }
+
+      /* swipe hint */
+      .swipe-hint {
+        position: absolute; top: 50%; width: 18px; height: 18px; margin-top: -9px;
+        display: flex; align-items: center; justify-content: center;
+        color: color-mix(in srgb, var(--acc) 70%, #fff);
+        opacity: 0; transition: opacity 160ms ease; pointer-events: none; z-index: 5;
+      }
+      .swipe-hint svg { width: 14px; height: 14px; }
+      .swipe-hint.left { left: 50%; }
+      .swipe-hint.right { right: 50%; }
+      .island.swipe-left .swipe-hint.left, .island.swipe-right .swipe-hint.right { opacity: 0.9; }
+      .island[data-mode="expanded"] .swipe-hint { display: none; }
+
+      /* volume overlay */
+      .vol {
+        position: absolute; inset: 0; z-index: 7;
+        display: flex; align-items: center; gap: 10px; padding: 0 16px 0 14px;
+        background: rgba(10, 12, 16, 0.94);
+        opacity: 0; pointer-events: none;
+        transition: opacity 180ms ease;
+        border-radius: inherit;
+      }
+      .island.vol-show .vol { opacity: 1; }
+      .vol svg { width: 16px; height: 16px; color: rgba(255,255,255,0.9); flex: none; }
+      .vol-track { position: relative; flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.16); overflow: hidden; }
+      .vol-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 80%, #fff), var(--acc)); transition: width 90ms linear; }
+      .vol-num { font-size: 11px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,0.7); width: 28px; text-align: right; flex: none; }
+      .island[data-mode="expanded"] .vol { align-items: flex-end; padding-bottom: 30px; background: linear-gradient(180deg, rgba(10,12,16,0) 30%, rgba(10, 12, 16, 0.94) 62%); }
+      .island[data-mode="compact"] .vol { padding: 0 12px 0 10px; gap: 8px; }
+      .island[data-mode="compact"] .vol-num { display: none; }
+
+      .lyric-badge {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 20px; height: 18px; border: 1.3px solid currentColor; border-radius: 5px;
+        font-size: 12px; font-weight: 600; line-height: 1;
+      }
+      .lyric-line { -webkit-mask-image: none; mask-image: none; }
+      .hint-mobile { display: none; }
+
+      @media (max-width: 640px) {
+        .dock { bottom: 18px; width: min(360px, calc(100vw - 16px)); }
+        .dock-row {
+          display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 4px; width: 100%; max-width: 360px; border-radius: 20px;
+        }
+        .dock .sep { display: none; }
+        .dock button { justify-content: center; min-width: 0; padding: 0 4px; gap: 5px; font-size: 11.5px; }
+        .dock .dot { flex: none; }
+        .dock [data-track="0"] { grid-area: 1 / 1; }
+        .dock [data-track="1"] { grid-area: 1 / 2; }
+        .dock [data-track="2"] { grid-area: 1 / 3; }
+        .dock [data-dock="bg"] { grid-area: 2 / 1; }
+        .dock [data-dock="lyrics"] { grid-area: 2 / 2; }
+        .dock [data-dock="reset"] { grid-area: 2 / 3; }
+        .dock-hint { font-size: 11px; }
+        .hint-desktop { display: none; }
+        .hint-mobile { display: inline; }
+        .l-lyric canvas { width: 34px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .island, .layer { transition-duration: 1ms; }
+      }
     </style>
   </head>
   <body>
-    <div class="island" id="island">
-      <div class="row">
-        <img id="cover" alt="" src="/icons/cover-fallback.png" />
-        <span class="wave" id="wave"><i></i><i></i><i></i><i></i></span>
-        <strong id="title">飞猫音乐</strong>
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="menubar">
+        <b>访达</b><span>文件</span><span>编辑</span><span>显示</span><span>前往</span>
+        <span class="sp"></span>
+        <span class="mb-ico"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="0.8" fill="currentColor"/></svg></span>
+        <span class="mb-ico"><svg viewBox="0 0 28 14" width="24" height="12"><rect x="0.6" y="0.6" width="23" height="12.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity="0.5"/><rect x="2.2" y="2.2" width="17" height="9.6" rx="2" fill="currentColor"/><path d="M25.4 4.8v4.4a2.3 2.3 0 0 0 0-4.4z" fill="currentColor" fill-opacity="0.5"/></svg></span>
+        <span class="mb-clock">18:48</span>
       </div>
-      <div class="actions">
-        <button type="button" data-cmd="prev">上一首</button>
-        <button type="button" data-cmd="toggle" id="toggle">暂停</button>
-        <button type="button" data-cmd="next">下一首</button>
+      <div class="wallpaper-mark">Afterglow</div>
+      <div class="dock" id="dock">
+        <div class="dock-row">
+          <button type="button" data-dock="bg" id="dockBg">浅色壁纸</button>
+          <span class="sep"></span>
+          <button type="button" data-track="0"><i class="dot" style="background:#e8844c"></i>落日海平线</button>
+          <button type="button" data-track="1"><i class="dot" style="background:#4ea1f3"></i>极夜冰川</button>
+          <button type="button" data-track="2"><i class="dot" style="background:#34c78a"></i>翠雾星尘</button>
+          <span class="sep"></span>
+          <button type="button" data-dock="lyrics" id="dockLyrics">歌词胶囊</button>
+          <button type="button" data-dock="reset">复位位置</button>
+        </div>
+        <div class="dock-hint"><span class="hint-desktop">左右滑胶囊切歌 · 悬停展开 · 滚轮调音量 · 长按拖动</span><span class="hint-mobile">左右滑胶囊切歌 · 轻点展开 · 长按拖动</span></div>
       </div>
     </div>
+
+    <div class="shell" id="shell">
+      <div class="island" id="island" data-mode="compact" role="region" aria-label="Afterglow 灵动岛">
+        <div class="bleed"></div>
+        <div class="sheen"></div>
+
+        <div class="layer l-compact">
+          <img class="cover" data-cover data-restore alt="" draggable="false" />
+          <canvas data-wave="compact"></canvas>
+        </div>
+
+        <div class="layer l-lyric">
+          <img class="cover" data-cover data-restore alt="" draggable="false" />
+          <div class="lyric-line" data-lyric-box><span data-lyric></span></div>
+          <canvas data-wave="mini"></canvas>
+        </div>
+
+        <div class="layer l-toast">
+          <img class="cover" data-cover alt="" draggable="false" />
+          <div class="toast-meta"><strong data-title></strong><span data-artist></span></div>
+          <canvas data-wave="toast"></canvas>
+        </div>
+
+        <div class="layer l-expanded">
+          <div class="ex-top">
+            <img class="cover" data-cover data-restore alt="" title="回到主界面" draggable="false" />
+            <div class="ex-meta"><strong data-title></strong><span data-artist></span></div>
+            <div class="ex-tools">
+              <button type="button" class="icon-btn" id="lyricToggle" title="歌词胶囊" aria-label="歌词胶囊">
+                <span class="lyric-badge" aria-hidden="true">词</span>
+              </button>
+              <button type="button" class="icon-btn" id="restoreBtn" title="打开主界面" aria-label="打开主界面">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="lyric-line ex-lyric" data-lyric-box><span data-lyric></span></div>
+          <div class="ex-mid">
+            <span class="time" id="tCur">00:00</span>
+            <div class="scrub" id="scrub">
+              <canvas data-wave="progress"></canvas>
+              <div class="thumb" id="thumb"></div>
+            </div>
+            <span class="time end" id="tDur">00:00</span>
+          </div>
+          <div class="ex-bottom">
+            <button type="button" class="t-btn" id="likeBtn" title="喜欢" aria-label="喜欢">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+            </button>
+            <button type="button" class="t-btn" data-cmd="prev" title="上一首" aria-label="上一首">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5.5a1 1 0 0 1 2 0v13a1 1 0 0 1-2 0z"/><path d="M19 6.2v11.6a1 1 0 0 1-1.55.83l-8.4-5.8a1 1 0 0 1 0-1.66l8.4-5.8A1 1 0 0 1 19 6.2z"/></svg>
+            </button>
+            <button type="button" class="play" id="playBtn" data-cmd="toggle" title="播放/暂停" aria-label="播放/暂停">
+              <svg viewBox="0 0 24 24" id="playIcon"><path d="M7 5.5h3.2v13H7zM13.8 5.5H17v13h-3.2z"/></svg>
+            </button>
+            <button type="button" class="t-btn" data-cmd="next" title="下一首" aria-label="下一首">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5.5a1 1 0 0 0-2 0v13a1 1 0 0 0 2 0z"/><path d="M5 6.2v11.6a1 1 0 0 0 1.55.83l8.4-5.8a1 1 0 0 0 0-1.66l-8.4-5.8A1 1 0 0 0 5 6.2z"/></svg>
+            </button>
+            <button type="button" class="t-btn" id="muteBtn" title="静音" aria-label="静音">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" id="muteIcon"></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="swipe-hint left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></div>
+        <div class="swipe-hint right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></div>
+
+        <div class="vol" id="vol">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.8a7.5 7.5 0 0 1 0 10.4"/></svg>
+          <div class="vol-track"><div class="vol-fill" id="volFill"></div></div>
+          <span class="vol-num" id="volNum">80</span>
+        </div>
+
+        <div class="handle" id="handle" title="拖动换位置"></div>
+      </div>
+    </div>
+
     <script>
-      const island = document.getElementById('island');
-      const title = document.getElementById('title');
-      const cover = document.getElementById('cover');
-      const wave = document.getElementById('wave');
-      const toggle = document.getElementById('toggle');
-      function apply(state) {
-        if (!state) return;
-        title.textContent = state.title || '飞猫音乐';
-        cover.src = state.cover || '/icons/cover-fallback.png';
-        wave.className = state.playing ? 'wave' : 'wave off';
-        toggle.textContent = state.playing ? '暂停' : '播放';
+    (function () {
+      'use strict';
+      var params = new URLSearchParams(location.search);
+      var PREVIEW = params.get('preview') === '1';
+      var bridge = window.feimaoIsland || null;
+      var body = document.body;
+      var shell = document.getElementById('shell');
+      var island = document.getElementById('island');
+
+      function svgCover(kind) {
+        var svg;
+        if (kind === 'glacier') {
+          svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="50%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient><radialGradient id="glow" cx="35%" cy="30%" r="60%"><stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.92"/><stop offset="55%" stop-color="#0284c7" stop-opacity="0.5"/><stop offset="100%" stop-color="#0c1a3a" stop-opacity="0"/></radialGradient></defs><rect width="400" height="400" fill="url(#bg)"/><rect width="400" height="400" fill="url(#glow)"/><circle cx="200" cy="200" r="138" fill="none" stroke="#bae6fd" stroke-opacity="0.32" stroke-width="2"/><circle cx="200" cy="200" r="96" fill="none" stroke="#e0f2fe" stroke-opacity="0.22" stroke-width="1.5"/><path d="M0 285 Q120 235 230 278 T400 260 L400 400 L0 400 Z" fill="#0c4a6e" fill-opacity="0.55"/><circle cx="155" cy="145" r="46" fill="#e0f2fe" fill-opacity="0.88"/></svg>';
+        } else if (kind === 'emerald') {
+          svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14b8a6"/><stop offset="52%" stop-color="#0f766e"/><stop offset="100%" stop-color="#06282a"/></linearGradient><radialGradient id="glow" cx="65%" cy="32%" r="58%"><stop offset="0%" stop-color="#5eead4" stop-opacity="0.9"/><stop offset="60%" stop-color="#0d9488" stop-opacity="0.45"/><stop offset="100%" stop-color="#042f2e" stop-opacity="0"/></radialGradient></defs><rect width="400" height="400" fill="url(#bg)"/><rect width="400" height="400" fill="url(#glow)"/><circle cx="200" cy="200" r="134" fill="none" stroke="#99f6e4" stroke-opacity="0.3" stroke-width="2"/><path d="M0 295 Q150 240 270 280 T400 250 L400 400 L0 400 Z" fill="#064e3b" fill-opacity="0.55"/><circle cx="255" cy="138" r="44" fill="#ccfbf1" fill-opacity="0.85"/></svg>';
+        } else {
+          svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f97316"/><stop offset="48%" stop-color="#e15241"/><stop offset="100%" stop-color="#3b162e"/></linearGradient><radialGradient id="glow" cx="38%" cy="34%" r="58%"><stop offset="0%" stop-color="#fed7aa" stop-opacity="0.95"/><stop offset="55%" stop-color="#ea580c" stop-opacity="0.55"/><stop offset="100%" stop-color="#2a0f1f" stop-opacity="0"/></radialGradient></defs><rect width="400" height="400" fill="url(#bg)"/><rect width="400" height="400" fill="url(#glow)"/><circle cx="200" cy="200" r="138" fill="none" stroke="#ffedd5" stroke-opacity="0.32" stroke-width="2"/><circle cx="200" cy="200" r="92" fill="none" stroke="#fed7aa" stroke-opacity="0.22" stroke-width="1.5"/><path d="M0 282 Q130 242 250 278 T400 264 L400 400 L0 400 Z" fill="#4c1d24" fill-opacity="0.58"/><circle cx="164" cy="150" r="48" fill="#ffedd5" fill-opacity="0.9"/></svg>';
+        }
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       }
-      const preview = new URLSearchParams(location.search);
-      if (preview.get('preview') === '1') {
-        apply({ title: preview.get('title') || '晚风邮局', cover: preview.get('cover') || '/icons/cover-fallback.png', playing: preview.get('playing') !== '0' });
-        island.classList.add('open');
+
+      var DEMO = [
+        { id: 'horizon', title: '落日海平线 · 轻快钢琴', artist: 'Afterglow 试音厅', cover: svgCover('horizon'), accent: '#e8844c', accent2: '#d9556b', duration: 225, start: 85, lyric: '晚风把落日吹向海平线，余晖慢慢铺满窗台' },
+        { id: 'glacier', title: '极夜冰川 · 氛围低音', artist: 'Afterglow 试音厅', cover: svgCover('glacier'), accent: '#4ea1f3', accent2: '#7c6cf0', duration: 248, start: 85, lyric: '冰川在极夜的蓝色里轻轻呼吸' },
+        { id: 'emerald', title: '翠雾星尘 · 夜间节奏', artist: 'Afterglow 试音厅', cover: svgCover('emerald'), accent: '#34c78a', accent2: '#2bb3c0', duration: 212, start: 85, lyric: '林间翠雾漫过星尘，夜色刚好慢半拍' }
+      ];
+
+      var state = {
+        title: '', artist: '', cover: '', playing: true,
+        currentTime: 0, duration: 0, lyric: '', liked: false, volume: 0.8,
+        accent: '#e8844c', accent2: '#d9556b', key: ''
+      };
+      var demoIndex = 0;
+      var demoClockBase = 0;
+      var demoClockAt = 0;
+
+      var lyricsOn = false;
+      try { lyricsOn = localStorage.getItem('afterglow.island.lyrics') === '1'; } catch (e) {}
+      if (params.has('lyrics')) lyricsOn = params.get('lyrics') === '1';
+
+      var mode = 'compact';
+      var forcedToast = false;
+      var expanded = false;
+      var toastTimer = 0, hoverTimer = 0, leaveTimer = 0, volTimer = 0;
+      var visible = true;
+
+      function baseMode() { return lyricsOn ? 'lyric' : 'compact'; }
+
+      function hexToRgb(hex) {
+        var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+        if (!m) {
+          var s = /^#?([0-9a-f]{3})$/i.exec(String(hex || '').trim());
+          if (!s) return null;
+          var t = s[1];
+          return [parseInt(t[0] + t[0], 16), parseInt(t[1] + t[1], 16), parseInt(t[2] + t[2], 16)];
+        }
+        var n = parseInt(m[1], 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       }
-      window.feimaoIsland?.onState(apply);
-      island.addEventListener('mouseenter', () => {
-        island.classList.add('open');
-        window.feimaoIsland?.resize(true);
+      function parseRgb(v, fallbackHex) {
+        if (Array.isArray(v) && v.length >= 3) return [Number(v[0]), Number(v[1]), Number(v[2])];
+        if (typeof v === 'string') {
+          var m = v.match(/(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)/);
+          if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+          var h = hexToRgb(v); if (h) return h;
+        }
+        return hexToRgb(fallbackHex) || [232, 132, 76];
+      }
+      function rgbStr(c) { return Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]); }
+
+      // Smooth 550ms color interpolation for canvas.
+      var colA = [232, 132, 76], colB = [217, 85, 107];
+      var colFromA = colA.slice(), colFromB = colB.slice(), colToA = colA.slice(), colToB = colB.slice();
+      var colStart = 0;
+      function setColors(a, b) {
+        var changed = a.join() !== colToA.join() || b.join() !== colToB.join();
+        if (!changed) return;
+        colFromA = currentA(); colFromB = currentB();
+        colToA = a.slice(); colToB = b.slice();
+        colStart = performance.now();
+        document.documentElement.style.setProperty('--acc', 'rgb(' + rgbStr(a) + ')');
+        document.documentElement.style.setProperty('--acc2', 'rgb(' + rgbStr(b) + ')');
+        kick();
+      }
+      function mix(f, t, k) { return [f[0] + (t[0] - f[0]) * k, f[1] + (t[1] - f[1]) * k, f[2] + (t[2] - f[2]) * k]; }
+      function colorK() {
+        var k = Math.min(1, (performance.now() - colStart) / 550);
+        return 1 - Math.pow(1 - k, 3);
+      }
+      function currentA() { return mix(colFromA, colToA, colorK()); }
+      function currentB() { return mix(colFromB, colToB, colorK()); }
+
+      // ---------- rendering text ----------
+      var covers = document.querySelectorAll('[data-cover]');
+      var titles = document.querySelectorAll('[data-title]');
+      var artists = document.querySelectorAll('[data-artist]');
+      var lyricSpans = document.querySelectorAll('[data-lyric]');
+      function fmt(sec) {
+        sec = Math.max(0, Math.floor(sec || 0));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      }
+      function lyricAt(t) {
+        return DEMO[demoIndex] ? DEMO[demoIndex].lyric : '';
+      }
+      if (window.ResizeObserver) {
+        var lyricRO = new ResizeObserver(function () { updateLyricOverflow(); });
+        document.querySelectorAll('[data-lyric-box]').forEach(function (box) { lyricRO.observe(box); });
+      }
+      island.addEventListener('transitionend', function (e) { if (e.target === island) updateLyricOverflow(); });
+
+      function updateLyricOverflow() {
+        document.querySelectorAll('[data-lyric-box]').forEach(function (box) {
+          var span = box.firstElementChild;
+          var over = box.clientWidth > 0 && span.scrollWidth > box.clientWidth + 1;
+          box.classList.toggle('overflow', over);
+          span.style.transform = '';
+          if (over && box.classList.contains('ex-lyric') === false && mode === 'lyric') {
+            // gently reveal the tail once, then settle back
+          }
+        });
+      }
+      function renderMeta() {
+        covers.forEach(function (img) { if (state.cover && img.getAttribute('src') !== state.cover) img.src = state.cover; });
+        titles.forEach(function (el) { el.textContent = state.title || 'Afterglow'; });
+        artists.forEach(function (el) { el.textContent = state.artist || ''; });
+        var lyric = state.lyric || '';
+        lyricSpans.forEach(function (el) { if (el.textContent !== lyric) el.textContent = lyric; });
+        document.getElementById('likeBtn').classList.toggle('liked', Boolean(state.liked));
+        document.getElementById('playIcon').innerHTML = state.playing
+          ? '<path d="M7 5.5h3.2v13H7zM13.8 5.5H17v13h-3.2z"/>'
+          : '<path d="M8 5.2v13.6a1 1 0 0 0 1.54.84l10.4-6.8a1 1 0 0 0 0-1.68L9.54 4.36A1 1 0 0 0 8 5.2z"/>';
+        var muted = state.volume <= 0.001;
+        document.getElementById('muteIcon').innerHTML = '<path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5z" fill="currentColor"/>' +
+          (muted ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : (state.volume < 0.5 ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6"/>' : '<path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.8a7.5 7.5 0 0 1 0 10.4"/>'));
+        document.getElementById('lyricToggle').classList.toggle('on', lyricsOn);
+        requestAnimationFrame(updateLyricOverflow);
+      }
+
+      // ---------- modes ----------
+      var SIZES = { compact: [176, 38], lyric: [288, 38], toast: [306, 46], expanded: [368, 180] };
+      function setMode(next) {
+        if (mode === next) return;
+        mode = next;
+        island.setAttribute('data-mode', next);
+        if (bridge && bridge.resize) bridge.resize(next);
+        if (PREVIEW) clampPreviewPosition();
+        requestAnimationFrame(function () { resizeCanvases(); updateLyricOverflow(); drawAll(performance.now()); });
+        kick();
+      }
+      function settleMode() {
+        if (forcedToast) return setMode('toast');
+        if (expanded) return setMode('expanded');
+        setMode(baseMode());
+      }
+      function showToast() {
+        if (expanded) return;
+        clearTimeout(toastTimer);
+        island.classList.remove('bloom');
+        void island.offsetWidth;
+        island.classList.add('bloom');
+        setMode('toast');
+        if (forcedToast) return;
+        toastTimer = setTimeout(function () {
+          if (mode === 'toast') settleMode();
+        }, 1800);
+      }
+
+      // ---------- waves ----------
+      var canvases = {};
+      document.querySelectorAll('[data-wave]').forEach(function (c) { canvases[c.getAttribute('data-wave')] = c; });
+      var amp = 0; // 0..1 energy envelope
+      var raf = 0;
+      var lastTs = 0;
+      var phase = 0;
+      var scrubTime = null;
+
+      function resizeCanvases() {
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        Object.keys(canvases).forEach(function (k) {
+          var c = canvases[k];
+          var r = c.getBoundingClientRect();
+          var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+          if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+        });
+      }
+
+      function waveY(x, w, t, a, seed, span) {
+        // concentrated envelope: fades toward both ends so the wave feels jewel-like, not a flat stretched line
+        var u = x / w;
+        var env = Math.pow(Math.sin(Math.PI * u), 0.8);
+        if (span) { var q = Math.max(0, Math.min(1, x / span)); env = 0.35 + 0.65 * Math.pow(Math.sin(Math.PI * q), 0.6); }
+        var sway = Math.sin(t * 0.9 + seed) * 0.35 + 0.65;
+        var y;
+        if (span) {
+          // progress bar: fixed pixel wavelength so even a short played segment ripples
+          y = Math.sin(x * 0.17 - t * 3.4 + seed) * 0.66
+            + Math.sin(x * 0.29 + t * 2.2 + seed * 1.7) * 0.26
+            + Math.sin(x * 0.09 - t * 1.3) * 0.14;
+        } else {
+          y = Math.sin(u * Math.PI * 3.1 - t * 3.2 + seed) * 0.62
+            + Math.sin(u * Math.PI * 5.3 + t * 2.1 + seed * 1.7) * 0.28
+            + Math.sin(u * Math.PI * 1.7 - t * 1.3) * 0.18;
+        }
+        return y * env * a * sway;
+      }
+
+      function strokeWave(ctx, w, h, mid, amplitude, t, seed, color, alpha, width, x0, x1, span) {
+        ctx.beginPath();
+        var started = false;
+        for (var x = x0; x <= x1; x += 1.2) {
+          var y = mid + waveY(x, w, t, amplitude, seed, span) * (span ? Math.min(6.5, h * 0.3) : h * 0.42);
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(' + rgbStr(color) + ',' + alpha + ')';
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+
+      function fillWave(ctx, w, h, mid, amplitude, t, seed, c1, c2, alpha, x0, x1, span) {
+        ctx.beginPath();
+        ctx.moveTo(x0, mid);
+        for (var x = x0; x <= x1; x += 1.2) ctx.lineTo(x, mid + waveY(x, w, t, amplitude, seed, span) * (span ? Math.min(6.5, h * 0.3) : h * 0.42));
+        ctx.lineTo(x1, mid);
+        ctx.closePath();
+        var g = ctx.createLinearGradient(x0, 0, x1, 0);
+        g.addColorStop(0, 'rgba(' + rgbStr(c1) + ',' + alpha + ')');
+        g.addColorStop(1, 'rgba(' + rgbStr(c2) + ',' + alpha * 0.7 + ')');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+
+      function drawLive(c, t, strength) {
+        var ctx = c.getContext('2d');
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var w = c.width / dpr, h = c.height / dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        var A = currentA(), B = currentB();
+        var mid = h / 2;
+        var a = amp * strength;
+        if (a < 0.02) {
+          ctx.beginPath(); ctx.moveTo(2, mid); ctx.lineTo(w - 2, mid);
+          ctx.strokeStyle = 'rgba(' + rgbStr(A) + ',0.55)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.stroke();
+          return;
+        }
+        fillWave(ctx, w, h, mid, a * 0.9, t, 1.9, B, A, 0.22 * a + 0.05, 0, w);
+        strokeWave(ctx, w, h, mid, a * 0.72, t, 2.6, B, 0.55, 1.3, 0, w);
+        strokeWave(ctx, w, h, mid, a, t, 0, A, 0.95, 1.8, 0, w);
+        strokeWave(ctx, w, h, mid, a * 0.5, -t * 0.8, 4.1, [255, 255, 255], 0.28 * a, 1, 0, w);
+      }
+
+      function progressNow() {
+        if (scrubTime !== null) return scrubTime;
+        var t = state.currentTime;
+        if (PREVIEW && state.playing) t += (performance.now() - demoClockAt) / 1000;
+        return t;
+      }
+
+      function drawProgress(c, t) {
+        var ctx = c.getContext('2d');
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var w = c.width / dpr, h = c.height / dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        var A = currentA(), B = currentB();
+        var mid = h / 2;
+        var dur = state.duration || 0;
+        var cur = Math.min(progressNow(), dur || progressNow());
+        var p = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
+        var px = Math.max(0, Math.min(w, p * w));
+        // unplayed: calm soft accent-tinted line
+        ctx.beginPath(); ctx.moveTo(Math.min(w, px + 2), mid); ctx.lineTo(w, mid);
+        ctx.strokeStyle = 'rgba(' + rgbStr(A) + ',0.26)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.stroke();
+        // played: flowing wave
+        if (px > 1) {
+          var a = amp;
+          if (a < 0.02) {
+            ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(px, mid);
+            ctx.strokeStyle = 'rgba(' + rgbStr(A) + ',0.95)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.stroke();
+          } else {
+            ctx.save();
+            ctx.beginPath(); ctx.rect(0, 0, px, h); ctx.clip();
+            fillWave(ctx, w, h, mid, a * 1.0, t, 1.9, B, A, 0.28, 0, px, px);
+            strokeWave(ctx, w, h, mid, a * 0.8, t, 2.6, B, 0.6, 1.2, 0, px, px);
+            strokeWave(ctx, w, h, mid, a * 1.15, t, 0, A, 0.98, 2, 0, px, px);
+            ctx.restore();
+          }
+        }
+        var thumb = document.getElementById('thumb');
+        thumb.style.left = px + 'px';
+        document.getElementById('tCur').textContent = fmt(cur);
+        document.getElementById('tDur').textContent = fmt(dur);
+      }
+
+      function drawAll(now) {
+        var t = now / 1000 + phase;
+        if (mode === 'compact') drawLive(canvases.compact, t, 1);
+        else if (mode === 'lyric') drawLive(canvases.mini, t, 1);
+        else if (mode === 'toast') drawLive(canvases.toast, t, 1);
+        else if (mode === 'expanded') drawProgress(canvases.progress, t);
+      }
+
+      function frame(now) {
+        raf = 0;
+        resizeCanvases();
+        var dt = Math.min(0.05, (now - lastTs) / 1000 || 0.016);
+        lastTs = now;
+        var target = state.playing && visible ? 1 : 0;
+        amp += (target - amp) * Math.min(1, dt * (target ? 6 : 4.5));
+        if (Math.abs(target - amp) < 0.01) amp = target;
+        if (PREVIEW && state.playing) {
+          var lt = progressNow();
+          var lyr = lyricAt(lt);
+          if (lyr !== state.lyric) { state.lyric = lyr; lyricSpans.forEach(function (el) { el.textContent = lyr; }); requestAnimationFrame(updateLyricOverflow); }
+          if (state.duration && lt >= state.duration) { demoClockAt = performance.now(); state.currentTime = 0; }
+        }
+        drawAll(now);
+        var colorsMoving = colorK() < 1;
+        var ampMoving = amp !== target;
+        var timeMoving = PREVIEW && state.playing;
+        if ((amp > 0 && state.playing && visible) || ampMoving || colorsMoving || timeMoving || scrubTime !== null) {
+          raf = requestAnimationFrame(frame);
+        }
+      }
+      function kick() {
+        if (!raf && visible) { lastTs = performance.now(); raf = requestAnimationFrame(frame); }
+      }
+      function stopFrames() {
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+      }
+
+      // ---------- commands ----------
+      function send(cmd) { if (bridge && bridge.command) bridge.command(cmd); }
+      function openMain() {
+        if (PREVIEW) { flashRestore(); return; }
+        send({ type: 'openMain' });
+      }
+      function flashRestore() {
+        island.animate([{ transform: island.style.transform || 'none' }, { transform: 'scale(0.96)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      }
+
+      function demoLoad(i, withToast) {
+        demoIndex = (i + DEMO.length) % DEMO.length;
+        var d = DEMO[demoIndex];
+        state.key = d.id;
+        state.title = d.title; state.artist = d.artist; state.cover = d.cover;
+        state.duration = d.duration; state.currentTime = d.start;
+        demoClockAt = performance.now();
+        state.lyric = lyricAt(state.currentTime);
+        state.accent = d.accent; state.accent2 = d.accent2;
+        setColors(hexToRgb(d.accent), hexToRgb(d.accent2));
+        renderMeta();
+        updateDock();
+        if (withToast) showToast();
+        kick();
+      }
+      function skip(dir) {
+        if (PREVIEW) { demoLoad(demoIndex + dir, true); return; }
+        send({ type: dir > 0 ? 'next' : 'prev' });
+      }
+      function togglePlay() {
+        if (PREVIEW) {
+          if (state.playing) { state.currentTime = progressNow(); state.playing = false; }
+          else { demoClockAt = performance.now(); state.playing = true; }
+          renderMeta(); kick();
+          return;
+        }
+        send({ type: 'toggle' });
+      }
+      function seekTo(sec) {
+        sec = Math.max(0, Math.min(state.duration || sec, sec));
+        if (PREVIEW) { state.currentTime = sec; demoClockAt = performance.now(); state.lyric = lyricAt(sec); renderMeta(); kick(); return; }
+        send({ type: 'seek', time: sec });
+      }
+      var lastVolSent = 0;
+      function setVolume(v, show) {
+        v = Math.max(0, Math.min(1, v));
+        state.volume = v;
+        if (!PREVIEW) send({ type: 'volume', volume: v });
+        renderMeta();
+        if (show) {
+          document.getElementById('volFill').style.width = Math.round(v * 100) + '%';
+          document.getElementById('volNum').textContent = String(Math.round(v * 100));
+          island.classList.add('vol-show');
+          clearTimeout(volTimer);
+          volTimer = setTimeout(function () { island.classList.remove('vol-show'); }, 900);
+        }
+      }
+
+      // ---------- external state ----------
+      var lastKey = '';
+      function apply(s) {
+        if (!s) return;
+        var key = (s.title || '') + '|' + (s.artist || '');
+        var changed = lastKey && key !== lastKey;
+        lastKey = key;
+        state.title = s.title || '';
+        state.artist = s.artist || '';
+        state.cover = s.cover || state.cover || '';
+        state.playing = Boolean(s.playing);
+        if (typeof s.currentTime === 'number') state.currentTime = s.currentTime;
+        if (typeof s.duration === 'number') state.duration = s.duration;
+        state.lyric = typeof s.lyric === 'string' ? s.lyric : state.lyric;
+        state.liked = Boolean(s.liked);
+        if (typeof s.volume === 'number') state.volume = s.volume;
+        var a = s.accentRgb ? parseRgb(s.accentRgb, s.accentHex) : (hexToRgb(s.accentHex) || null);
+        var b = s.secondaryRgb ? parseRgb(s.secondaryRgb, s.secondaryHex) : (hexToRgb(s.secondaryHex) || null);
+        if (a) setColors(a, b || a.map(function (v) { return v * 0.8; }));
+        demoClockAt = performance.now();
+        renderMeta();
+        if (changed) showToast();
+        kick();
+      }
+
+      // ---------- position ----------
+      var pos = null; // preview: { cx, top } of island
+      function clampPreviewPosition() {
+        if (!PREVIEW || !pos) return;
+        var size = SIZES[mode];
+        var half = size[0] / 2;
+        pos.cx = Math.max(half + 4, Math.min(window.innerWidth - half - 4, pos.cx));
+        pos.top = Math.max(4, Math.min(window.innerHeight - size[1] - 4, pos.top));
+        placePreview();
+      }
+      function placePreview() {
+        if (!pos) {
+          shell.style.left = '';
+          shell.style.top = '';
+          shell.style.transform = '';
+          return;
+        }
+        var size = SIZES[mode];
+        shell.style.left = (pos.cx - size[0] / 2 - 36) + 'px';
+        shell.style.top = (pos.top - 22) + 'px';
+        shell.style.transform = 'none';
+      }
+      function defaultPreviewTop() { return window.innerWidth <= 520 ? 54 : 40; }
+      function savePreviewPos() {
+        try { localStorage.setItem('afterglow.island.pos', JSON.stringify(pos)); } catch (e) {}
+      }
+      function loadPreviewPos() {
+        try {
+          var p = JSON.parse(localStorage.getItem('afterglow.island.pos') || 'null');
+          if (p && typeof p.cx === 'number' && typeof p.top === 'number') return p;
+        } catch (e) {}
+        return null;
+      }
+
+      // ---------- pointer gestures ----------
+      var ptr = null;
+      var HOLD_MS = 220;
+      function isInteractive(target) {
+        return Boolean(target.closest('button, .scrub'));
+      }
+      island.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (isInteractive(e.target)) { ptr = { interactive: true }; return; }
+        var onHandle = Boolean(e.target.closest('.handle'));
+        ptr = {
+          id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY,
+          t: performance.now(), type: e.pointerType, handle: onHandle,
+          kind: null, moved: false, target: e.target,
+          startTransform: 0
+        };
+        if (onHandle) beginDrag(ptr);
+        else ptr.hold = setTimeout(function () { if (ptr && !ptr.kind && !ptr.moved) beginDrag(ptr); }, HOLD_MS);
+        try { island.setPointerCapture(e.pointerId); } catch (err) {}
       });
-      island.addEventListener('mouseleave', () => {
-        island.classList.remove('open');
-        window.feimaoIsland?.resize(false);
+      function beginDrag(p) {
+        p.kind = 'drag';
+        clearTimeout(hoverTimer);
+        island.classList.add('dragging');
+        p.lastSx = p.sx; p.lastSy = p.sy;
+        p.lastX = p.x; p.lastY = p.y;
+        if (PREVIEW) {
+          var r = island.getBoundingClientRect();
+          if (!pos) pos = { cx: r.left + r.width / 2, top: r.top };
+          p.origin = { cx: pos.cx, top: pos.top };
+        }
+      }
+      island.addEventListener('pointermove', function (e) {
+        if (!ptr || ptr.interactive || e.pointerId !== ptr.id) return;
+        var dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
+        if (!ptr.kind) {
+          if (Math.abs(dx) > 6 || Math.abs(dy) > 6) ptr.moved = true;
+          if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { clearTimeout(ptr.hold); beginDrag(ptr); }
+          else if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2 && mode !== 'expanded') {
+            clearTimeout(ptr.hold); ptr.kind = 'swipe'; island.classList.add('swiping');
+            clearTimeout(hoverTimer);
+          } else if (Math.abs(dx) > 8 && mode === 'expanded') {
+            clearTimeout(ptr.hold); beginDrag(ptr);
+          }
+        }
+        if (ptr.kind === 'swipe') {
+          var pull = dx * 0.55;
+          var max = 34;
+          pull = Math.max(-max, Math.min(max, pull));
+          island.style.transform = 'translateX(' + pull.toFixed(1) + 'px)';
+          island.classList.toggle('swipe-left', dx < -12);
+          island.classList.toggle('swipe-right', dx > 12);
+          ptr.dx = dx;
+        } else if (ptr.kind === 'drag') {
+          if (PREVIEW) {
+            pos.cx = ptr.origin.cx + dx;
+            pos.top = ptr.origin.top + dy;
+            clampPreviewPosition();
+          } else if (bridge && bridge.moveBy) {
+            bridge.moveBy(e.screenX - ptr.lastSx, e.screenY - ptr.lastSy);
+          }
+          ptr.lastSx = e.screenX; ptr.lastSy = e.screenY;
+          ptr.moved = true;
+        }
       });
-      island.addEventListener('click', (event) => {
-        const button = event.target.closest('button');
-        if (button) window.feimaoIsland?.command(button.dataset.cmd);
+      function endPointer(e) {
+        if (!ptr || ptr.interactive) {
+          if (ptr && ptr.interactive) ptr = null;
+          return;
+        }
+        if (e.pointerId !== ptr.id) return;
+        clearTimeout(ptr.hold);
+        var p = ptr; ptr = null;
+        if (p.kind === 'swipe') {
+          var dx = p.dx || 0;
+          island.classList.remove('swiping', 'swipe-left', 'swipe-right');
+          island.style.transform = '';
+          suppressClick = true;
+          if (Math.abs(dx) > 26) skip(dx < 0 ? 1 : -1);
+          return;
+        }
+        if (p.kind === 'drag') {
+          island.classList.remove('dragging');
+          suppressClick = true;
+          if (PREVIEW) savePreviewPos();
+          else if (bridge && bridge.savePosition) bridge.savePosition();
+          return;
+        }
+        // tap
+        if (p.type !== 'mouse' && !p.moved) {
+          if (p.target.closest('[data-restore]')) { suppressClick = true; openMain(); return; }
+          if (mode === 'expanded') {
+            // tap empty area of card: keep open
+          } else if (mode !== 'toast' || true) {
+            clearTimeout(toastTimer);
+            forcedToast = false;
+            expanded = !expanded;
+            settleMode();
+          }
+          suppressClick = true;
+        }
+      }
+      island.addEventListener('pointerup', endPointer);
+      island.addEventListener('pointercancel', function (e) {
+        if (ptr && !ptr.interactive) {
+          clearTimeout(ptr.hold);
+          island.classList.remove('swiping', 'swipe-left', 'swipe-right', 'dragging');
+          island.style.transform = '';
+        }
+        ptr = null;
       });
+      var suppressClick = false;
+      island.addEventListener('click', function (e) {
+        if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+        var btn = e.target.closest('button');
+        if (btn) {
+          if (btn.dataset.cmd === 'toggle') togglePlay();
+          else if (btn.dataset.cmd === 'next') skip(1);
+          else if (btn.dataset.cmd === 'prev') skip(-1);
+          return;
+        }
+        if (e.target.closest('[data-restore]')) openMain();
+      }, true);
+      island.addEventListener('dblclick', function (e) {
+        if (e.target.closest('button, .scrub')) return;
+        openMain();
+      });
+      document.getElementById('restoreBtn').addEventListener('click', function () { openMain(); });
+      document.getElementById('lyricToggle').addEventListener('click', function () {
+        lyricsOn = !lyricsOn;
+        try { localStorage.setItem('afterglow.island.lyrics', lyricsOn ? '1' : '0'); } catch (e) {}
+        renderMeta(); updateDock();
+      });
+      document.getElementById('likeBtn').addEventListener('click', function () {
+        if (PREVIEW) { state.liked = !state.liked; renderMeta(); return; }
+        send({ type: 'like' });
+      });
+      var volBeforeMute = 0.8;
+      document.getElementById('muteBtn').addEventListener('click', function () {
+        if (state.volume > 0.001) { volBeforeMute = state.volume; setVolume(0, true); }
+        else setVolume(volBeforeMute || 0.8, true);
+      });
+
+      // hover expand (mouse only)
+      island.addEventListener('pointerenter', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(leaveTimer);
+        if (expanded || ptr) return;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(function () {
+          if (ptr) return;
+          clearTimeout(toastTimer);
+          forcedToast = false;
+          expanded = true;
+          settleMode();
+        }, 240);
+      });
+      island.addEventListener('pointerleave', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(hoverTimer);
+        if (ptr && ptr.kind) return;
+        clearTimeout(leaveTimer);
+        leaveTimer = setTimeout(function () {
+          if (scrubTime !== null) return;
+          expanded = false;
+          settleMode();
+        }, 220);
+      });
+
+      // wheel volume
+      island.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        var step = e.deltaMode === 1 ? 0.06 : 0.025;
+        var dir = e.deltaY < 0 ? 1 : -1;
+        setVolume(state.volume + dir * step * Math.min(3, Math.max(1, Math.abs(e.deltaY) / 40)), true);
+      }, { passive: false });
+
+      // scrub
+      var scrub = document.getElementById('scrub');
+      function scrubAt(clientX) {
+        var r = scrub.getBoundingClientRect();
+        var p = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+        return p * (state.duration || 0);
+      }
+      scrub.addEventListener('pointerdown', function (e) {
+        e.stopPropagation();
+        scrub.classList.add('scrubbing');
+        scrubTime = scrubAt(e.clientX);
+        try { scrub.setPointerCapture(e.pointerId); } catch (err) {}
+        kick();
+      });
+      scrub.addEventListener('pointermove', function (e) {
+        if (scrubTime === null) return;
+        scrubTime = scrubAt(e.clientX);
+        kick();
+      });
+      function endScrub(e) {
+        if (scrubTime === null) return;
+        var t = scrubTime;
+        scrubTime = null;
+        scrub.classList.remove('scrubbing');
+        seekTo(t);
+      }
+      scrub.addEventListener('pointerup', endScrub);
+      scrub.addEventListener('pointercancel', endScrub);
+
+      window.addEventListener('resize', function () {
+        resizeCanvases(); updateLyricOverflow(); clampPreviewPosition(); drawAll(performance.now());
+      });
+
+      // ---------- preview ----------
+      function updateDock() {
+        if (!PREVIEW) return;
+        document.querySelectorAll('[data-track]').forEach(function (b) {
+          b.classList.toggle('on', Number(b.getAttribute('data-track')) === demoIndex);
+        });
+        document.getElementById('dockLyrics').classList.toggle('on', lyricsOn);
+        document.getElementById('dockBg').textContent = body.classList.contains('bg-light') ? '深色壁纸' : '浅色壁纸';
+      }
+      function setupPreview() {
+        body.classList.add('preview');
+        var mobile = window.innerWidth <= 520;
+        body.classList.add(mobile ? 'mobile' : 'desktop');
+        body.classList.add(params.get('bg') === 'light' ? 'bg-light' : 'bg-dark');
+        if (params.get('hud') === '0') body.classList.add('nohud');
+        pos = loadPreviewPos();
+        if (!pos) pos = { cx: window.innerWidth / 2, top: defaultPreviewTop() };
+        var track = Number(params.get('track') || 0);
+        if (!(track >= 0 && track <= 2)) track = 0;
+        state.playing = params.get('playing') !== '0';
+        demoLoad(track, false);
+        var st = params.get('state');
+        if (st === 'expanded') { expanded = true; setMode('expanded'); }
+        else if (st === 'toast') { forcedToast = true; setMode('toast'); island.classList.add('bloom'); }
+        else setMode(baseMode());
+        placePreview();
+        clampPreviewPosition();
+
+        document.getElementById('dock').addEventListener('click', function (e) {
+          var b = e.target.closest('button');
+          if (!b) return;
+          if (b.hasAttribute('data-track')) { demoLoad(Number(b.getAttribute('data-track')), true); return; }
+          var d = b.getAttribute('data-dock');
+          if (d === 'bg') {
+            body.classList.toggle('bg-light'); body.classList.toggle('bg-dark');
+          } else if (d === 'lyrics') {
+            lyricsOn = !lyricsOn;
+            try { localStorage.setItem('afterglow.island.lyrics', lyricsOn ? '1' : '0'); } catch (err) {}
+            if (!expanded && mode !== 'toast') settleMode();
+            renderMeta();
+          } else if (d === 'reset') {
+            pos = { cx: window.innerWidth / 2, top: defaultPreviewTop() };
+            try { localStorage.removeItem('afterglow.island.pos'); } catch (err) {}
+            placePreview();
+          }
+          updateDock();
+        });
+        updateDock();
+      }
+
+      window.__islandDebug = function () {
+        var r = island.getBoundingClientRect();
+        return {
+          mode: mode, expanded: expanded, lyricsOn: lyricsOn, track: demoIndex,
+          title: state.title, playing: state.playing, volume: state.volume, liked: state.liked,
+          currentTime: progressNow(), raf: Boolean(raf), amp: amp,
+          rect: { x: r.left, y: r.top, w: r.width, h: r.height },
+          preview: PREVIEW
+        };
+      };
+
+      if (PREVIEW) setupPreview();
+      else {
+        setMode('compact');
+        if (bridge && bridge.onState) bridge.onState(apply);
+        if (bridge && bridge.onVisibility) bridge.onVisibility(function (v) {
+          visible = Boolean(v);
+          if (visible) { kick(); return; }
+          hoveringReset();
+        });
+      }
+      function hoveringReset() {
+        expanded = false;
+        clearTimeout(toastTimer); clearTimeout(leaveTimer); clearTimeout(hoverTimer);
+        setMode(baseMode());
+        island.style.transform = '';
+        stopFrames();
+      }
+      resizeCanvases();
+      renderMeta();
+      kick();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { updateLyricOverflow(); });
+    })();
     </script>
   </body>
 </html>
