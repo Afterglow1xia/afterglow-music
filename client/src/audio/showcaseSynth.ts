@@ -5,16 +5,51 @@ import { ensureLiveAudioGraph } from './energy';
 
 export const SHOWCASE_DURATION_SEC = 45;
 
-export const SHOWCASE_TRACK = {
-  key: 'afterglow-showcase-horizon',
-  title: '示例曲（内置合成）',
-  artist: 'Afterglow 示例',
-  album: '实时声场样曲',
-  durationMs: SHOWCASE_DURATION_SEC * 1000,
-  source: 'showcase',
-  sourceName: '内置示例',
-  sourceTrackId: 'horizon-live-v1',
+export type ShowcaseMoodId = 'horizon' | 'darkroom' | 'stardust';
+
+export const SHOWCASE_TRACKS: Record<ShowcaseMoodId, {
+  key: string;
+  title: string;
+  artist: string;
+  album: string;
+  durationMs: number;
+  source: string;
+  sourceName: string;
+  sourceTrackId: string;
+}> = {
+  horizon: {
+    key: 'afterglow-showcase-horizon',
+    title: '落日海平线 · 轻快钢琴',
+    artist: 'Afterglow 试音厅',
+    album: '琥珀晚霞 · 暖色唱片',
+    durationMs: SHOWCASE_DURATION_SEC * 1000,
+    source: 'showcase',
+    sourceName: '内置示例',
+    sourceTrackId: 'horizon-live-v1',
+  },
+  darkroom: {
+    key: 'afterglow-showcase-glacier',
+    title: '极夜冰川 · 氛围低音',
+    artist: 'Afterglow 试音厅',
+    album: '冰川极光 · 冷色唱片',
+    durationMs: SHOWCASE_DURATION_SEC * 1000,
+    source: 'showcase',
+    sourceName: '内置示例',
+    sourceTrackId: 'darkroom-glacier-v1',
+  },
+  stardust: {
+    key: 'afterglow-showcase-emerald',
+    title: '翠雾星尘 · 夜间节奏',
+    artist: 'Afterglow 试音厅',
+    album: '松林极光 · 青翠唱片',
+    durationMs: SHOWCASE_DURATION_SEC * 1000,
+    source: 'showcase',
+    sourceName: '内置示例',
+    sourceTrackId: 'stardust-emerald-v1',
+  },
 };
+
+export const SHOWCASE_TRACK = SHOWCASE_TRACKS.horizon;
 
 export const SHOWCASE_LYRICS: LyricLine[] = [
   { time: 0.2, text: '暮色缓缓落向海平线', romanization: 'mu se huan huan luo xiang hai ping xian', translation: 'Dusk settles softly along the quiet horizon' },

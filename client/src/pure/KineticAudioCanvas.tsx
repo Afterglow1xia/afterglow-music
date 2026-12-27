@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { readAudioEnergy, readFrequencyBins } from '../audio/energy';
+import { ALBUM_PALETTE_EVENT } from '../personal/colorEngine';
 
 interface KineticAudioCanvasProps {
   playing: boolean;
@@ -23,6 +24,45 @@ interface RippleRing {
   maxAlpha: number;
 }
 
+type Rgb = [number, number, number];
+
+interface CanvasColors {
+  horizonA: Rgb;
+  horizonB: Rgb;
+  horizonC: Rgb;
+  glow: Rgb;
+  primary: Rgb;
+}
+
+function parseRgbVar(raw: string, fallback: Rgb): Rgb {
+  const parts = raw.split(',').map((n) => Number(n.trim()));
+  if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+    return [parts[0], parts[1], parts[2]];
+  }
+  return fallback;
+}
+
+function readRootCanvasColors(): CanvasColors {
+  const cs = getComputedStyle(document.documentElement);
+  return {
+    horizonA: parseRgbVar(cs.getPropertyValue('--ag-album-horizon-a-rgb'), [245, 162, 99]),
+    horizonB: parseRgbVar(cs.getPropertyValue('--ag-album-horizon-b-rgb'), [232, 122, 144]),
+    horizonC: parseRgbVar(cs.getPropertyValue('--ag-album-horizon-c-rgb'), [124, 196, 232]),
+    glow: parseRgbVar(cs.getPropertyValue('--ag-album-glow-rgb'), [255, 216, 180]),
+    primary: parseRgbVar(cs.getPropertyValue('--ag-album-hud-accent-rgb'), [242, 138, 91]),
+  };
+}
+
+function lerpRgb(curr: Rgb, target: Rgb, factor: number): void {
+  curr[0] += (target[0] - curr[0]) * factor;
+  curr[1] += (target[1] - curr[1]) * factor;
+  curr[2] += (target[2] - curr[2]) * factor;
+}
+
+function rgbaStr(c: Rgb, alpha: number): string {
+  return `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${alpha.toFixed(3)})`;
+}
+
 function createParticles(count: number): DustParticle[] {
   const arr: DustParticle[] = [];
   for (let i = 0; i < count; i += 1) {
@@ -33,10 +73,10 @@ function createParticles(count: number): DustParticle[] {
     arr.push({
       x: 0.04 + rand1 * 0.92,
       y: 0.04 + rand2 * 0.92,
-      r: 0.9 + rand3 * 1.3, // 0.9..2.2px varied depth
+      r: 0.9 + rand3 * 1.3,
       vy: 0.007 + rand3 * 0.013,
       vx: (rand1 - 0.5) * 0.0035,
-      alpha: 0.28 + rand2 * 0.22, // 0.28..0.50
+      alpha: 0.28 + rand2 * 0.22,
       phase: rand1 * Math.PI * 2,
     });
   }
@@ -44,10 +84,9 @@ function createParticles(count: number): DustParticle[] {
 }
 
 /**
- * BIB-35 R2 · Single 60fps Audio-Reactive Canvas
- * - 20 warm amber/peach depth specks (0.9–2.2px, soft shadowBlur: 5)
- * - Transient 650ms soft radial beat ripple ONLY on line change / kick peak (zero persistent wireframe circle, hidden when HUD is open)
- * - Dual-layer luminous Afterglow horizon ribbon (#F5A263 -> #E87A90 -> #7CC4E8) + ghost harmonic wave, smoothly fading out when HUD is open
+ * BIB-36 · Album-Synced 60fps Audio-Reactive Canvas
+ * Reads --ag-album-horizon-a/b/c-rgb & --ag-album-glow-rgb and smoothly interpolates
+ * all 20 stardust specks, ephemeral beat ripple, and dual-layer luminous horizon ribbon on track changes.
  */
 export function KineticAudioCanvas({ playing, activeIndex, hudVisible = false }: KineticAudioCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -58,8 +97,9 @@ export function KineticAudioCanvas({ playing, activeIndex, hudVisible = false }:
   hudVisibleRef.current = hudVisible;
   const ribbonFadeRef = useRef(hudVisible ? 0 : 1);
   const prevIndexRef = useRef(activeIndex);
+  const targetColorsRef = useRef<CanvasColors | null>(null);
+  const currColorsRef = useRef<CanvasColors | null>(null);
 
-  // Trigger a brief 650ms soft beat ripple ONLY on actual line changes (not static initial mount)
   useEffect(() => {
     if (prevIndexRef.current !== activeIndex) {
       prevIndexRef.current = activeIndex;
@@ -81,6 +121,18 @@ export function KineticAudioCanvas({ playing, activeIndex, hudVisible = false }:
 
     if (!particlesRef.current) {
       particlesRef.current = createParticles(20);
+    }
+
+    const initial = readRootCanvasColors();
+    targetColorsRef.current = initial;
+    if (!currColorsRef.current) {
+      currColorsRef.current = {
+        horizonA: [...initial.horizonA],
+        horizonB: [...initial.horizonB],
+        horizonC: [...initial.horizonC],
+        glow: [...initial.glow],
+        primary: [...initial.primary],
+      };
     }
 
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -123,7 +175,15 @@ export function KineticAudioCanvas({ playing, activeIndex, hudVisible = false }:
       lastTime = now;
       const t = now / 1000;
 
-      // Smoothly fade ribbon & ripples out to 0 when HUD is open
+      const currC = currColorsRef.current!;
+      const targetC = targetColorsRef.current!;
+      const colorStep = isLivePlaying && !reduced ? Math.min(1, dt * 6.5) : 1;
+      lerpRgb(currC.horizonA, targetC.horizonA, colorStep);
+      lerpRgb(currC.horizonB, targetC.horizonB, colorStep);
+      lerpRgb(currC.horizonC, targetC.horizonC, colorStep);
+      lerpRgb(currC.glow, targetC.glow, colorStep);
+      lerpRgb(currC.primary, targetC.primary, colorStep);
+
       const hudTarget = hudVisibleRef.current ? 0 : 1;
       ribbonFadeRef.current += (hudTarget - ribbonFadeRef.current) * Math.min(1, dt * 11);
       const hudFade = ribbonFadeRef.current;
@@ -135,138 +195,88 @@ export function KineticAudioCanvas({ playing, activeIndex, hudVisible = false }:
       smoothLevel += (e.level - smoothLevel) * 0.12;
       bassAvg += (e.bass - bassAvg) * Math.min(1, dt * 1.8);
 
-      // Kick peak transient ripple (strictly 650ms, never while HUD open)
-      if (isLivePlaying && !reduced && !hudVisibleRef.current && e.bass - bassAvg > 0.14 && now - lastKick > 950) {
-        lastKick = now;
-        if (ripplesRef.current.length < 2) {
-          ripplesRef.current.push({ startedAt: now, durationMs: 650, maxAlpha: 0.13 });
-        }
-      }
+      // Beat ring disabled to keep center typography and index unobstructed
 
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Transient 650ms soft radial beat ripple (ZERO persistent static circle)
-      if (hudFade > 0.05 && isLivePlaying && !reduced) {
-        const cx = width * 0.5;
-        const cy = height * 0.48;
-        const baseRadius = Math.min(width, height) * 0.21;
-        const ripples = ripplesRef.current;
-        for (let i = ripples.length - 1; i >= 0; i -= 1) {
-          const rp = ripples[i];
-          const p = (now - rp.startedAt) / rp.durationMs;
-          if (p >= 1 || p < 0) {
-            ripples.splice(i, 1);
-            continue;
-          }
-          const ease = 1 - Math.pow(1 - p, 2.4);
-          const radius = baseRadius * (0.7 + ease * 0.9); // 0.7 -> 1.6
-          const alpha = rp.maxAlpha * (1 - p) * hudFade;
-          if (alpha > 0.004) {
-            ctx.save();
-            const rGrad = ctx.createRadialGradient(cx, cy, Math.max(1, radius - 14), cx, cy, radius + 14);
-            rGrad.addColorStop(0, 'rgba(245, 162, 99, 0)');
-            rGrad.addColorStop(0.5, `rgba(255, 224, 198, ${alpha.toFixed(3)})`);
-            rGrad.addColorStop(1, 'rgba(245, 162, 99, 0)');
-            ctx.beginPath();
-            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-            ctx.strokeStyle = rGrad;
-            ctx.lineWidth = 10;
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-      } else {
-        ripplesRef.current.length = 0;
-      }
-
-      // 2. 20 warm amber/peach depth specks (NO plain grey/white pepper dots)
+      // Center stage kept 100% clean: no circular beat ring over lyrics or index
+      // 2. 20 album-tinted stardust specks
+      const speedMult = isLivePlaying && !reduced ? 0.55 + smoothBass * 1.45 + smoothLevel * 0.6 : 0;
       const particles = particlesRef.current!;
-      const speedBoost = isLivePlaying && !reduced ? 1 + smoothBass * 1.5 : 0;
       ctx.save();
-      ctx.shadowColor = 'rgba(245, 172, 120, 0.45)';
+      ctx.shadowColor = rgbaStr(currC.glow, 0.48);
       ctx.shadowBlur = 5;
       for (let i = 0; i < particles.length; i += 1) {
-        const p = particles[i];
-        if (speedBoost > 0) {
-          p.y -= p.vy * dt * speedBoost;
-          p.x += (p.vx + Math.sin(t * 0.42 + p.phase) * 0.0025) * dt;
-          if (p.y < -0.02) {
-            p.y = 1.02;
-            p.x = 0.04 + ((p.x + 0.37) % 0.92);
-          }
-          if (p.x < 0.02) p.x = 0.98;
-          if (p.x > 0.98) p.x = 0.02;
+        const pt = particles[i];
+        if (speedMult > 0) {
+          pt.y -= pt.vy * speedMult * dt;
+          pt.x += (pt.vx + Math.sin(t * 0.5 + pt.phase) * 0.0018) * dt;
+          if (pt.y < -0.02) pt.y = 1.02;
+          if (pt.x < -0.02) pt.x = 1.02;
+          if (pt.x > 1.02) pt.x = -0.02;
         }
-        const twinkle = 0.76 + 0.24 * Math.sin(t * 1.3 + p.phase);
-        const a = Math.min(0.52, p.alpha * twinkle * (0.85 + smoothLevel * 0.4));
+        const twinkle = isLivePlaying ? 0.78 + 0.22 * Math.sin(t * 1.4 + pt.phase) : 0.78;
+        const a = Math.min(0.5, pt.alpha * twinkle * (0.85 + smoothLevel * 0.25));
+        const px = pt.x * width;
+        const py = pt.y * height;
         ctx.beginPath();
-        ctx.arc(p.x * width, p.y * height, Math.max(0.8, p.r), 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 224, 198, ${a.toFixed(3)})`;
+        ctx.arc(px, py, pt.r, 0, Math.PI * 2);
+        ctx.fillStyle = rgbaStr(currC.glow, a);
         ctx.fill();
       }
       ctx.restore();
 
-      // 3. Dual-layer luminous Afterglow horizon ribbon (fades cleanly to 0 when HUD is open)
+      // 3. Dual-layer album-synced luminous horizon ribbon
       if (hudFade > 0.02) {
         const bins = binsRef.current;
-        readFrequencyBins(bins, isLivePlaying && !reduced);
-
-        const ribbonY = height * 0.80;
-        const ribbonMargin = width < 640 ? width * 0.08 : width * 0.16;
-        const ribbonW = width - ribbonMargin * 2;
-        const segments = 32;
-        const ampBase = (width < 640 ? 11 : 14) * (0.65 + smoothBass * 0.75 + smoothLevel * 0.35);
+        readFrequencyBins(bins, isLivePlaying);
+        const ribbonY = height - Math.max(44, Math.min(68, height * 0.072));
+        const padX = width >= 1024 ? width * 0.14 : width * 0.08;
+        const spanW = width - padX * 2;
+        const points = 40;
+        const maxAmp = (isLivePlaying ? 10 + smoothBass * 8 + smoothLevel * 5 : 4.5) * hudFade;
 
         const mainPts: { x: number; y: number }[] = [];
         const ghostPts: { x: number; y: number }[] = [];
-        for (let i = 0; i <= segments; i += 1) {
-          const u = i / segments;
-          const env = Math.pow(Math.sin(u * Math.PI), 1.15);
-          const binIdx = Math.min(bins.length - 1, Math.floor(u * 28) + 2);
-          const binNorm = bins[binIdx] / 255;
 
-          const waveMain = isLivePlaying && !reduced
-            ? (
-                Math.sin(u * Math.PI * 3.4 + t * 1.8) * 0.52 +
-                Math.cos(u * Math.PI * 6.2 - t * 2.4) * 0.28 +
-                (binNorm - 0.34) * 0.85
-              ) * ampBase * env
-            : Math.sin(u * Math.PI * 3.0) * 5.5 * env;
+        for (let i = 0; i <= points; i += 1) {
+          const u = i / points;
+          const x = padX + u * spanW;
+          const env = Math.sin(u * Math.PI);
+          const binIdx = Math.min(bins.length - 1, Math.floor(u * bins.length * 0.55));
+          const freq = (bins[binIdx] || 0) / 255;
+          const harmonic =
+            Math.sin(u * Math.PI * 4.2 + t * 2.1) * 0.45 +
+            Math.cos(u * Math.PI * 7.5 - t * 1.6) * 0.25;
+          const dy = env * maxAmp * (0.38 * harmonic + 0.62 * (freq - 0.32) * 1.65);
+          mainPts.push({ x, y: ribbonY + dy });
 
-          const waveGhost = isLivePlaying && !reduced
-            ? (
-                Math.sin(u * Math.PI * 4.8 - t * 1.45 + 0.9) * 0.58 +
-                Math.cos(u * Math.PI * 2.6 + t * 1.1) * 0.3
-              ) * (ampBase * 0.62) * env
-            : Math.cos(u * Math.PI * 4.0) * 3.2 * env;
-
-          const x = ribbonMargin + u * ribbonW;
-          mainPts.push({ x, y: ribbonY + waveMain });
-          ghostPts.push({ x, y: ribbonY + waveGhost });
+          const ghostHarmonic = Math.sin(u * Math.PI * 3.1 - t * 1.45 + 1.1) * 0.6;
+          ghostPts.push({ x, y: ribbonY + env * maxAmp * 0.62 * ghostHarmonic });
         }
 
         const makeGrad = (alphaScale: number) => {
-          const g = ctx.createLinearGradient(ribbonMargin, ribbonY, ribbonMargin + ribbonW, ribbonY);
-          g.addColorStop(0, 'rgba(245, 162, 99, 0)');
-          g.addColorStop(0.2, `rgba(245, 162, 99, ${(0.72 * alphaScale).toFixed(3)})`);
-          g.addColorStop(0.5, `rgba(232, 122, 144, ${(0.84 * alphaScale).toFixed(3)})`);
-          g.addColorStop(0.8, `rgba(124, 196, 232, ${(0.68 * alphaScale).toFixed(3)})`);
-          g.addColorStop(1, 'rgba(124, 196, 232, 0)');
+          const g = ctx.createLinearGradient(padX, ribbonY, padX + spanW, ribbonY);
+          g.addColorStop(0, rgbaStr(currC.horizonA, 0));
+          g.addColorStop(0.2, rgbaStr(currC.horizonA, 0.72 * alphaScale));
+          g.addColorStop(0.5, rgbaStr(currC.horizonB, 0.84 * alphaScale));
+          g.addColorStop(0.8, rgbaStr(currC.horizonC, 0.68 * alphaScale));
+          g.addColorStop(1, rgbaStr(currC.horizonC, 0));
           return g;
         };
 
-        // Pass A: Soft underglow (3px, shadowBlur 10, opacity 0.38)
+        // Pass A: Soft underglow
         ctx.save();
         drawRibbonPath(mainPts);
         ctx.strokeStyle = makeGrad(0.38 * hudFade);
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
-        ctx.shadowColor = 'rgba(242, 138, 91, 0.55)';
+        ctx.shadowColor = rgbaStr(currC.primary, 0.55);
         ctx.shadowBlur = 10;
         ctx.stroke();
         ctx.restore();
 
-        // Pass B: Secondary thin ghost harmonic wave (0.8px, opacity 0.28)
+        // Pass B: Secondary thin ghost harmonic wave
         ctx.save();
         drawRibbonPath(ghostPts);
         ctx.strokeStyle = makeGrad(0.28 * hudFade);
@@ -275,23 +285,34 @@ export function KineticAudioCanvas({ playing, activeIndex, hudVisible = false }:
         ctx.stroke();
         ctx.restore();
 
-        // Pass C: Crisp main luminous horizon line (1.5px, opacity 0.78)
+        // Pass C: Crisp main luminous horizon line
         ctx.save();
         drawRibbonPath(mainPts);
         ctx.strokeStyle = makeGrad(0.78 * hudFade);
         ctx.lineWidth = 1.5;
         ctx.lineCap = 'round';
-        ctx.shadowColor = 'rgba(255, 224, 198, 0.48)';
+        ctx.shadowColor = rgbaStr(currC.glow, 0.48);
         ctx.shadowBlur = 6;
         ctx.stroke();
         ctx.restore();
       }
     };
 
+    const onPaletteChange = () => {
+      targetColorsRef.current = readRootCanvasColors();
+      if (!playing || reduced) {
+        drawFrame(performance.now(), false);
+      }
+    };
+    window.addEventListener(ALBUM_PALETTE_EVENT, onPaletteChange);
+
     drawFrame(performance.now(), playing);
 
     if (!playing || reduced) {
-      return () => window.removeEventListener('resize', resize);
+      return () => {
+        window.removeEventListener('resize', resize);
+        window.removeEventListener(ALBUM_PALETTE_EVENT, onPaletteChange);
+      };
     }
 
     let frame = 0;
@@ -304,6 +325,7 @@ export function KineticAudioCanvas({ playing, activeIndex, hudVisible = false }:
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
+      window.removeEventListener(ALBUM_PALETTE_EVENT, onPaletteChange);
     };
   }, [playing]);
 

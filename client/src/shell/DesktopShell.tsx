@@ -26,6 +26,7 @@ import '../liquid.css';
 import '../afterglow.css';
 
 import { SmartPlaylistSection } from '../library/SmartPlaylistSection';
+import { makeShowcaseSvgCover } from '../covers/resolve';
 
 type Center = 'home' | 'profile' | 'search' | 'playlist' | 'smart' | 'recent' | 'liked' | 'local';
 
@@ -593,8 +594,8 @@ export function DesktopShell() {
               query={query}
               onQuery={setQuery}
               onSearch={search}
-              onShowcaseAt={(startAt) => {
-                player.playShowcase();
+              onShowcaseAt={(startAt, moodId) => {
+                player.playShowcase(moodId);
                 if (startAt > 0) window.setTimeout(() => player.seek(startAt), 450);
               }}
               onAdd={() => { setSourceTab('edit'); library.setPanel('sources'); }}
@@ -750,9 +751,9 @@ function playlistItem(track: { id: string; title: string; artist: string; album:
 }
 
 const DESKTOP_SHOWCASE_MOODS = [
-  { id: 'horizon', title: '示例曲 · 轻快钢琴', desc: '内置示例 · 从头播放', tone: 'tone-a', startAt: 0 },
-  { id: 'darkroom', title: '示例曲 · 温暖低音', desc: '内置示例 · 从 0:13 播放', tone: 'tone-b', startAt: 13.5 },
-  { id: 'stardust', title: '示例曲 · 夜间节奏', desc: '内置示例 · 从 0:24 播放', tone: 'tone-c', startAt: 24.5 },
+  { id: 'horizon', trackId: 'horizon-live-v1', title: '落日海平线 · 轻快钢琴', desc: '琥珀晚霞 · 暖色唱片', tone: 'tone-a', startAt: 0 },
+  { id: 'darkroom', trackId: 'darkroom-glacier-v1', title: '极夜冰川 · 氛围低音', desc: '冰川极光 · 冷色唱片', tone: 'tone-b', startAt: 13.5 },
+  { id: 'stardust', trackId: 'stardust-emerald-v1', title: '翠雾星尘 · 夜间节奏', desc: '松林极光 · 青翠唱片', tone: 'tone-c', startAt: 24.5 },
 ] as const;
 
 function DesktopDiscover({
@@ -770,7 +771,7 @@ function DesktopDiscover({
   query: string;
   onQuery: (value: string) => void;
   onSearch: (event: FormEvent) => void;
-  onShowcaseAt: (startAt: number) => void;
+  onShowcaseAt: (startAt: number, moodId?: 'horizon' | 'darkroom' | 'stardust') => void;
   onAdd: () => void;
   onLocal: () => void;
   onEq: () => void;
@@ -815,12 +816,9 @@ function DesktopDiscover({
         </div>
         <div className="ag-shelf-scroll ag-dd-shelf-scroll">
           {DESKTOP_SHOWCASE_MOODS.map((mood) => (
-            <button key={mood.id} type="button" className={`ag-rec-card ${mood.tone}`} onClick={() => onShowcaseAt(mood.startAt)}>
+            <button key={mood.id} type="button" className={`ag-rec-card ${mood.tone}`} onClick={() => onShowcaseAt(mood.startAt, mood.id)}>
               <span className="ag-rec-cover" aria-hidden="true">
-                <span className="ag-rec-badge">示例</span>
-                <span className="ag-rec-art">
-                  <svg viewBox="0 0 48 48" width="52" height="52"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" strokeWidth="1.4" opacity="0.55"/><circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.35"/><path d="M28.5 14.5v14.2" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><path d="M28.5 14.5l-8 2.2v13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/><ellipse cx="18" cy="30.2" rx="3.4" ry="2.6" fill="currentColor" transform="rotate(-18 18 30.2)"/><ellipse cx="26" cy="28.4" rx="3.4" ry="2.6" fill="currentColor" transform="rotate(-18 26 28.4)"/></svg>
-                </span>
+                <img className="ag-rec-cover-img" src={makeShowcaseSvgCover(mood.trackId)} alt="" />
                 <span className="ag-rec-play">
                   <svg viewBox="0 0 24 24" width="13" height="13"><path d="M8.5 5.8v12.4l10.2-6.2L8.5 5.8z" fill="currentColor" /></svg>
                 </span>

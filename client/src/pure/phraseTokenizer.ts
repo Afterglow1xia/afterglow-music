@@ -1,7 +1,7 @@
 /**
- * BIB-35 · Smart Phrase Tokenizer for MV Kinetic Lyric Choreography
- * Splits lyric lines cleanly on Chinese/English punctuation and balanced
- * semantic chunks (5–9 chars) so orphan breaks like "像替 / 今晚按下慢放键" never occur.
+ * BIB-35 / BIB-36 R2 · Smart Phrase Tokenizer for MV Kinetic Lyric Choreography
+ * Uses Intl.Segmenter('zh-CN', { granularity: 'word' }) so multi-character Chinese
+ * words (e.g. "一样", "仿佛", "穿过", "玻璃窗") are NEVER split mid-word.
  */
 
 const SPLIT_PUNCT_RE = /([，。、？！；：—…,.!?;:]+)/;
@@ -12,6 +12,18 @@ const TRAILING_WEAK_CHARS = new Set([
   '都', '就', '还', '又', '很', '太', '更', '最', '不', '没', '别', '请',
 ]);
 
+let zhWordSegmenter: Intl.Segmenter | null | undefined;
+function getZhSegmenter(): Intl.Segmenter | null {
+  if (zhWordSegmenter !== undefined) return zhWordSegmenter;
+  try {
+    const Seg = (Intl as unknown as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+    zhWordSegmenter = Seg ? new Seg('zh-CN', { granularity: 'word' }) : null;
+  } catch {
+    zhWordSegmenter = null;
+  }
+  return zhWordSegmenter;
+}
+
 function cjkLen(str: string): number {
   let n = 0;
   for (const ch of Array.from(str)) {
@@ -20,37 +32,66 @@ function cjkLen(str: string): number {
   return n;
 }
 
-function splitUnpunctuatedCjk(segment: string): string[] {
-  const chars = Array.from(segment.trim());
-  const len = chars.length;
-  if (len <= 9) return [segment.trim()];
+function segmentWords(text: string): string[] {
+  const seg = getZhSegmenter();
+  if (!seg) return Array.from(text);
+  const words: string[] = [];
+  for (const part of seg.segment(text)) {
+    if (part.segment) words.push(part.segment);
+  }
+  return words.length > 0 ? words : Array.from(text);
+}
 
-  // Determine balanced number of chunks (each ideally 5–9 chars)
+function splitUnpunctuatedCjk(segment: string): string[] {
+  const trimmed = segment.trim();
+  const chars = Array.from(trimmed);
+  const len = chars.length;
+  if (len <= 9) return [trimmed];
+
+  const words = segmentWords(trimmed);
+  if (words.length <= 1) return [trimmed];
+
   const chunkCount = len <= 16 ? 2 : Math.min(3, Math.ceil(len / 7));
   const out: string[] = [];
-  let cursor = 0;
+  let wCursor = 0;
+  let charCursor = 0;
 
   for (let k = 0; k < chunkCount; k += 1) {
-    const remaining = len - cursor;
     const slotsLeft = chunkCount - k;
-    if (slotsLeft === 1) {
-      out.push(chars.slice(cursor).join('').trim());
+    if (slotsLeft === 1 || wCursor >= words.length - 1) {
+      out.push(words.slice(wCursor).join('').trim());
       break;
     }
-    let cut = Math.round(remaining / slotsLeft);
-    // Avoid leaving a weak/preposition character dangling at the end of a phrase
-    const minCut = Math.max(4, cut - 2);
-    const maxCut = Math.min(remaining - 4, cut + 2);
-    let bestCut = cut;
-    if (TRAILING_WEAK_CHARS.has(chars[cursor + cut - 1])) {
-      if (cut - 1 >= minCut && !TRAILING_WEAK_CHARS.has(chars[cursor + cut - 2])) {
-        bestCut = cut - 1;
-      } else if (cut + 1 <= maxCut && !TRAILING_WEAK_CHARS.has(chars[cursor + cut])) {
-        bestCut = cut + 1;
+
+    const remainingChars = len - charCursor;
+    const target = remainingChars / slotsLeft;
+    let bestIdx = wCursor + 1;
+    let bestScore = Infinity;
+    let accLen = 0;
+
+    for (let i = wCursor; i < words.length - (slotsLeft - 1); i += 1) {
+      accLen += Array.from(words[i]).length;
+      const tailLen = remainingChars - accLen;
+      if (accLen < 2 || tailLen < 2) continue;
+
+      const dist = Math.abs(accLen - target);
+      const lastChar = Array.from(words[i]).slice(-1)[0] ?? '';
+      const weakPenalty = TRAILING_WEAK_CHARS.has(lastChar) ? 2.2 : 0;
+      // Gentle editorial preference for a slightly fuller top phrase on exact ties
+      // (e.g. "和弦像晚风一样" [7] / "穿过玻璃窗" [5] over "和弦像晚风" [5] / "一样穿过玻璃窗" [7])
+      const balanceBias = accLen >= target ? -0.15 : 0;
+      const score = dist + weakPenalty + balanceBias;
+
+      if (score < bestScore) {
+        bestScore = score;
+        bestIdx = i + 1;
       }
     }
-    out.push(chars.slice(cursor, cursor + bestCut).join('').trim());
-    cursor += bestCut;
+
+    const chunk = words.slice(wCursor, bestIdx).join('').trim();
+    out.push(chunk);
+    charCursor += Array.from(chunk).length;
+    wCursor = bestIdx;
   }
 
   return out.filter(Boolean);
@@ -79,7 +120,6 @@ export function splitLyricPhrases(raw: string): string[] {
     const tok = tokens[i].trim();
     if (!tok) continue;
     if (SPLIT_PUNCT_RE.test(tok)) {
-      // Keep expressive punctuation (? ! …) attached to previous clause; drop editorial commas/periods
       if (rawClauses.length > 0 && KEEP_PUNCT_RE.test(tok[0])) {
         rawClauses[rawClauses.length - 1] += tok[0];
       }
@@ -88,7 +128,7 @@ export function splitLyricPhrases(raw: string): string[] {
     }
   }
 
-  // 2. Refine each clause into balanced 5–9 char phrases
+  // 2. Refine each clause into balanced semantic phrases on word boundaries
   const refined: string[] = [];
   for (const clause of rawClauses) {
     const isLatinHeavy = /[A-Za-z]{3,}/.test(clause) && !/[\u4e00-\u9fff]{3,}/.test(clause);
@@ -105,15 +145,11 @@ export function splitLyricPhrases(raw: string): string[] {
   const merged: string[] = [];
   for (const p of refined) {
     if (merged.length > 0 && Array.from(p).length <= 2) {
-      merged[merged.length - 1] = `${merged[merged.length - 1]} ${p}`;
+      merged[merged.length - 1] = `${merged[merged.length - 1]}${p}`;
     } else {
       merged.push(p);
     }
   }
 
-  // Cap at 3 visual blocks so choreography stays airy and uncrowded
-  if (merged.length > 3) {
-    return [merged[0], merged[1], merged.slice(2).join(' · ')];
-  }
-  return merged.length > 0 ? merged : [text];
+  return merged.slice(0, 3);
 }

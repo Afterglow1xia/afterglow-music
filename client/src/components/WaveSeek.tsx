@@ -138,15 +138,15 @@ export function WaveSeek({
 
     const refreshColors = () => {
       const styles = getComputedStyle(document.documentElement);
-      const a1 = styles.getPropertyValue('--ag-aura-1').trim() || styles.getPropertyValue('--aura').trim() || '#f4a261';
-      const a2 = styles.getPropertyValue('--ag-aura-2').trim() || styles.getPropertyValue('--aura-glow').trim() || '#e76f51';
+      const a1 = styles.getPropertyValue('--ag-accent').trim() || styles.getPropertyValue('--ag-album-primary').trim() || styles.getPropertyValue('--ag-aura-1').trim() || '#f4a261';
+      const a2 = styles.getPropertyValue('--ag-album-horizon-b').trim() || styles.getPropertyValue('--ag-aura-2').trim() || a1;
       amber = hexToRgb(a1);
       rose = hexToRgb(a2);
     };
     refreshColors();
 
     const mo = new MutationObserver(refreshColors);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-ag-album-sync', 'data-ag-color-mode'] });
 
     const syncSize = () => {
       width = wrap.clientWidth;
@@ -245,16 +245,16 @@ export function WaveSeek({
           } else {
             ctx.shadowBlur = 0;
             const idleFill = ctx.createLinearGradient(0, 0, width, 0);
-            idleFill.addColorStop(0, 'rgba(245, 162, 99, 0.05)');
-            idleFill.addColorStop(0.5, isMain ? 'rgba(226, 98, 116, 0.12)' : 'rgba(148, 130, 198, 0.06)');
-            idleFill.addColorStop(1, 'rgba(148, 130, 198, 0.04)');
+            idleFill.addColorStop(0, rgba(amber, isMain ? 0.08 : 0.04));
+            idleFill.addColorStop(0.5, rgba(amber, isMain ? 0.11 : 0.05));
+            idleFill.addColorStop(1, rgba(amber, isMain ? 0.06 : 0.03));
             ctx.fillStyle = idleFill;
             fillRibbon(ctx, width, mid, layer.amp * 0.78, depth * 0.78, layer.wavelength, layer.harm, phase);
 
             const idleStroke = ctx.createLinearGradient(0, 0, width, 0);
-            idleStroke.addColorStop(0, isMain ? 'rgba(245, 162, 99, 0.26)' : 'rgba(235, 222, 215, 0.12)');
-            idleStroke.addColorStop(0.5, isMain ? 'rgba(245, 188, 148, 0.48)' : 'rgba(226, 152, 166, 0.22)');
-            idleStroke.addColorStop(1, isMain ? 'rgba(182, 166, 218, 0.24)' : 'rgba(182, 166, 218, 0.10)');
+            idleStroke.addColorStop(0, rgba(amber, isMain ? 0.18 : 0.09));
+            idleStroke.addColorStop(0.5, rgba(amber, isMain ? 0.22 : 0.11));
+            idleStroke.addColorStop(1, rgba(amber, isMain ? 0.16 : 0.08));
             ctx.strokeStyle = idleStroke;
             ctx.lineWidth = isMain ? 1.45 : 1.0;
             ctx.lineJoin = 'round';

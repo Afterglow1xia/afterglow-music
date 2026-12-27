@@ -39,7 +39,9 @@ import {
   SHOWCASE_DURATION_SEC,
   SHOWCASE_LYRICS,
   SHOWCASE_TRACK,
+  SHOWCASE_TRACKS,
   showcaseEngine,
+  type ShowcaseMoodId,
 } from './audio/showcaseSynth';
 import { recordJournalSession, updateJournalSessionDuration } from './personal/SoundJournal';
 
@@ -213,7 +215,7 @@ function makeInitialState(): { state: PlayerState; restoredTime: number } {
 
 interface PlayerApi extends PlayerState {
   playQueue: (items: QueueItem[], index: number) => void;
-  playShowcase: () => void;
+  playShowcase: (moodId?: ShowcaseMoodId) => void;
   playNext: (item: QueueItem) => void;
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
@@ -606,9 +608,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [playIndex],
   );
 
-  const playShowcase = useCallback(() => {
-    queueRef.current = [SHOWCASE_TRACK];
-    void playIndex(0, 0.06, 0, 0);
+  const playShowcase = useCallback((moodId: ShowcaseMoodId = 'horizon') => {
+    const list = [SHOWCASE_TRACKS.horizon, SHOWCASE_TRACKS.darkroom, SHOWCASE_TRACKS.stardust];
+    const target = SHOWCASE_TRACKS[moodId] ?? SHOWCASE_TRACK;
+    const idx = Math.max(0, list.findIndex((t) => t.key === target.key));
+    queueRef.current = list;
+    void playIndex(idx, 0.06, 0, 0);
   }, [playIndex]);
 
   const playNext = useCallback(
@@ -946,27 +951,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setState((current) => (current.status === 'playing' ? { ...current, status: 'paused' } : current));
     });
   }, [cancelCrossfade, flushJournalDuration]);
-
-  // Horizon Color Sync: sync cover palette to --ag-aura-1 / --ag-aura-2 while playing, gently fall back when idle/paused
-  useEffect(() => {
-    const item = state.item;
-    if (!item || state.status !== 'playing' || item.source === 'showcase') {
-      applyPalette(DEFAULT_PALETTE);
-      return;
-    }
-    let stop = false;
-    void resolveCover({ source: item.source, trackId: item.sourceTrackId, title: item.title, artist: item.artist })
-      .then((art) => extractCoverPalette(art.url, art.fallback))
-      .then((palette) => {
-        if (!stop) applyPalette(palette);
-      })
-      .catch(() => {
-        if (!stop) applyPalette(DEFAULT_PALETTE);
-      });
-    return () => {
-      stop = true;
-    };
-  }, [state.item, state.status]);
 
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return;

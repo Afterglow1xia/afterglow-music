@@ -5,7 +5,7 @@
  */
 
 import { resolveCover } from '../covers/resolve';
-import { hexToRgb, isLightHex, mix, rgbToHex, accentForText, contrastRatio } from './colorEngine';
+import { hexToRgb, isLightHex, mix, rgbToHex, accentForText, contrastRatio, DEFAULT_ALBUM_PALETTE, type AlbumThemePalette } from './colorEngine';
 
 export type AlchemyPersonality = 'darkroom' | 'morandi' | 'cyber' | 'paper';
 
@@ -91,11 +91,15 @@ function hashString(input: string): number {
 }
 
 /** 歌名/歌手哈希 → 确定性色板（偏向余晖暖色附近，也覆盖冷色） */
-export function hashSwatches(title: string, artist: string): CoverSwatches {
-  const h = hashString(`${title}::${artist}`);
-  const hue = h % 360;
-  const hue2 = (hue + 24 + ((h >>> 9) % 40)) % 360;
-  const sat = 0.45 + ((h >>> 17) % 30) / 100;
+export function hashSwatches(title: string, artist: string, id = ''): CoverSwatches {
+  const h = hashString(`${id}::${title}::${artist}`);
+  // Curated rich mood anchors (sunset amber, glacier blue, emerald twilight, rose dusk, violet horizon, teal aurora)
+  const moodAnchors = [16, 206, 162, 340, 258, 186, 32, 224];
+  const baseHue = moodAnchors[h % moodAnchors.length];
+  const jitter = ((h >>> 5) % 24) - 12;
+  const hue = (baseHue + jitter + 360) % 360;
+  const hue2 = (hue + 148 + ((h >>> 11) % 36)) % 360;
+  const sat = 0.56 + ((h >>> 17) % 24) / 100;
   return { hue, hue2, sat, source: 'hash' };
 }
 
@@ -186,6 +190,79 @@ export async function swatchesForTrack(track: AlchemyTrackRef | null): Promise<C
     return await extractCoverSwatches(art.url, art.fallback, track.title, track.artist);
   } catch {
     return hashSwatches(track.title, track.artist);
+  }
+}
+
+/**
+ * 把提取出的封面色相映射成「一曲一境」光学专辑配色（BIB-36）：
+ * - Pure Mode 保留 Round 2 光学甜点区（L: 34%-46%, S: 58%-74%）冷暖对冲极光
+ * - 底部双层地平线声波 3 色渐变 + 柔亮扫光前沿 glow
+ * - 整机浅/深模式各自 WCAG 可读强调色
+ */
+export function buildAlbumPalette(sw: CoverSwatches): AlbumThemePalette {
+  const h1 = ((sw.hue % 360) + 360) % 360;
+  let h2 = ((sw.hue2 % 360) + 360) % 360;
+  const diff = Math.abs(((h2 - h1 + 540) % 360) - 180);
+  // Guarantee rich optical contrast between primary orb and secondary orb
+  if (diff < 45) {
+    const isWarm = h1 < 65 || h1 > 315;
+    h2 = isWarm ? (h1 + 190) % 360 : (h1 + 48) % 360;
+  }
+
+  // Cool-Hue Luminance Compensation (H ∈ [180°, 280°]): cool blues/indigos absorb light on dark backdrops
+  const isCool1 = h1 >= 180 && h1 <= 280;
+  const isCool2 = h2 >= 180 && h2 <= 280;
+  const sBase = clamp(sw.sat, 0.52, 0.82);
+  const primary = isCool1
+    ? hslToHex(h1, clamp(sBase * 1.04, 0.68, 0.78), 0.50)
+    : hslToHex(h1, clamp(sBase * 0.96, 0.62, 0.74), 0.43);
+  const secondary = isCool2
+    ? hslToHex(h2, clamp(sBase * 0.96, 0.62, 0.74), 0.43)
+    : hslToHex(h2, clamp(sBase * 0.9, 0.58, 0.68), 0.37);
+  const coreHue = (h1 + (diff > 100 ? 22 : -22) + 360) % 360;
+  const coreOrb = hslToHex(coreHue, clamp(sBase * 0.94, 0.62, 0.74), isCool1 ? 0.53 : 0.48);
+
+  // Soft luminous highlight (guaranteed L >= 78%, cool hues lifted to L = 84% ice-luminous)
+  const glow = hslToHex((h1 + 6) % 360, clamp(sBase * 0.95, 0.68, 0.92), isCool1 ? 0.84 : 0.83);
+
+  // 3-stop luminous horizon ribbon (smooth shift from primary -> companion -> contrast tail)
+  const horizonA = hslToHex(h1, clamp(sBase * 1.05, 0.72, 0.88), isCool1 ? 0.69 : 0.66);
+  const horizonB = hslToHex((h1 + 26) % 360, clamp(sBase * 0.98, 0.66, 0.82), isCool1 ? 0.72 : 0.68);
+  const horizonC = hslToHex(h2, clamp(sBase * 0.94, 0.64, 0.80), isCool2 ? 0.74 : 0.70);
+
+  // Crisp whole-app accents tuned for Light (经典白) vs Dark surfaces
+  const accentLight = hslToHex(h1, clamp(sBase * 1.02, 0.64, 0.82), 0.46);
+  const accentDark = hslToHex(h1, clamp(sBase * 1.05, 0.70, 0.86), isCool1 ? 0.68 : 0.64);
+
+  return {
+    primary,
+    secondary,
+    coreOrb,
+    glow,
+    horizonA,
+    horizonB,
+    horizonC,
+    accentLight,
+    accentDark,
+    source: sw.source,
+  };
+}
+
+export async function albumPaletteForTrack(track: AlchemyTrackRef | null): Promise<AlbumThemePalette> {
+  if (!track) return DEFAULT_ALBUM_PALETTE;
+  try {
+    const art = await resolveCover({
+      source: track.source,
+      trackId: track.trackId,
+      title: track.title,
+      artist: track.artist,
+    });
+    const sw = art.fallback || !art.url
+      ? hashSwatches(track.title, track.artist, track.trackId)
+      : await extractCoverSwatches(art.url, art.fallback, track.title, track.artist);
+    return buildAlbumPalette(sw);
+  } catch {
+    return buildAlbumPalette(hashSwatches(track.title, track.artist, track.trackId));
   }
 }
 

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePlayer } from '../player';
 import { usePersonal } from './themeStore';
-import { useUiConfig } from './uiConfigStore';
+import { applyUiConfigToDocument, useUiConfig } from './uiConfigStore';
+import { DEFAULT_ALBUM_PALETTE, setAlbumThemeOverlay } from './colorEngine';
 import {
   ALCHEMY_PERSONALITIES,
+  albumPaletteForTrack,
   mapSwatchesToZones,
   swatchesForTrack,
   transitionZones,
@@ -64,7 +66,6 @@ export function CoverAlchemyCard({ compact = false }: { compact?: boolean }) {
     [item, applySkin],
   );
 
-  // 切换人格时，若已经炼过皮肤则立刻按新人格重算预览（不强制覆盖，除非已提取过）
   const pickPersonality = (p: AlchemyPersonality) => {
     updateConfig({ alchemyPersonality: p });
     if (lastSw.current) {
@@ -76,10 +77,32 @@ export function CoverAlchemyCard({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={compact ? 'ca-card is-compact' : 'ca-card'} data-cover-alchemy="true">
+      <div className="ca-auto-row" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none', marginBottom: 12 }}>
+        <span>
+          <strong>随专辑封面变色</strong>
+          <small>切歌时整机强调色、播放条与纯享极光随唱片自动换装；关闭即恢复手动配色</small>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={config.coverAutoColor}
+          aria-label="随专辑封面变色"
+          data-album-sync-toggle="settings"
+          className={config.coverAutoColor ? 'ca-switch on' : 'ca-switch'}
+          onClick={() => {
+            const next = !config.coverAutoColor;
+            updateConfig({ coverAutoColor: next });
+            setStatus(next ? '已开启随专辑封面自动变色' : '已锁定手动主题与自定义配色');
+          }}
+        >
+          <i />
+        </button>
+      </div>
+
       <div className="ca-head">
         <div>
-          <strong>封面取色</strong>
-          <small>从当前歌曲封面提取颜色，一键生成整套配色</small>
+          <strong>封面炼金 · 写入手动配色</strong>
+          <small>将当前歌曲封面提取为固定 8 区域皮肤</small>
         </div>
         {preview && (
           <span className="ca-preview" aria-hidden="true">
@@ -109,66 +132,55 @@ export function CoverAlchemyCard({ compact = false }: { compact?: boolean }) {
       <button type="button" className="ca-extract" disabled={busy} onClick={() => void extract(personality, true)}>
         {busy ? '正在提取…' : '从当前封面提取整套配色'}
       </button>
-      <div className="ca-auto-row">
-        <span>
-          <strong>随曲自动变色</strong>
-          <small>切歌时自动重新提取，并以 500ms 平滑溶变</small>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={config.coverAutoColor}
-          aria-label="随曲自动变色"
-          className={config.coverAutoColor ? 'ca-switch on' : 'ca-switch'}
-          onClick={() => {
-            const next = !config.coverAutoColor;
-            updateConfig({ coverAutoColor: next });
-            if (next) void extract(personality, true);
-          }}
-        >
-          <i />
-        </button>
-      </div>
       {status && <p className="ca-status" role="status">{status}</p>}
     </div>
   );
 }
 
-/** 全局挂载：开启「随曲自动变色」后，曲目变化即重新炼色并平滑过渡 */
+/**
+ * 全局挂载（BIB-36 · 一曲一境）：
+ * 开启「随专辑封面变色」后，不覆盖用户的手动区域配置，而是实时提取当前曲目封面色板
+ * 作为非破坏性动态层写入 :root，驱动整机强调色、微光氛围、播放条与纯享极光平滑过渡。
+ * 关闭后立即清掉动态层，秒切回用户自己的手动主题与区域自定义配色。
+ */
 export function CoverAlchemySync() {
   const player = usePlayer();
   const { config } = useUiConfig();
-  const applySkin = useApplyAlchemySkin();
   const item = player.item;
-  const key = item ? `${item.source}:${item.sourceTrackId}:${item.title}` : '';
-  const lastKey = useRef<string | null>(null);
-  const personality = config.alchemyPersonality;
+  const key = item ? `${item.source}:${item.sourceTrackId}:${item.title}:${item.artist}` : 'idle';
   const auto = config.coverAutoColor;
-  const applyRef = useRef(applySkin);
-  applyRef.current = applySkin;
+  const configRef = useRef(config);
+  configRef.current = config;
 
   useEffect(() => {
     if (!auto) {
-      lastKey.current = null;
+      setAlbumThemeOverlay(null);
+      applyUiConfigToDocument(configRef.current);
       return;
     }
-    const sig = `${key}|${personality}`;
-    if (lastKey.current === sig) return;
-    const first = lastKey.current === null;
-    lastKey.current = sig;
-    if (!item && first) return;
+
     let stop = false;
-    void swatchesForTrack(
-      item ? { source: item.source, trackId: item.sourceTrackId, title: item.title, artist: item.artist } : null,
-    ).then((sw) => {
+    if (!item) {
+      setAlbumThemeOverlay(DEFAULT_ALBUM_PALETTE);
+      applyUiConfigToDocument(configRef.current);
+      return;
+    }
+
+    void albumPaletteForTrack({
+      source: item.source,
+      trackId: item.sourceTrackId,
+      title: item.title,
+      artist: item.artist,
+    }).then((palette) => {
       if (stop) return;
-      transitionZones(mapSwatchesToZones(sw, personality), (z) => applyRef.current(z), 500);
+      setAlbumThemeOverlay(palette);
+      applyUiConfigToDocument(configRef.current);
     });
+
     return () => {
       stop = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, key, personality]);
+  }, [auto, key, item]);
 
   return null;
 }

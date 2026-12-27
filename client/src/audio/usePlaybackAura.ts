@@ -1,30 +1,10 @@
 import { useEffect } from 'react';
-import { useCoverArt } from '../covers/useCoverArt';
-import { applyPalette, DEFAULT_PALETTE, extractCoverPalette } from '../covers/palette';
 import { usePlayer } from '../player';
 import { publishEnergyVars, readAudioEnergy, unlockAudioGraph } from './energy';
 
-/** 把封面主色和频谱能量写到根节点，供播放条、纯享页和氛围光共用。 */
+/** 把实时音频频谱能量写到根节点，供播放条、纯享页和氛围光共用。（封面配色已由 CoverAlchemySync + applyUnifiedPalette 统一管理） */
 export function usePlaybackAura(): void {
   const player = usePlayer();
-  const item = player.item;
-  const art = useCoverArt(
-    item ? { source: item.source, trackId: item.sourceTrackId, title: item.title, artist: item.artist } : null,
-  );
-
-  useEffect(() => {
-    applyPalette(DEFAULT_PALETTE);
-  }, []);
-
-  useEffect(() => {
-    let stop = false;
-    void extractCoverPalette(art.url, art.fallback || !item).then((palette) => {
-      if (!stop) applyPalette(palette);
-    });
-    return () => {
-      stop = true;
-    };
-  }, [art.url, art.fallback, item]);
 
   useEffect(() => {
     const unlock = () => unlockAudioGraph();

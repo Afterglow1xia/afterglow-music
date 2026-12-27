@@ -268,6 +268,53 @@ export function accentForText(accent: string, bg: string): string {
   return c;
 }
 
+
+/** 动态专辑配色层（BIB-36 · 一曲一境整机随专辑封面变色） */
+export interface AlbumThemePalette {
+  /** 主极光球体色（L: 38%-46%, S: 62%-74%） */
+  primary: string;
+  /** 冷暖对冲副极光球体色（L: 34%-42%, S: 58%-68%） */
+  secondary: string;
+  /** 核心呼吸微光（歌词背后） */
+  coreOrb: string;
+  /** 柔亮高光（扫光前沿、05/06 索引与发丝线） */
+  glow: string;
+  /** 底部双层地平线声波 3 色渐变 */
+  horizonA: string;
+  horizonB: string;
+  horizonC: string;
+  /** 浅色整机 UI 强调色（WCAG 可读） */
+  accentLight: string;
+  /** 深色整机 / 纯享 HUD 强调色 */
+  accentDark: string;
+  source: 'cover' | 'hash' | 'default';
+}
+
+export const DEFAULT_ALBUM_PALETTE: AlbumThemePalette = {
+  primary: '#c86d42',
+  secondary: '#2a4d7a',
+  coreOrb: '#b84a62',
+  glow: '#ffd8b4',
+  horizonA: '#f5a263',
+  horizonB: '#e87a90',
+  horizonC: '#7cc4e8',
+  accentLight: '#d85c38',
+  accentDark: '#f28a5b',
+  source: 'default',
+};
+
+export const ALBUM_PALETTE_EVENT = 'afterglow:album-palette-changed';
+
+let activeAlbumOverlay: AlbumThemePalette | null = null;
+
+export function setAlbumThemeOverlay(palette: AlbumThemePalette | null): void {
+  activeAlbumOverlay = palette;
+}
+
+export function getAlbumThemeOverlay(): AlbumThemePalette | null {
+  return activeAlbumOverlay;
+}
+
 export interface ResolvedPalette {
   preset: ThemePreset;
   canvasBg: string;
@@ -348,15 +395,67 @@ function setZoneInk(root: HTMLElement, prefix: string, bg: string, textOverride:
   return auto.light ? 'light' : 'dark';
 }
 
-export function applyUnifiedPalette(theme: ThemeLike, zones: Partial<ZoneColors>): ResolvedPalette {
+export function applyUnifiedPalette(
+  theme: ThemeLike,
+  zones: Partial<ZoneColors>,
+  albumOverlay?: AlbumThemePalette | null,
+): ResolvedPalette {
   const p = resolvePalette(theme, zones);
+  const overlay = albumOverlay !== undefined ? albumOverlay : activeAlbumOverlay;
   const root = document.documentElement;
   const s = root.style;
-  const [ar, ag, ab] = hexToRgb(p.accent);
-  const [br, bgc, bb] = hexToRgb(p.canvasBg);
-  const [sr, sg, sb] = hexToRgb(p.aura2);
-  const [cr, cg, cb] = hexToRgb(p.cardBg);
   const light = p.mode === 'light';
+
+  const effectiveAccent = overlay ? (light ? overlay.accentLight : overlay.accentDark) : p.accent;
+  const effectiveAura2 = overlay ? (light ? mix(overlay.secondary, '#ffffff', 0.16) : overlay.horizonB) : p.aura2;
+  const effectiveLyric = overlay ? effectiveAccent : p.lyric;
+
+  const [ar, ag, ab] = hexToRgb(effectiveAccent);
+  const [br, bgc, bb] = hexToRgb(p.canvasBg);
+  const [sr, sg, sb] = hexToRgb(effectiveAura2);
+  const [cr, cg, cb] = hexToRgb(p.cardBg);
+
+  // Pure Mode & Whole-App Album Palette CSS vars
+  const albumVis: AlbumThemePalette = overlay ?? {
+    ...DEFAULT_ALBUM_PALETTE,
+    accentLight: p.accent,
+    accentDark: p.accent,
+  };
+  const [pr1, pg1, pb1] = hexToRgb(albumVis.primary);
+  const [pr2, pg2, pb2] = hexToRgb(albumVis.secondary);
+  const [glr, glg, glb] = hexToRgb(albumVis.glow);
+  const [har, hag, hab] = hexToRgb(albumVis.horizonA);
+  const [hbr, hbg, hbb] = hexToRgb(albumVis.horizonB);
+  const [hcr, hcg, hcb] = hexToRgb(albumVis.horizonC);
+
+  // Compute primary hue for cool-hue aurora luminance compensation (H ∈ [180°, 280°])
+  const _rn = pr1 / 255, _gn = pg1 / 255, _bn = pb1 / 255;
+  const _mx = Math.max(_rn, _gn, _bn), _mn = Math.min(_rn, _gn, _bn), _d = _mx - _mn;
+  let _ph = 0;
+  if (_d > 0.001) {
+    if (_mx === _rn) _ph = (((_gn - _bn) / _d) + (_gn < _bn ? 6 : 0)) * 60;
+    else if (_mx === _gn) _ph = (((_bn - _rn) / _d) + 2) * 60;
+    else _ph = (((_rn - _gn) / _d) + 4) * 60;
+  }
+  const _isCoolAlbum = _ph >= 180 && _ph <= 280;
+
+  s.setProperty('--ag-album-primary', albumVis.primary);
+  s.setProperty('--ag-album-primary-rgb', `${pr1}, ${pg1}, ${pb1}`);
+  s.setProperty('--ag-album-orb1-opacity', _isCoolAlbum ? '0.52' : '0.48');
+  s.setProperty('--ag-album-secondary', albumVis.secondary);
+  s.setProperty('--ag-album-secondary-rgb', `${pr2}, ${pg2}, ${pb2}`);
+  s.setProperty('--ag-album-core', albumVis.coreOrb);
+  s.setProperty('--ag-album-glow', albumVis.glow);
+  s.setProperty('--ag-album-glow-rgb', `${glr}, ${glg}, ${glb}`);
+  s.setProperty('--ag-album-horizon-a', albumVis.horizonA);
+  s.setProperty('--ag-album-horizon-a-rgb', `${har}, ${hag}, ${hab}`);
+  s.setProperty('--ag-album-horizon-b', albumVis.horizonB);
+  s.setProperty('--ag-album-horizon-b-rgb', `${hbr}, ${hbg}, ${hbb}`);
+  s.setProperty('--ag-album-horizon-c', albumVis.horizonC);
+  s.setProperty('--ag-album-horizon-c-rgb', `${hcr}, ${hcg}, ${hcb}`);
+  s.setProperty('--ag-album-hud-accent', albumVis.accentDark);
+  const [hudR, hudG, hudB] = hexToRgb(albumVis.accentDark);
+  s.setProperty('--ag-album-hud-accent-rgb', `${hudR}, ${hudG}, ${hudB}`);
 
   s.setProperty('--ag-bg', p.canvasBg);
   s.setProperty('--bg', p.canvasBg);
@@ -369,21 +468,42 @@ export function applyUnifiedPalette(theme: ThemeLike, zones: Partial<ZoneColors>
   s.setProperty('--ag-nav-bg', p.navBg);
   s.setProperty('--ag-playbar-bg', p.playbarBg);
 
-  s.setProperty('--ag-amber', p.accent);
-  s.setProperty('--accent', p.accent);
-  s.setProperty('--aura', p.accent);
-  s.setProperty('--gold', p.accent);
+  s.setProperty('--ag-amber', effectiveAccent);
+  s.setProperty('--ag-accent', effectiveAccent);
+  s.setProperty('--accent', effectiveAccent);
+  s.setProperty('--aura', effectiveAccent);
+  s.setProperty('--gold', effectiveAccent);
   s.setProperty('--ag-accent-rgb', `${ar}, ${ag}, ${ab}`);
-  s.setProperty('--aura-soft', rgba(p.accent, 0.34));
-  s.setProperty('--ag-line-warm', rgba(p.accent, light ? 0.42 : 0.32));
-  s.setProperty('--ag-aura-1', rgba(p.accent, 0.28));
-  s.setProperty('--ag-accent-soft', rgba(p.accent, light ? 0.14 : 0.16));
-  s.setProperty('--ag-accent-soft-2', rgba(p.accent, light ? 0.22 : 0.26));
+  s.setProperty('--accent-rgb', `${ar}, ${ag}, ${ab}`);
+  s.setProperty('--aura-soft', rgba(effectiveAccent, 0.34));
+  s.setProperty('--ag-line-warm', rgba(effectiveAccent, light ? 0.42 : 0.32));
+  s.setProperty('--ag-aura-1', albumVis.primary);
+  s.setProperty('--ag-aura-2', albumVis.secondary);
+  s.setProperty('--ag-aura-3', albumVis.coreOrb);
+  s.setProperty('--ag-accent-soft', rgba(effectiveAccent, light ? 0.12 : 0.16));
+  s.setProperty('--ag-accent-soft-2', rgba(effectiveAccent, light ? 0.2 : 0.26));
 
-  s.setProperty('--ag-rose', p.aura2);
-  s.setProperty('--aura-glow', p.aura2);
+  s.setProperty('--ag-rose', effectiveAura2);
+  s.setProperty('--aura-glow', effectiveAura2);
   s.setProperty('--ag-aura2-rgb', `${sr}, ${sg}, ${sb}`);
-  s.setProperty('--ag-aura-2', rgba(p.aura2, 0.24));
+
+  // Subtle whole-app atmospheric wash & PlayBar tint when album sync is ON
+  if (overlay) {
+    s.setProperty(
+      '--ag-ambient-wash',
+      light
+        ? `radial-gradient(ellipse 90% 38% at 50% 0%, rgba(${ar}, ${ag}, ${ab}, 0.11) 0%, rgba(${ar}, ${ag}, ${ab}, 0.03) 55%, transparent 100%)`
+        : `radial-gradient(96% 52% at 50% 0%, rgba(${ar}, ${ag}, ${ab}, 0.16) 0%, rgba(${pr2}, ${pg2}, ${pb2}, 0.10) 56%, transparent 100%)`,
+    );
+    s.setProperty('--ag-playbar-tint', rgba(effectiveAccent, light ? 0.065 : 0.14));
+    s.setProperty('--ag-playbar-border-tint', rgba(effectiveAccent, light ? 0.24 : 0.30));
+    root.dataset.agAlbumSync = 'on';
+  } else {
+    s.setProperty('--ag-ambient-wash', 'none');
+    s.setProperty('--ag-playbar-tint', 'transparent');
+    s.setProperty('--ag-playbar-border-tint', light ? 'rgba(20, 28, 40, 0.10)' : 'rgba(255, 236, 224, 0.12)');
+    root.dataset.agAlbumSync = 'off';
+  }
 
   // 全局文字
   const base = inkFor(p.canvasBg);
@@ -396,10 +516,10 @@ export function applyUnifiedPalette(theme: ThemeLike, zones: Partial<ZoneColors>
   s.setProperty('--text', ink);
   s.setProperty('--muted', ink2);
   s.setProperty('--ag-muted', ink2);
-  s.setProperty('--ag-accent-ink', accentForText(p.accent, p.canvasBg));
-  s.setProperty('--ag-lyric-active', accentForText(p.lyric, p.canvasBg));
+  s.setProperty('--ag-accent-ink', accentForText(effectiveAccent, p.canvasBg));
+  s.setProperty('--ag-lyric-active', accentForText(effectiveLyric, p.canvasBg));
   s.setProperty('--ag-lyric-idle', ink2);
-  s.setProperty('--ag-on-accent', isLightHex(p.accent) ? '#1a1420' : '#ffffff');
+  s.setProperty('--ag-on-accent', isLightHex(effectiveAccent) ? '#1a1420' : '#ffffff');
 
   if (light) {
     s.setProperty('--ag-line', 'rgba(22, 30, 46, 0.10)');
@@ -434,16 +554,16 @@ export function applyUnifiedPalette(theme: ThemeLike, zones: Partial<ZoneColors>
   }
   s.setProperty(
     '--glass-btn',
-    `linear-gradient(135deg, ${rgba(p.accent, 0.94)}, ${rgba(p.aura2, 0.9)})`,
+    `linear-gradient(135deg, ${rgba(effectiveAccent, 0.94)}, ${rgba(effectiveAura2, 0.9)})`,
   );
-  s.setProperty('--glass-cyan', rgba(p.accent, 0.12));
+  s.setProperty('--glass-cyan', rgba(effectiveAccent, 0.12));
 
   const cardMode = setZoneInk(root, 'card', p.cardBg, p.text);
   const navMode = setZoneInk(root, 'nav', p.navBg, p.text);
   const playbarMode = setZoneInk(root, 'playbar', p.playbarBg, p.text);
-  s.setProperty('--ag-nav-accent', accentForText(p.accent, p.navBg));
-  s.setProperty('--ag-playbar-accent', accentForText(p.accent, p.playbarBg));
-  s.setProperty('--ag-card-accent', accentForText(p.accent, p.cardBg));
+  s.setProperty('--ag-nav-accent', accentForText(effectiveAccent, p.navBg));
+  s.setProperty('--ag-playbar-accent', accentForText(effectiveAccent, p.playbarBg));
+  s.setProperty('--ag-card-accent', accentForText(effectiveAccent, p.cardBg));
 
   const [nr, ng, nb] = hexToRgb(p.navBg);
   const [pr, pg, pb] = hexToRgb(p.playbarBg);
@@ -461,6 +581,12 @@ export function applyUnifiedPalette(theme: ThemeLike, zones: Partial<ZoneColors>
   root.dataset.agPlaybarMode = playbarMode;
   root.dataset.agTheme = p.preset.id;
   root.style.colorScheme = p.mode;
+
+  try {
+    window.dispatchEvent(new CustomEvent(ALBUM_PALETTE_EVENT, { detail: albumVis }));
+  } catch {
+    /* ignore */
+  }
   return p;
 }
 

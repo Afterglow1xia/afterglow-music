@@ -13,6 +13,7 @@ import {
   PRESET_EVENT,
   ZONE_KEYS,
   applyUnifiedPalette,
+  setAlbumThemeOverlay,
   isHexColor as isHexColorEngine,
   type ZoneColors,
 } from './colorEngine';
@@ -134,9 +135,13 @@ export interface UiConfig {
   coverAutoColor: boolean;
   /** 词境工坊：歌词排版 */
   lyricLayout: LyricLayout;
+  /** 纯享背景氛围：极光流体 | 唱片柔焦 */
+  pureBackdrop: PureBackdropMode;
 }
 
 export type AlchemyPersonality = 'darkroom' | 'morandi' | 'cyber' | 'paper';
+export type PureBackdropMode = 'aurora' | 'blurred-cover';
+
 export type LyricLayout = 'kinetic' | 'poster' | 'diagonal' | 'depth3d' | 'cinema' | 'magazine' | 'vertical';
 
 export const LYRIC_LAYOUTS: readonly LyricLayout[] = ['kinetic', 'poster', 'diagonal', 'depth3d', 'cinema', 'magazine', 'vertical'];
@@ -391,8 +396,9 @@ export const DEFAULT_UI_CONFIG: UiConfig = {
   homeHidden: [],
   modules: makeModules([]),
   alchemyPersonality: 'darkroom',
-  coverAutoColor: false,
+  coverAutoColor: true,
   lyricLayout: 'kinetic',
+  pureBackdrop: 'aurora',
 };
 
 export interface QuickStarter {
@@ -475,6 +481,7 @@ export const QUICK_STARTERS: readonly QuickStarter[] = [
 const STORAGE_KEY = 'afterglow.uiConfig.v1';
 const PURE_LYRICS_MIGRATION_KEY = 'afterglow.pureDefaultLyrics.v1';
 const PURE_KINETIC_MIGRATION_KEY = 'afterglow.pureKineticDefault.v1';
+const FOLLOW_COVER_MIGRATION_KEY = 'afterglow.followCoverDefault.v1';
 
 let latestConfigForPalette: UiConfig | null = null;
 let latestThemeForPalette: { presetId: string; customAccent: string | null } = { presetId: 'daylight', customAccent: null };
@@ -788,8 +795,9 @@ export function sanitizeUiConfig(input: unknown): UiConfig {
       obj.alchemyPersonality === 'morandi' || obj.alchemyPersonality === 'cyber' || obj.alchemyPersonality === 'paper' || obj.alchemyPersonality === 'darkroom'
         ? obj.alchemyPersonality
         : 'darkroom',
-    coverAutoColor: obj.coverAutoColor === true,
+    coverAutoColor: typeof obj.coverAutoColor === 'boolean' ? obj.coverAutoColor : true,
     lyricLayout: LYRIC_LAYOUTS.includes(obj.lyricLayout as LyricLayout) ? (obj.lyricLayout as LyricLayout) : 'kinetic',
+    pureBackdrop: obj.pureBackdrop === 'blurred-cover' ? 'blurred-cover' : 'aurora',
   };
 }
 
@@ -816,6 +824,23 @@ function readStoredConfig(): UiConfig {
         localStorage.setItem(PURE_KINETIC_MIGRATION_KEY, '1');
         if (cfg.lyricLayout === 'cinema') {
           const next = { ...cfg, lyricLayout: 'kinetic' as LyricLayout };
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          } catch {
+            /* ignore */
+          }
+          return next;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    // BIB-36: 默认开启「随专辑封面自动变色」，一次性迁移；用户手动关闭后保持关闭。
+    try {
+      if (localStorage.getItem(FOLLOW_COVER_MIGRATION_KEY) !== '1') {
+        localStorage.setItem(FOLLOW_COVER_MIGRATION_KEY, '1');
+        if (!cfg.coverAutoColor) {
+          const next = { ...cfg, coverAutoColor: true };
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
           } catch {
@@ -854,8 +879,9 @@ export function applyUiConfigToDocument(config: UiConfig): void {
   root.dataset.contentWidth = config.contentWidth;
   root.dataset.density = config.density;
 
-  // Freeform colors → 统一配色引擎（主题预设 + 按区域覆盖）
-  applyUnifiedPalette(readThemeForPalette(), config);
+  // Freeform colors → 统一配色引擎（主题预设 + 按区域覆盖 + 可选专辑动态层）
+  if (!config.coverAutoColor) setAlbumThemeOverlay(null);
+  applyUnifiedPalette(readThemeForPalette(), config, config.coverAutoColor ? undefined : null);
 
   // Background scrim
   root.style.setProperty('--ag-bg-scrim-opacity', (config.bgScrimOpacity / 100).toFixed(2));

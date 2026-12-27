@@ -424,7 +424,7 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
   const effectiveDuration = isDemo ? 30 : player.duration || (item ? item.durationMs / 1000 : 0);
   const effectiveLyrics = isDemo ? DEMO_LYRICS : player.lyrics;
   const effectiveTitle = item ? item.title : 'Afterglow · 示例曲';
-  const effectiveArtist = item ? item.artist : '纯享视觉预览 · 黑胶唱片与自定义歌词路径';
+  const effectiveArtist = item ? item.artist : 'Afterglow 试音厅 · 暗房余晖';
   const effectiveSeek = (t: number) => {
     if (isDemo) setDemoTime(Math.max(0, Math.min(30, t)));
     else player.seek(t);
@@ -708,7 +708,7 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
       }
     >
       <div className="pure-grab pure-chrome" aria-hidden="true" />
-      <FluidMeshBg playing={effectivePlaying} coverUrl={art.fallback ? undefined : bg} />
+      <FluidMeshBg playing={effectivePlaying} coverUrl={art.fallback ? undefined : bg} backdropMode={uiConfig.pureBackdrop} />
       <KineticAudioCanvas playing={effectivePlaying} activeIndex={active} hudVisible={hudVisible} />
       <AmbientFlow active={effectivePlaying} />
       <RhythmVisualizer mode={purePrefs.visualizer} playing={effectivePlaying} variant="backdrop" />
@@ -813,6 +813,45 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
               >
                 经典流体
               </button>
+            </div>
+          </div>
+          <div className="pure-studio-section">
+            <div className="pure-studio-label">
+              <span>纯享背景</span>
+              <small>{uiConfig.pureBackdrop === 'blurred-cover' ? '唱片柔焦 · 透出封面原图' : '极光流体 · 封面取色暗房'}</small>
+            </div>
+            <div className="pure-studio-chips">
+              <button
+                type="button"
+                className={uiConfig.pureBackdrop !== 'blurred-cover' ? 'pure-chip on' : 'pure-chip'}
+                data-pure-backdrop-toggle="aurora"
+                onClick={() => updateUiConfig({ pureBackdrop: 'aurora' })}
+              >
+                极光流体
+              </button>
+              <button
+                type="button"
+                className={uiConfig.pureBackdrop === 'blurred-cover' ? 'pure-chip on' : 'pure-chip'}
+                data-pure-backdrop-toggle="blurred-cover"
+                onClick={() => updateUiConfig({ pureBackdrop: 'blurred-cover' })}
+              >
+                唱片柔焦
+              </button>
+            </div>
+            <div className="pure-studio-label pure-roma-label" style={{ marginTop: 10 }}>
+              <span>
+                随专辑封面变色
+                <small>切歌自动随唱片切换极光、声波与整机强调色</small>
+              </span>
+              <button
+                type="button"
+                className={uiConfig.coverAutoColor ? 'gold-switch on' : 'gold-switch'}
+                role="switch"
+                aria-checked={uiConfig.coverAutoColor}
+                aria-label="随专辑封面变色"
+                data-album-sync-toggle="pure-studio"
+                onClick={() => updateUiConfig({ coverAutoColor: !uiConfig.coverAutoColor })}
+              />
             </div>
           </div>
           <div className="pure-studio-section">
