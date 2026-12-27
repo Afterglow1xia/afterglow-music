@@ -388,3 +388,15 @@ html[data-ag-color-mode='light'] .ag-fluid-mesh-ribbon {
 /* BIB-33 修正 3：斜排律动行距拉开，避免相邻句压到当前句的折行 */
 .pure .lyric-sheet-pure.lyric-layout-diagonal .verse { margin-bottom: 44px !important; }
 .pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on { margin-top: 28px !important; margin-bottom: 52px !important; }
+
+/* Prevent parent karaoke background-clip gradient from bleeding behind transformed .ag-k-char spans */
+.lyric-sheet .verse.on .verse-text-original:has(.ag-k-char) {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: unset !important;
+}
+.ag-k-char.is-singing {
+  color: var(--ag-lyric-active, var(--ag-amber, #e63946)) !important;
+  -webkit-text-fill-color: var(--ag-lyric-active, var(--ag-amber, #e63946)) !important;
+}
