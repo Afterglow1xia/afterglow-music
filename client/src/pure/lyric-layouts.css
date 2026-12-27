@@ -399,7 +399,4 @@ html[data-ag-color-mode='light'] .ag-fluid-mesh-ribbon {
   background-clip: border-box !important;
   -webkit-text-fill-color: currentColor !important;
 }
-.ag-k-char.is-singing {
-  color: var(--ag-lyric-active, var(--ag-amber, #e63946)) !important;
-  -webkit-text-fill-color: var(--ag-lyric-active, var(--ag-amber, #e63946)) !important;
-}
+/* BIB-34: 红色单字高亮已移除，纯享页逐字高亮统一为纯白（见 pure-cinema.css） */

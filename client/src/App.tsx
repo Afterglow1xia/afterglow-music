@@ -15,6 +15,7 @@ import './personal/personal.css';
 import './personal/ui-customizer.css';
 import './theme-zones.css';
 import './native-clean.css';
+import './pure/pure-cinema.css';
 
 function ShellSwitch() {
   const layout = useAppLayout();
