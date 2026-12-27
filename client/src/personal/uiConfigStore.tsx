@@ -142,11 +142,11 @@ export type LyricLayout = 'kinetic' | 'poster' | 'diagonal' | 'depth3d' | 'cinem
 export const LYRIC_LAYOUTS: readonly LyricLayout[] = ['kinetic', 'poster', 'diagonal', 'depth3d', 'cinema', 'magazine', 'vertical'];
 
 export const LYRIC_LAYOUT_OPTIONS: { id: LyricLayout; label: string; desc: string }[] = [
-  { id: 'kinetic', label: '跃动聚焦', desc: '逐字弹跳扫光，跟随节拍律动' },
+  { id: 'kinetic', label: '动感分镜', desc: 'MV 4 镜头动感编排 + 柔羽逐字扫光' },
   { id: 'poster', label: '大字节奏', desc: '当前句超大字号，左右错落弹入' },
   { id: 'diagonal', label: '斜排律动', desc: '歌词沿倾斜视角流动推进' },
   { id: 'depth3d', label: '3D 景深', desc: '当前句推向眼前，前后句退入纵深虚化' },
-  { id: 'cinema', label: '居中', desc: '经典居中聚焦' },
+  { id: 'cinema', label: '经典流体', desc: '平滑流体滚动歌词' },
   { id: 'magazine', label: '左对齐', desc: '大字号左对齐，扫读更轻松' },
   { id: 'vertical', label: '竖排', desc: '中日文竖排，从右向左展开' },
 ];

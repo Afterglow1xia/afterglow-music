@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { LyricStack } from '../components/LyricStack';
 import { SeekBar } from '../components/Transport';
 import { FluidMeshBg } from './FluidMeshBg';
+import { KineticAudioCanvas } from './KineticAudioCanvas';
+import { ChoreographyStage } from './ChoreographyStage';
 import { StageAtmosphere } from './StageAtmosphere';
 import { STAGE_MODE_META, StageVisual } from './StageVisual';
 import { useUiConfig } from '../personal/uiConfigStore';
@@ -71,7 +73,7 @@ const DEMO_LYRICS: LyricLine[] = [
   { time: 10, text: '琥珀与绯红随旋律轻轻荡漾', romanization: 'hu po yu fei hong sui xuan lü qing qing dang yang', translation: 'Amber and rose ripple with every passing beat' },
   { time: 15, text: '每一句歌词都沿着自己的星轨停泊', romanization: 'mei yi ju ge ci dou yan zhe zi ji de xing gui ting bo', translation: 'Every lyric drifts along its own chosen orbit' },
   { time: 20, text: '此刻无需喧哗，只留声音与余晖', romanization: 'ci ke wu xu xuan hua, zhi liu sheng yin yu yu hui', translation: 'No noise tonight — only sound and afterglow' },
-  { time: 25, text: '点击右上工具栏切换歌词路径与艺术字体', romanization: 'dian ji you shang gong ju lan qie huan ge ci lu jing yu yi shu zi ti', translation: 'Switch lyric paths, artistic fonts, and rhythm rings above' },
+  { time: 25, text: '晚风穿过耳机，把心跳调成慢板', romanization: 'wan feng chuan guo er ji, ba xin tiao tiao cheng man ban', translation: 'Evening breeze drifts through the headphones, slowing every heartbeat' },
 ];
 
 function lineText(line: LyricLine | undefined, order: LyricRole[], shown: Record<LyricRole, boolean>): string {
@@ -250,7 +252,7 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
       }
       hudVisibleRef.current = false;
       setHudVisible(false);
-    }, 8000);
+    }, 6000);
   }
 
   function wake(fromPress = false) {
@@ -570,8 +572,20 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
     wake();
   }
 
+  const isChoreography = uiConfig.lyricLayout === 'kinetic';
   const lyricsPane = effectiveLyrics.length === 0 ? (
     <p className="pure-lyric-empty">{player.lyricWarning || '这首歌还没有歌词'}</p>
+  ) : isChoreography ? (
+    <ChoreographyStage
+      lines={effectiveLyrics}
+      active={active}
+      now={shiftedLyricTime}
+      playing={effectivePlaying}
+      showTranslation={shown.translation}
+      showRomanization={shown.romanization}
+      fontStyle={purePrefs.lyricFont}
+      onSeek={effectiveSeek}
+    />
   ) : (
     <LyricStack
       pure
@@ -695,6 +709,7 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
     >
       <div className="pure-grab pure-chrome" aria-hidden="true" />
       <FluidMeshBg playing={effectivePlaying} coverUrl={art.fallback ? undefined : bg} />
+      <KineticAudioCanvas playing={effectivePlaying} activeIndex={active} hudVisible={hudVisible} />
       <AmbientFlow active={effectivePlaying} />
       <RhythmVisualizer mode={purePrefs.visualizer} playing={effectivePlaying} variant="backdrop" />
       <StageAtmosphere
@@ -776,6 +791,30 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
       {/* Smoked-Glass Studio Popover */}
       {studioOpen && (
         <div className="pure-studio-drawer" role="dialog" aria-label="歌词路径与艺术字体设置" onClick={(e) => e.stopPropagation()}>
+          <div className="pure-studio-section">
+            <div className="pure-studio-label">
+              <span>纯享模式</span>
+              <small>{uiConfig.lyricLayout === 'kinetic' ? 'MV 4 镜头动感分镜' : '经典流体滚动'}</small>
+            </div>
+            <div className="pure-studio-chips">
+              <button
+                type="button"
+                className={uiConfig.lyricLayout === 'kinetic' ? 'pure-chip on' : 'pure-chip'}
+                data-pure-mode-toggle="kinetic"
+                onClick={() => updateUiConfig({ lyricLayout: 'kinetic' })}
+              >
+                动感分镜
+              </button>
+              <button
+                type="button"
+                className={uiConfig.lyricLayout !== 'kinetic' ? 'pure-chip on' : 'pure-chip'}
+                data-pure-mode-toggle="classic"
+                onClick={() => updateUiConfig({ lyricLayout: 'cinema' })}
+              >
+                经典流体
+              </button>
+            </div>
+          </div>
           <div className="pure-studio-section">
             <div className="pure-studio-label">
               <span>歌词样式</span>
