@@ -23,6 +23,7 @@ import { updateDspSettings } from '../audio/dspEngine';
 import { getAmbienceLevels, setAmbienceLevel } from '../audio/ambienceEngine';
 import { LyricQuoteModal } from './LyricQuoteModal';
 import { LyricLayoutPicker } from './LyricLayoutPicker';
+import { readAudioEnergy } from '../audio/energy';
 import { SHOWCASE_CAPSULE } from '../audio/showcaseSynth';
 import type { WaveMarker } from '../components/WaveSeek';
 import {
@@ -320,6 +321,60 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
     setActiveEcho(null);
   }, [item?.key]);
 
+  // BIB-33: 60fps beat vars on pure root
+  useEffect(() => {
+    const root = stageRef.current;
+    if (!root || !open) return;
+    const reset = () => {
+      root.style.setProperty('--ag-beat-energy', '0');
+      root.style.setProperty('--ag-beat-bass', '0');
+      root.style.setProperty('--ag-beat-scale', '1');
+      root.style.setProperty('--ag-beat-glow', '0');
+    };
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (!effectivePlaying || reduced) {
+      reset();
+      return;
+    }
+    let frame = 0;
+    let last = performance.now();
+    let lastWrite = 0;
+    let bass = 0.25;
+    let energy = 0.25;
+    let bassAvg = 0.3;
+    let pulse = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(50, now - last) / 1000;
+      last = now;
+      const e = readAudioEnergy(true);
+      const t = now / 1000;
+      const organicBeat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 1.9)), 3);
+      const organic = 0.22 + organicBeat * 0.34 + 0.06 * Math.sin(t * 0.7);
+      bassAvg += (e.bass - bassAvg) * Math.min(1, dt * 1.8);
+      const onset = Math.max(0, e.bass - bassAvg - 0.02) * 3.4;
+      const livePulse = Math.min(1, onset + Math.max(0, e.bass - 0.4) * 0.8);
+      const targetPulse = e.live ? livePulse : Math.max(livePulse, organicBeat * 0.7);
+      pulse += (targetPulse - pulse) * (targetPulse > pulse ? 1 - Math.exp(-dt * 24) : 1 - Math.exp(-dt * 5));
+      const bassTarget = Math.min(1, Math.max(e.bass, e.live ? e.bass * 0.6 : organic) + pulse * 0.18);
+      const energyTarget = Math.min(1, Math.max(e.level, e.live ? e.level * 0.6 : organic * 0.85));
+      bass += (bassTarget - bass) * Math.min(1, dt * 9);
+      energy += (energyTarget - energy) * Math.min(1, dt * 7);
+      if (now - lastWrite >= 16) {
+        lastWrite = now;
+        root.style.setProperty('--ag-beat-energy', energy.toFixed(3));
+        root.style.setProperty('--ag-beat-bass', bass.toFixed(3));
+        root.style.setProperty('--ag-beat-scale', (1 + Math.min(1, bass) * 0.045).toFixed(4));
+        root.style.setProperty('--ag-beat-glow', Math.min(1, energy * 0.6 + pulse * 0.6).toFixed(3));
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      reset();
+    };
+  }, [open, effectivePlaying]);
+
   const effectiveTime = isDemo ? demoTime : player.currentTime;
   const shiftedLyricTime = Math.max(0, effectiveTime + lyricOffset);
 
@@ -527,6 +582,7 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
       fontStyle={purePrefs.lyricFont}
       trackMeta={{ title: effectiveTitle, artist: effectiveArtist }}
       layout={uiConfig.lyricLayout}
+      now={shiftedLyricTime}
       onOpenQuote={(i) => {
         setQuoteIndex(i);
         setStudioOpen(false);
@@ -610,6 +666,7 @@ export function PureStage({ open, onClose }: { open: boolean; onClose: () => voi
       ref={stageRef}
       className={`pure pure-mode-${stageMode} ${wide ? 'pure-wide' : 'pure-stack'} ${hudVisible ? 'hud-visible' : 'hud-hidden'} ${more ? 'more-open' : ''} ${studioOpen ? 'studio-open' : ''} ${open ? 'is-open' : 'is-leaving'}`}
       data-stage-mode={stageMode}
+      data-lyric-layout={uiConfig.lyricLayout}
       aria-label="纯享"
       onMouseMove={() => wake(false)}
       onPointerDown={() => wake(true)}

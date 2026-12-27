@@ -137,13 +137,18 @@ export interface UiConfig {
 }
 
 export type AlchemyPersonality = 'darkroom' | 'morandi' | 'cyber' | 'paper';
-export type LyricLayout = 'cinema' | 'magazine' | 'vertical' | 'depth3d';
+export type LyricLayout = 'kinetic' | 'poster' | 'diagonal' | 'depth3d' | 'cinema' | 'magazine' | 'vertical';
+
+export const LYRIC_LAYOUTS: readonly LyricLayout[] = ['kinetic', 'poster', 'diagonal', 'depth3d', 'cinema', 'magazine', 'vertical'];
 
 export const LYRIC_LAYOUT_OPTIONS: { id: LyricLayout; label: string; desc: string }[] = [
+  { id: 'kinetic', label: '跃动聚焦', desc: '逐字弹跳扫光，跟随节拍律动' },
+  { id: 'poster', label: '大字节奏', desc: '当前句超大字号，左右错落弹入' },
+  { id: 'diagonal', label: '斜排律动', desc: '歌词沿倾斜视角流动推进' },
+  { id: 'depth3d', label: '3D 景深', desc: '当前句推向眼前，前后句退入纵深虚化' },
   { id: 'cinema', label: '居中', desc: '经典居中聚焦' },
   { id: 'magazine', label: '左对齐', desc: '大字号左对齐，扫读更轻松' },
   { id: 'vertical', label: '竖排', desc: '中日文竖排，从右向左展开' },
-  { id: 'depth3d', label: '柔焦', desc: '远处歌词柔焦虚化，当前行清晰浮起' },
 ];
 
 export const MODULE_META: Record<ModuleId, { label: string; desc: string }> = {
@@ -387,7 +392,7 @@ export const DEFAULT_UI_CONFIG: UiConfig = {
   modules: makeModules([]),
   alchemyPersonality: 'darkroom',
   coverAutoColor: false,
-  lyricLayout: 'cinema',
+  lyricLayout: 'kinetic',
 };
 
 export interface QuickStarter {
@@ -469,6 +474,7 @@ export const QUICK_STARTERS: readonly QuickStarter[] = [
 
 const STORAGE_KEY = 'afterglow.uiConfig.v1';
 const PURE_LYRICS_MIGRATION_KEY = 'afterglow.pureDefaultLyrics.v1';
+const PURE_KINETIC_MIGRATION_KEY = 'afterglow.pureKineticDefault.v1';
 
 let latestConfigForPalette: UiConfig | null = null;
 let latestThemeForPalette: { presetId: string; customAccent: string | null } = { presetId: 'daylight', customAccent: null };
@@ -783,10 +789,7 @@ export function sanitizeUiConfig(input: unknown): UiConfig {
         ? obj.alchemyPersonality
         : 'darkroom',
     coverAutoColor: obj.coverAutoColor === true,
-    lyricLayout:
-      obj.lyricLayout === 'magazine' || obj.lyricLayout === 'vertical' || obj.lyricLayout === 'depth3d' || obj.lyricLayout === 'cinema'
-        ? obj.lyricLayout
-        : 'cinema',
+    lyricLayout: LYRIC_LAYOUTS.includes(obj.lyricLayout as LyricLayout) ? (obj.lyricLayout as LyricLayout) : 'kinetic',
   };
 }
 
@@ -802,6 +805,24 @@ function readStoredConfig(): UiConfig {
       if (localStorage.getItem(PURE_LYRICS_MIGRATION_KEY) !== '1') {
         localStorage.setItem(PURE_LYRICS_MIGRATION_KEY, '1');
         if (cfg.stageMode === 'fluid') return { ...cfg, stageMode: 'lyrics' };
+      }
+    } catch {
+      /* ignore */
+    }
+    // BIB-33: 纯享歌词默认改为「跃动聚焦」。旧配置仍是旧默认 'cinema' 的，一次性迁移；
+    // 迁移后用户主动选回「居中」或其他样式会被保留。
+    try {
+      if (localStorage.getItem(PURE_KINETIC_MIGRATION_KEY) !== '1') {
+        localStorage.setItem(PURE_KINETIC_MIGRATION_KEY, '1');
+        if (cfg.lyricLayout === 'cinema') {
+          const next = { ...cfg, lyricLayout: 'kinetic' as LyricLayout };
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          } catch {
+            /* ignore */
+          }
+          return next;
+        }
       }
     } catch {
       /* ignore */

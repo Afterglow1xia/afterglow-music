@@ -78,6 +78,7 @@ export function FluidMeshBg({ playing, coverUrl }: FluidMeshBgProps) {
         <span className="ag-mesh-orb ag-mesh-orb-3" />
         <span className="ag-mesh-orb ag-mesh-orb-4" />
       </div>
+      <div className="ag-fluid-mesh-ribbon" />
       <div className="ag-fluid-mesh-vignette" />
     </div>
   );

@@ -8,6 +8,7 @@ import { transliterationFor } from '../pure/transliterate';
 import { useShowRoma } from '../pure/romaPref';
 import { readAudioEnergy } from '../audio/energy';
 import type { LyricLayout } from '../personal/uiConfigStore';
+import { kineticStates, splitKineticUnits, splitPosterChunks } from '../pure/kineticLyrics';
 import '../pure/lyric-layouts.css';
 import { formatClock } from '../format';
 
@@ -24,6 +25,8 @@ interface Props {
   layout?: LyricLayout;
   /** 打开金句卡 */
   onOpenQuote?: (index: number) => void;
+  /** 外部时钟（纯享示例曲用 demoTime）；不传则用播放器时间 */
+  now?: number;
 }
 
 interface WordToken {
@@ -67,6 +70,101 @@ function textOf(line: LyricLine, role: LyricRole): string {
   return (line.translation || '').trim();
 }
 
+
+/** BIB-33：逐字弹跳 + 扫光。progress 为整句进度 0..1。 */
+function KineticText({ text, progress, live }: { text: string; progress: number; live: boolean }) {
+  const units = splitKineticUnits(text);
+  const states = kineticStates(units, live ? progress : 0);
+  return (
+    <span className="verse-text verse-text-original ag-kinetic-text" aria-label={text}>
+      {units.map((u, i) => {
+        if (u.weight === 0) {
+          return (
+            <span key={i} className={`ag-k-char ag-k-gap is-${states[i]}`} aria-hidden="true">
+              {u.text}
+            </span>
+          );
+        }
+        return (
+          <span key={i} className={`ag-k-char is-${states[i]}`} aria-hidden="true">
+            {u.text}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+
+/** BIB-33 · 大字节奏：只显示当前句，拆成 2–3 个左右错落的大字分块，角落淡显下一句。 */
+function PosterStage({
+  lines,
+  active,
+  now,
+  duration,
+  onSeek,
+  showTranslation,
+  showRomanization,
+}: {
+  lines: LyricLine[];
+  active: number;
+  now: number;
+  duration: number;
+  onSeek: (time: number) => void;
+  showTranslation: boolean;
+  showRomanization: boolean;
+}) {
+  const idx = Math.max(0, active);
+  const line = lines[idx];
+  if (!line) return null;
+  const text = stripWordTags(line.text);
+  const chunks = splitPosterChunks(text);
+  const nextTime = lines[idx + 1]?.time ?? Math.max(line.time + 4.5, duration || line.time + 5);
+  const lineDur = Math.max(0.6, nextTime - line.time);
+  const progress = active < 0 ? 0 : Math.max(0, Math.min(1, (now - line.time) / lineDur));
+  const next = lines[idx + 1] ? stripWordTags(lines[idx + 1].text) : '';
+  const sub = showTranslation ? line.translation?.trim() : showRomanization ? transliterationFor(line) ?? '' : '';
+  const totalWeight = chunks.reduce((s, c) => s + Math.max(1, Array.from(c.replace(/\s/g, '')).length), 0) || 1;
+  let acc = 0;
+  return (
+    <div className="ag-poster" data-poster-stage="true">
+      <div
+        key={`${idx}-${line.time}`}
+        className={`ag-poster-line ag-poster-chunks-${chunks.length}`}
+        role="button"
+        tabIndex={0}
+        onClick={(event) => {
+          event.stopPropagation();
+          onSeek(line.time);
+        }}
+      >
+        {chunks.map((chunk, ci) => {
+          const w = Math.max(1, Array.from(chunk.replace(/\s/g, '')).length);
+          const start = acc / totalWeight;
+          acc += w;
+          const end = acc / totalWeight;
+          const local = progress <= start ? 0 : progress >= end ? 1 : (progress - start) / Math.max(0.001, end - start);
+          return (
+            <div
+              key={ci}
+              className={`ag-poster-chunk ag-poster-chunk-${ci % 3}`}
+              style={{ '--chunk-delay': `${ci * 60}ms` } as CSSProperties}
+            >
+              <KineticText text={chunk} progress={local} live={active >= 0} />
+            </div>
+          );
+        })}
+        {sub && <p className="ag-poster-sub">{sub}</p>}
+      </div>
+      {next && (
+        <p className="ag-poster-next" aria-hidden="true">
+          {next}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** 余晖逐字双语歌词栈：支持 5 种歌词路径、6 种艺术字体、逐字扫光、景深虚化、单句循环与时空胶囊收藏。 */
 export function LyricStack({
   lines,
@@ -76,8 +174,9 @@ export function LyricStack({
   path = 'center',
   fontStyle = 'sans',
   trackMeta,
-  layout = 'cinema',
+  layout = 'kinetic',
   onOpenQuote,
+  now,
 }: Props) {
   const player = usePlayer();
   const { addCapsule } = usePersonal();
@@ -280,6 +379,9 @@ export function LyricStack({
   const hasTranslation = lines.some((l) => Boolean(l.translation?.trim()));
   const hasRomanization = useMemo(() => lines.some((l) => Boolean(transliterationFor(l))), [lines]);
 
+  const posterMode = pure && layout === 'poster';
+  const kineticLike = pure && (layout === 'kinetic' || layout === 'diagonal' || layout === 'depth3d' || layout === 'poster');
+
   const pathClass = pure ? ` lyric-path-${path} lyric-layout-${layout}` : '';
   const fontClass = pure ? ` lyric-font-${fontStyle}` : '';
 
@@ -380,8 +482,18 @@ export function LyricStack({
         </div>
       )}
 
-      <div className="lyric-scroll" ref={scroller}>
-        {lines.map((line, index) => {
+      <div className={posterMode ? 'lyric-scroll ag-poster-scroll' : 'lyric-scroll'} ref={scroller}>
+        {posterMode ? (
+          <PosterStage
+            lines={lines}
+            active={active}
+            now={(now ?? player.currentTime)}
+            duration={player.duration}
+            onSeek={onSeek}
+            showTranslation={shown.translation}
+            showRomanization={shown.romanization}
+          />
+        ) : lines.map((line, index) => {
           const isActive = index === active;
           const isLooping = player.loopLine?.index === index;
           const signedDelta = active < 0 ? index : index - active;
@@ -389,7 +501,7 @@ export function LyricStack({
           const nextTime = lines[index + 1]?.time ?? Math.max(line.time + 4.5, player.duration || line.time + 5);
           const lineDur = Math.max(0.6, nextTime - line.time);
           const sweepPct = isActive
-            ? Math.max(0, Math.min(100, ((player.currentTime - line.time) / lineDur) * 100))
+            ? Math.max(0, Math.min(100, (((now ?? player.currentTime) - line.time) / lineDur) * 100))
             : index < active
               ? 100
               : 0;
@@ -397,6 +509,14 @@ export function LyricStack({
 
           // Compute per-line path offset for Arc / Diagonal / Wave modes
           let pathStyle: CSSProperties = { '--sweep': `${sweepPct.toFixed(1)}%` } as CSSProperties;
+          if (pure && layout === 'diagonal') {
+            const clamped = Math.max(-4, Math.min(4, signedDelta));
+            pathStyle = {
+              ...pathStyle,
+              '--diag-x': `${Math.round(clamped * 14)}px`,
+              '--diag-y': `${Math.round(clamped * -3)}px`,
+            } as CSSProperties;
+          }
           if (pure) {
             if (path === 'arc') {
               const clamped = Math.max(-4, Math.min(4, signedDelta));
@@ -432,6 +552,7 @@ export function LyricStack({
                 lineRefs.current[index] = node;
               }}
               data-dist={dist}
+              data-side={signedDelta < 0 ? 'past' : signedDelta > 0 ? 'future' : 'now'}
               className={`verse${isActive ? ' on' : ''}${isLooping ? ' is-looping' : ''}`}
               style={pathStyle}
               data-time={line.time.toFixed(2)}
@@ -452,6 +573,17 @@ export function LyricStack({
             >
               <div className="verse-lines lyric-main-text">
                 {visible.map((role) => {
+                  if (role === 'original' && kineticLike && isActive) {
+                    const kText = stripWordTags(line.text);
+                    return (
+                      <KineticText
+                        key={role}
+                        text={kText}
+                        progress={Math.max(0, Math.min(1, ((now ?? player.currentTime) - line.time) / lineDur))}
+                        live
+                      />
+                    );
+                  }
                   if (role === 'original' && words) {
                     return (
                       <span key={role} className="verse-text verse-text-original verse-words">
@@ -459,7 +591,7 @@ export function LyricStack({
                           const wEnd = words[wi + 1]?.time ?? nextTime;
                           const wDur = Math.max(0.12, wEnd - w.time);
                           const wPct = isActive
-                            ? Math.max(0, Math.min(100, ((player.currentTime - w.time) / wDur) * 100))
+                            ? Math.max(0, Math.min(100, (((now ?? player.currentTime) - w.time) / wDur) * 100))
                             : index < active
                               ? 100
                               : 0;

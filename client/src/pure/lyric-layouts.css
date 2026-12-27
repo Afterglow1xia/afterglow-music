@@ -94,3 +94,297 @@
 .lyric-sheet-pure.lyric-layout-vertical .verse .verse-text-original { font-size: clamp(17px, 1.8vw, 23px) !important; letter-spacing: .06em; }
 .lyric-sheet-pure.lyric-layout-vertical .verse { background: transparent !important; box-shadow: none !important; }
 .lyric-sheet-pure.lyric-layout-vertical .verse .verse-actions { display: none !important; }
+
+/* ==========================================================================
+   BIB-33 · 动感歌词：逐字弹跳扫光 + 跃动聚焦 / 大字节奏 / 斜排律动 / 3D 景深
+   ========================================================================== */
+.ll-picker-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ll-glyph-kinetic b:nth-child(1) { width: 55%; margin-left: 8%; transform: translateY(-2px); }
+.ll-glyph-kinetic b:nth-child(2) { width: 95%; height: 4px; }
+.ll-glyph-kinetic b:nth-child(3) { width: 50%; margin-left: 36%; opacity: .45; }
+.ll-glyph-poster b:nth-child(1) { width: 70%; height: 5px; }
+.ll-glyph-poster b:nth-child(2) { width: 62%; height: 5px; margin-left: auto; }
+.ll-glyph-poster b:nth-child(3) { width: 40%; height: 5px; margin-left: 18%; }
+.ll-glyph-diagonal { transform: rotate(-8deg); }
+.ll-glyph-diagonal b:nth-child(1) { width: 70%; margin-left: 0; }
+.ll-glyph-diagonal b:nth-child(2) { width: 90%; margin-left: 8%; height: 4px; }
+.ll-glyph-diagonal b:nth-child(3) { width: 60%; margin-left: 22%; }
+
+/* 逐字单元 */
+.ag-kinetic-text { display: inline; }
+.ag-k-char {
+  display: inline-block;
+  white-space: pre;
+  transform-origin: 50% 80%;
+  transition:
+    transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 0.22s ease,
+    opacity 0.22s ease,
+    text-shadow 0.22s ease;
+  will-change: transform;
+}
+.ag-k-char.is-sung {
+  color: color-mix(in srgb, var(--ag-lyric-active, #f5a263) 62%, var(--ag-ink, #fff) 38%);
+  opacity: 1;
+}
+.ag-k-char.is-singing {
+  color: var(--ag-lyric-active, #f5a263);
+  opacity: 1;
+  transform: translateY(-5px) scale(1.09);
+  text-shadow:
+    0 0 calc(10px + var(--ag-beat-glow, 0) * 16px) color-mix(in srgb, var(--ag-lyric-active, #f5a263) 70%, transparent),
+    0 0 2px color-mix(in srgb, var(--ag-lyric-active, #f5a263) 50%, transparent);
+}
+.ag-k-char.is-next {
+  color: var(--ag-ink-2, rgba(235, 222, 215, 0.7));
+  opacity: 0.46;
+}
+.ag-k-char.ag-k-gap { transform: none !important; text-shadow: none !important; }
+
+/* 当前句随低频轻微缩放，能感到节奏 */
+.pure .lyric-sheet-pure .verse.on .lyric-main-text {
+  transform: scale(calc(1 + var(--ag-beat-bass, 0) * 0.03));
+  transform-origin: center center;
+  transition: transform 0.08s linear;
+}
+.pure .lyric-sheet-pure.lyric-layout-magazine .verse.on .lyric-main-text { transform-origin: left center; }
+
+/* 跃动聚焦（新默认） */
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, filter 0.5s ease;
+}
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse .verse-text-original,
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse .verse-text-original.verse-words {
+  font-size: clamp(19px, 1.8vw, 24px) !important;
+  font-weight: 600;
+}
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse.on .verse-text-original,
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse.on .verse-text-original.verse-words,
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse.on .ag-kinetic-text {
+  font-size: clamp(30px, 3.4vw, 42px) !important;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse[data-dist="1"] { opacity: 0.5; filter: blur(0.5px); }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse[data-dist="1"][data-side="past"] { transform: translate3d(-6px, -4px, 0) scale(0.97); }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse[data-dist="1"][data-side="future"] { transform: translate3d(6px, 4px, 0) scale(0.97); }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse[data-dist="2"] { opacity: 0.34; filter: blur(1.1px); }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse[data-dist="2"][data-side="past"] { transform: translate3d(-12px, -6px, 0) scale(0.95); }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse[data-dist="2"][data-side="future"] { transform: translate3d(12px, 6px, 0) scale(0.95); }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse[data-dist="3"] { opacity: 0.22; filter: blur(1.6px); }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse[data-dist="4"] { opacity: 0.14; filter: blur(2px); }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse.on { opacity: 1; filter: none; transform: none; }
+@media (max-width: 760px) {
+  .pure .lyric-sheet-pure.lyric-layout-kinetic .verse .verse-text-original,
+  .pure .lyric-sheet-pure.lyric-layout-kinetic .verse .verse-text-original.verse-words { font-size: 17px !important; }
+  .pure .lyric-sheet-pure.lyric-layout-kinetic .verse.on .verse-text-original,
+  .pure .lyric-sheet-pure.lyric-layout-kinetic .verse.on .verse-text-original.verse-words,
+  .pure .lyric-sheet-pure.lyric-layout-kinetic .verse.on .ag-kinetic-text {
+    font-size: clamp(26px, 7.2vw, 30px) !important;
+  }
+}
+
+/* 斜排律动 */
+.pure .lyric-sheet-pure.lyric-layout-diagonal .lyric-scroll {
+  transform: rotate(-6deg) scale(1.04);
+  transform-origin: 50% 50%;
+  overflow: visible;
+}
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse {
+  transform: translate3d(var(--diag-x, 0px), var(--diag-y, 0px), 0);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, filter 0.5s ease;
+  text-align: left !important;
+  align-items: flex-start !important;
+  padding-left: 8%;
+}
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse .verse-lines,
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse .lyric-main-text { justify-content: flex-start !important; align-items: flex-start !important; text-align: left !important; }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse .verse-text { text-align: left !important; }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse[data-dist="1"] { opacity: 0.52; filter: blur(0.4px); }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse[data-dist="2"] { opacity: 0.34; filter: blur(1px); }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse[data-dist="3"],
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse[data-dist="4"] { opacity: 0.2; filter: blur(1.6px); }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on .verse-text-original,
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on .ag-kinetic-text {
+  font-size: clamp(28px, 3.4vw, 42px) !important;
+  font-weight: 800;
+}
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on .lyric-main-text { transform-origin: left center; }
+@media (max-width: 760px) {
+  .pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on .verse-text-original,
+  .pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on .ag-kinetic-text { font-size: clamp(25px, 7vw, 30px) !important; }
+}
+
+/* 3D 景深：当前句推向眼前 */
+.pure .lyric-sheet-pure.lyric-layout-depth3d .lyric-scroll { perspective: 900px; perspective-origin: 50% 45%; }
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse { transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease, opacity 0.5s ease; }
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse.on {
+  transform: translateZ(48px) scale(1.04) !important;
+  filter: none;
+  opacity: 1;
+}
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse.on .verse-text-original,
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse.on .ag-kinetic-text {
+  font-size: clamp(28px, 3.3vw, 42px) !important;
+  font-weight: 800;
+}
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="1"][data-side="past"] { transform: translateZ(-50px) rotateX(-10deg) scale(0.96); filter: blur(1.2px); opacity: 0.58; }
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="1"][data-side="future"] { transform: translateZ(-50px) rotateX(10deg) scale(0.96); filter: blur(1.2px); opacity: 0.58; }
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="2"][data-side="past"] { transform: translateZ(-110px) rotateX(-16deg) scale(0.92); filter: blur(2.2px); opacity: 0.38; }
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="2"][data-side="future"] { transform: translateZ(-110px) rotateX(16deg) scale(0.92); filter: blur(2.2px); opacity: 0.38; }
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="3"] { transform: translateZ(-170px) scale(0.88); filter: blur(3px); opacity: 0.24; }
+.pure .lyric-sheet-pure.lyric-layout-depth3d .verse[data-dist="4"] { transform: translateZ(-220px) scale(0.84); filter: blur(3.6px); opacity: 0.14; }
+
+/* 大字节奏 */
+.ag-poster-scroll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden !important;
+  height: 100%;
+}
+.ag-poster {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4% 6%;
+  box-sizing: border-box;
+}
+.ag-poster-line {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.6vh, 18px);
+  width: 100%;
+  max-width: 1100px;
+  cursor: pointer;
+  outline: none;
+  transform: scale(calc(1 + var(--ag-beat-bass, 0) * 0.03));
+  transition: transform 0.08s linear;
+}
+.ag-poster-chunk {
+  display: block;
+  line-height: 1.08;
+  animation-duration: 0.62s;
+  animation-timing-function: cubic-bezier(0.22, 1.25, 0.36, 1);
+  animation-fill-mode: both;
+  animation-delay: var(--chunk-delay, 0ms);
+}
+.ag-poster-chunk .ag-kinetic-text,
+.ag-poster-chunk .verse-text-original {
+  font-size: clamp(34px, 7vw, 68px) !important;
+  font-weight: 850;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+.ag-poster-chunk-0 { align-self: flex-start; text-align: left; animation-name: agPosterSlideInLeft; }
+.ag-poster-chunk-1 { align-self: flex-end; text-align: right; animation-name: agPosterSlideInRight; transform: rotate(1.5deg); }
+.ag-poster-chunk-2 { align-self: flex-start; text-align: left; margin-left: 9%; animation-name: agPosterSlideInLeft; transform: rotate(-2.5deg); }
+.ag-poster-chunks-1 .ag-poster-chunk-0 { align-self: center; text-align: center; }
+.ag-poster-chunk .ag-k-char.is-singing {
+  transform: translateY(-7px) scale(1.1);
+}
+.ag-poster-sub {
+  margin: 10px 0 0;
+  align-self: center;
+  font-size: clamp(14px, 1.6vw, 18px);
+  color: var(--ag-ink-2, rgba(235, 222, 215, 0.7));
+  opacity: 0.8;
+  animation: agPosterFade 0.6s ease both 0.18s;
+}
+.ag-poster-next {
+  position: absolute;
+  right: 6%;
+  bottom: 7%;
+  margin: 0;
+  max-width: 46%;
+  font-size: clamp(12px, 1.3vw, 15px);
+  color: var(--ag-ink-2, rgba(235, 222, 215, 0.7));
+  opacity: 0.32;
+  text-align: right;
+  pointer-events: none;
+}
+@keyframes agPosterSlideInLeft {
+  0% { opacity: 0; transform: translate3d(-18%, 10px, 0) scale(0.92) rotate(-2deg); filter: blur(6px); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+@keyframes agPosterSlideInRight {
+  0% { opacity: 0; transform: translate3d(18%, -10px, 0) scale(0.92) rotate(2deg); filter: blur(6px); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(1.5deg); filter: blur(0); }
+}
+@keyframes agPosterFade { from { opacity: 0; } to { opacity: 0.8; } }
+@media (max-width: 760px) {
+  .ag-poster-chunk .ag-kinetic-text,
+  .ag-poster-chunk .verse-text-original {
+    font-size: clamp(28px, 8.5vw, 40px) !important;
+  }
+  .ag-poster { padding: 4% 7%; }
+}
+
+/* 背景：随低频呼吸的极光 + 歌词背后的柔和光带 */
+.pure .ag-fluid-mesh-orbs {
+  transform: scale(calc(var(--mesh-scale, 1) * (1 + var(--ag-beat-bass, 0) * 0.06)));
+  opacity: calc(var(--mesh-glow, 0.58) * (0.86 + var(--ag-beat-energy, 0) * 0.28));
+}
+.pure .ag-fluid-mesh-cover-bleed {
+  transform: scale(calc(1.12 * var(--mesh-scale, 1) * (1 + var(--ag-beat-bass, 0) * 0.035)));
+}
+.ag-fluid-mesh-ribbon {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 38%;
+  height: 26%;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 50% 50%, color-mix(in srgb, var(--ag-aura-1, #f5a263) 55%, transparent) 0%, transparent 72%);
+  filter: blur(38px);
+  opacity: calc(0.16 + var(--ag-beat-glow, 0) * 0.34);
+  transform: translate3d(0, calc(var(--ag-beat-bass, 0) * -10px), 0) scaleY(calc(0.9 + var(--ag-beat-bass, 0) * 0.35)) skewY(-3deg);
+  transition: opacity 0.25s ease;
+  mix-blend-mode: screen;
+}
+html[data-ag-color-mode='light'] .ag-fluid-mesh-ribbon {
+  mix-blend-mode: multiply;
+  opacity: calc(0.08 + var(--ag-beat-glow, 0) * 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-k-char, .ag-poster-chunk { transition: none !important; animation: none !important; }
+  .ag-k-char.is-singing { transform: none; }
+}
+
+/* BIB-33 修正：大字节奏分块不折行、下一句预览固定在右下角不与歌词重叠 */
+.ag-poster-chunk .ag-kinetic-text { white-space: nowrap; }
+.ag-poster-next { right: 5%; bottom: 4%; max-width: 60%; }
+.ag-poster-line { gap: clamp(10px, 2.4vh, 26px); }
+@media (max-width: 760px) {
+  .ag-poster-chunk .ag-kinetic-text,
+  .ag-poster-chunk .verse-text-original { font-size: clamp(28px, 8vw, 36px) !important; }
+}
+
+/* BIB-33 修正：斜排律动当前句折行后与相邻句重叠 */
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse { padding-top: 10px !important; padding-bottom: 10px !important; }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on { margin: 10px 0; }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .lyric-scroll { padding-left: 6%; padding-right: 6%; }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on .verse-text-original,
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on .ag-kinetic-text { line-height: 1.35; }
+
+/* BIB-33 修正 2 */
+@media (max-width: 760px) {
+  .ag-poster-chunk .ag-kinetic-text,
+  .ag-poster-chunk .verse-text-original { font-size: clamp(24px, 7.2vw, 32px) !important; }
+}
+.ag-poster { padding-bottom: 12%; }
+.ag-poster-next { bottom: 3%; }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse { padding-top: 16px !important; padding-bottom: 16px !important; }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on { margin: 18px 0; }
+.pure .lyric-sheet-pure.lyric-layout-kinetic .verse.on { padding-top: 6px; padding-bottom: 6px; }
+
+/* BIB-33 修正 3：斜排律动行距拉开，避免相邻句压到当前句的折行 */
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse { margin-bottom: 44px !important; }
+.pure .lyric-sheet-pure.lyric-layout-diagonal .verse.on { margin-top: 28px !important; margin-bottom: 52px !important; }
