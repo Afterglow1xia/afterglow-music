@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build Windows NSIS installer
-        run: npm run pack:win:nsis
+        run: npm run pack:win:nsis -- --publish never
       - name: Prepare Windows artifact
         shell: bash
         run: |
@@ -58,7 +58,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build Linux .deb package
-        run: npm run build:linux:deb
+        run: npm run build:linux:deb -- --publish never
       - name: Prepare Linux artifact
         run: |
           VERSION=$(node -p "require('./package.json').version")
@@ -86,7 +86,15 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMGR=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager 2>/dev/null | head -n 1 || true)
+          if [ -n "$SDKMGR" ]; then
+            yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
+          fi
       - name: Install dependencies
         run: npm ci
       - name: Build web client & sync Android
@@ -137,9 +145,9 @@ jobs:
         run: |
           cd client/ios/App
           if [ -d App.xcworkspace ]; then
-            xcodebuild               -workspace App.xcworkspace               -scheme App               -configuration Release               -sdk iphoneos               -derivedDataPath build               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               build
+            xcodebuild               -workspace App.xcworkspace               -scheme App               -configuration Release               -sdk iphoneos               -derivedDataPath build               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               DEVELOPMENT_TEAM=""               build
           else
-            xcodebuild               -project App.xcodeproj               -scheme App               -configuration Release               -sdk iphoneos               -derivedDataPath build               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               build
+            xcodebuild               -project App.xcodeproj               -scheme App               -configuration Release               -sdk iphoneos               -derivedDataPath build               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               DEVELOPMENT_TEAM=""               build
           fi
       - name: Package .ipa
         run: |
