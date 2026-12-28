@@ -26,7 +26,7 @@ import '../liquid.css';
 import '../afterglow.css';
 
 import { SmartPlaylistSection } from '../library/SmartPlaylistSection';
-import { makeShowcaseSvgCover } from '../covers/resolve';
+import { ShowcaseList } from './ShowcaseList';
 
 type Center = 'home' | 'profile' | 'search' | 'playlist' | 'smart' | 'recent' | 'liked' | 'local';
 
@@ -809,26 +809,7 @@ function DesktopDiscover({
         </div>
       )}
 
-      <section className="ag-shelf ag-dd-shelf" aria-label="推荐试听">
-        <div className="ag-shelf-head">
-          <h2>推荐试听</h2>
-          <button type="button" className="ag-shelf-more" onClick={() => onShowcaseAt(0)}>播放全部</button>
-        </div>
-        <div className="ag-shelf-scroll ag-dd-shelf-scroll">
-          {DESKTOP_SHOWCASE_MOODS.map((mood) => (
-            <button key={mood.id} type="button" className={`ag-rec-card ${mood.tone}`} onClick={() => onShowcaseAt(mood.startAt, mood.id)}>
-              <span className="ag-rec-cover" aria-hidden="true">
-                <img className="ag-rec-cover-img" src={makeShowcaseSvgCover(mood.trackId)} alt="" />
-                <span className="ag-rec-play">
-                  <svg viewBox="0 0 24 24" width="13" height="13"><path d="M8.5 5.8v12.4l10.2-6.2L8.5 5.8z" fill="currentColor" /></svg>
-                </span>
-              </span>
-              <strong title={mood.title}>{mood.title.split(' · ')[0]}</strong>
-              <small>{mood.title.split(' · ')[1] ?? mood.desc}</small>
-            </button>
-          ))}
-        </div>
-      </section>
+      <ShowcaseList moods={DESKTOP_SHOWCASE_MOODS} onPlayAt={onShowcaseAt} desktop />
 
       {children}
     </section>
