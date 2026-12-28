@@ -15,9 +15,19 @@ export interface NativePlayback {
 
 export const nativePlayback = registerPlugin<NativePlayback>('FeimaoPlayback');
 
+export function isNativePlaybackPlatform(): boolean {
+  const platform = Capacitor.getPlatform();
+  return platform === 'android' || platform === 'ios';
+}
+
 export function usesNativePlayback(url: string): boolean {
-  if (Capacitor.getPlatform() !== 'android') return false;
-  return Boolean(url);
+  const platform = Capacitor.getPlatform();
+  if (!url) return false;
+  if (platform === 'android') return true;
+  if (platform === 'ios') {
+    return /^https?:\/\//i.test(url);
+  }
+  return false;
 }
 
 export function openBatterySettings(): Promise<void> {

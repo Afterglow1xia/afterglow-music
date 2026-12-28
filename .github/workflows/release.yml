@@ -1,0 +1,213 @@
+name: Release Multi-Platform
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.5.9)'
+        required: false
+        default: 'v0.5.9'
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  build-windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Build Windows NSIS installer
+        run: npm run pack:win:nsis
+      - name: Prepare Windows artifact
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-release
+          EXE_FILE=$(ls release/*Setup*.exe 2>/dev/null | head -n 1 || ls release/*.exe 2>/dev/null | head -n 1)
+          test -n "$EXE_FILE"
+          cp "$EXE_FILE" "dist-release/Afterglow-Setup-${VERSION}.exe"
+          ls -lh dist-release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: dist-release/*.exe
+          if-no-files-found: error
+
+  build-linux:
+    name: Linux (.deb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Build Linux .deb package
+        run: npm run build:linux:deb
+      - name: Prepare Linux artifact
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-release
+          DEB_FILE=$(ls release/*.deb 2>/dev/null | head -n 1)
+          test -n "$DEB_FILE"
+          cp "$DEB_FILE" "dist-release/Afterglow-${VERSION}-amd64.deb"
+          ls -lh dist-release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: dist-release/*.deb
+          if-no-files-found: error
+
+  build-android:
+    name: Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install dependencies
+        run: npm ci
+      - name: Build web client & sync Android
+        run: |
+          npm run build
+          cd client
+          npx cap sync android
+      - name: Assemble Android APK
+        run: |
+          cd client/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Prepare Android artifact
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-release
+          cp client/android/app/build/outputs/apk/debug/app-debug.apk "dist-release/Afterglow-${VERSION}-android.apk"
+          ls -lh dist-release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist-release/*.apk
+          if-no-files-found: error
+
+  build-ios:
+    name: iOS (.ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Build web client & sync iOS
+        run: |
+          npm run build
+          cd client
+          npx cap sync ios
+      - name: Install CocoaPods if present
+        run: |
+          if [ -f client/ios/App/Podfile ]; then
+            cd client/ios/App
+            pod install
+          fi
+      - name: Build unsigned iOS app
+        run: |
+          cd client/ios/App
+          if [ -d App.xcworkspace ]; then
+            xcodebuild               -workspace App.xcworkspace               -scheme App               -configuration Release               -sdk iphoneos               -derivedDataPath build               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               build
+          else
+            xcodebuild               -project App.xcodeproj               -scheme App               -configuration Release               -sdk iphoneos               -derivedDataPath build               CODE_SIGNING_ALLOWED=NO               CODE_SIGNING_REQUIRED=NO               CODE_SIGN_IDENTITY=""               build
+          fi
+      - name: Package .ipa
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-release
+          APP_PATH="client/ios/App/build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH"
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/App.app
+          zip -r -y "dist-release/Afterglow-${VERSION}-ios-unsigned.ipa" Payload
+          ls -lh dist-release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: dist-release/*.ipa
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [build-windows, build-linux, build-android, build-ios]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          TAG="${TAG:-v${VERSION}}"
+          REPO="${{ github.repository }}"
+          BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
+
+          WIN_FILE="Afterglow-Setup-${VERSION}.exe"
+          LIN_FILE="Afterglow-${VERSION}-amd64.deb"
+          AND_FILE="Afterglow-${VERSION}-android.apk"
+          IOS_FILE="Afterglow-${VERSION}-ios-unsigned.ipa"
+
+          ls -lh release-assets/
+
+          cat <<EOF > release-notes.md
+          ## Afterglow ${TAG} 多平台安装包下载
+
+          ### 1. Windows 端（`.exe`）
+          - [Windows 安装包 (${WIN_FILE})](${BASE_URL}/${WIN_FILE})
+
+          ### 2. Linux 端（`.deb`）
+          - [Linux amd64 安装包 (${LIN_FILE})](${BASE_URL}/${LIN_FILE})
+
+          ### 3. 手机端（Android / Apple iOS）
+          - **Android（`.apk`）**：[Android 安装包 (${AND_FILE})](${BASE_URL}/${AND_FILE})（可直接安装，内置 Media3/ExoPlayer 原生后台播放内核）
+          - **Apple iOS（`.ipa`）**：[iOS 未签名安装包 (${IOS_FILE})](${BASE_URL}/${IOS_FILE})
+            - 已内置全新 Swift `AVPlayer` 原生音频内核（支持 `AVAudioSession` 后台播放、`MPNowPlayingInfoCenter` 锁屏与控制中心封面/进度、`MPRemoteCommandCenter` 线控与蓝牙切歌、耳机拔出暂停与来电中断恢复）。
+            - 本文件为未签名 `.ipa`，请通过 **AltStore / SideStore / Sideloadly / TrollStore** 或个人 Apple 开发者证书自签后安装。
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --title "Afterglow $TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" release-assets/* --title "Afterglow $TAG" --notes-file release-notes.md
+          fi

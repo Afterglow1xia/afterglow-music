@@ -23,7 +23,8 @@
     "build:linux": "npm run build && npm run bundle:server && electron-builder --linux deb AppImage --x64 -c.productName=Afterglow -c.extraMetadata.name=afterglow",
     "build:linux:deb": "npm run build && npm run bundle:server && electron-builder --linux deb --x64 -c.productName=Afterglow -c.extraMetadata.name=afterglow",
     "build:linux:appimage": "npm run build && npm run bundle:server && electron-builder --linux AppImage --x64 -c.productName=Afterglow -c.extraMetadata.name=afterglow",
-    "build:linux:arm64": "npm run build && npm run bundle:server && electron-builder --linux deb AppImage --arm64 -c.productName=Afterglow -c.extraMetadata.name=afterglow"
+    "build:linux:arm64": "npm run build && npm run bundle:server && electron-builder --linux deb AppImage --arm64 -c.productName=Afterglow -c.extraMetadata.name=afterglow",
+    "pack:win:nsis": "npm run build && npm run bundle:server && electron-builder --win nsis"
   },
   "dependencies": {
     "kuroshiro": "^1.2.0",
@@ -125,10 +126,10 @@
       "shortcutName": "飞猫音乐",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "飞猫音乐-Setup-${version}.${ext}"
+      "artifactName": "Afterglow-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "飞猫音乐-Portable-${version}.${ext}"
+      "artifactName": "Afterglow-Portable-${version}.${ext}"
     },
     "linux": {
       "executableName": "afterglow",

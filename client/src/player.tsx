@@ -970,7 +970,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [cancelCrossfade, flushJournalDuration]);
 
   useEffect(() => {
-    if (Capacitor.getPlatform() !== 'android') return;
+    const platform = Capacitor.getPlatform();
+    if (platform !== 'android' && platform !== 'ios') return;
     const time = nativePlayback.addListener('time', (event) => {
       setState((current) => ({ ...current, currentTime: event.seconds, duration: event.duration || current.duration, status: 'playing' }));
       playingRef.current = true;
