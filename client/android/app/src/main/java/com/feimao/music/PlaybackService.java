@@ -15,22 +15,27 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 import androidx.media3.common.C;
 import androidx.media3.common.ForwardingPlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 /** 锁屏、通知栏、系统实况胶囊和蓝牙用的前台播放服务。 */
 public class PlaybackService extends MediaSessionService {
+    private static final String TAG = "AfterglowPlayback";
     private static PlaybackService instance;
     private ExoPlayer player;
     private MediaSession session;
@@ -38,8 +43,11 @@ public class PlaybackService extends MediaSessionService {
     private AudioFocusRequest focusRequest;
     private boolean resumeAfterTransient = false;
     private float volume = 1f;
-    private String lastTitle = "飞猫音乐";
+    private String lastTitle = "Afterglow";
     private String lastArtist = "";
+    private String currentPlayToken = "";
+    private long playRequestStartedAtMs = 0L;
+    private boolean playingReportedForToken = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable leaveForeground = () -> {
         if (player != null && !player.isPlaying()) stopForeground(STOP_FOREGROUND_REMOVE);
@@ -76,14 +84,57 @@ public class PlaybackService extends MediaSessionService {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 handler.removeCallbacks(leaveForeground);
-                if (!isPlaying) handler.postDelayed(leaveForeground, 10 * 60 * 1000L);
+                if (isPlaying) {
+                    if (!playingReportedForToken && !currentPlayToken.isEmpty()) {
+                        playingReportedForToken = true;
+                        long elapsed = playRequestStartedAtMs > 0 ? (SystemClock.elapsedRealtime() - playRequestStartedAtMs) : 0L;
+                        double sec = player.getCurrentPosition() / 1000.0;
+                        double dur = Math.max(0, player.getDuration()) / 1000.0;
+                        Log.i(TAG, "playing token=" + currentPlayToken + " timeToPlayingMs=" + elapsed + " pos=" + sec + " dur=" + dur);
+                        FeimaoPlaybackPlugin plugin = FeimaoPlaybackPlugin.current();
+                        if (plugin != null) plugin.emitPlaying(currentPlayToken, sec, dur);
+                    }
+                } else {
+                    handler.postDelayed(leaveForeground, 10 * 60 * 1000L);
+                }
+            }
+
+            @Override
+            public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                if (!playWhenReady && !currentPlayToken.isEmpty()) {
+                    FeimaoPlaybackPlugin plugin = FeimaoPlaybackPlugin.current();
+                    if (plugin != null) plugin.emitPaused(currentPlayToken, resumeAfterTransient);
+                }
             }
 
             @Override
             public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_ENDED) {
+                if (state == Player.STATE_ENDED && !currentPlayToken.isEmpty()) {
+                    Log.i(TAG, "ended token=" + currentPlayToken);
                     FeimaoPlaybackPlugin plugin = FeimaoPlaybackPlugin.current();
-                    if (plugin != null) plugin.emitEnded();
+                    if (plugin != null) plugin.emitEnded(currentPlayToken);
+                }
+            }
+
+            @Override
+            public void onPlayerError(PlaybackException error) {
+                String token = currentPlayToken;
+                String code = error.getErrorCodeName();
+                String detail = error.getMessage() != null ? error.getMessage() : "";
+                Log.e(TAG, "playerError token=" + token + " code=" + code + " detail=" + detail, error);
+                String friendly = friendlyErrorMessage(error);
+                resumeAfterTransient = false;
+                currentPlayToken = "";
+                playingReportedForToken = false;
+                if (player != null) {
+                    player.stop();
+                    player.clearMediaItems();
+                }
+                abandonFocus();
+                stopForeground(STOP_FOREGROUND_REMOVE);
+                FeimaoPlaybackPlugin plugin = FeimaoPlaybackPlugin.current();
+                if (plugin != null && !token.isEmpty()) {
+                    plugin.emitError(token, code, friendly, detail);
                 }
             }
         });
@@ -135,22 +186,70 @@ public class PlaybackService extends MediaSessionService {
         handler.postDelayed(this::emitTime, 500);
     }
 
+    private String friendlyErrorMessage(PlaybackException error) {
+        int code = error.errorCode;
+        if (code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND || code == PlaybackException.ERROR_CODE_IO_NO_PERMISSION) {
+            return "本地音频文件不存在或权限已失效，请在本地音乐中点击「重新关联」";
+        }
+        if (code == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+            || code == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED
+            || code == PlaybackException.ERROR_CODE_DECODING_FAILED
+            || code == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED) {
+            return "音频文件损坏或格式不受支持，请尝试重新导入其他音频文件";
+        }
+        if (code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+            || code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT) {
+            return "网络连接失败，无法加载音频，请检查网络后重试";
+        }
+        return "原生播放器加载失败（" + error.getErrorCodeName() + "），请重试或重新关联文件";
+    }
+
     private void emitSkip(String direction) {
         FeimaoPlaybackPlugin plugin = FeimaoPlaybackPlugin.current();
         if (plugin != null) plugin.emitSkip(direction);
     }
 
     private void emitTime() {
-        if (player != null && player.isPlaying()) {
+        if (player != null && player.isPlaying() && !currentPlayToken.isEmpty()) {
+            double sec = player.getCurrentPosition() / 1000.0;
+            double dur = Math.max(0, player.getDuration()) / 1000.0;
             FeimaoPlaybackPlugin plugin = FeimaoPlaybackPlugin.current();
-            if (plugin != null) plugin.emitTime(player.getCurrentPosition() / 1000.0, Math.max(0, player.getDuration()) / 1000.0);
+            if (plugin != null) plugin.emitTime(currentPlayToken, sec, dur);
         }
         handler.postDelayed(this::emitTime, 500);
     }
 
-    public void play(String url, String title, String artist, String album, String cover, long durationMs) {
-        if (!requestFocus()) return;
-        lastTitle = title == null || title.isEmpty() ? "飞猫音乐" : title;
+    /**
+     * 开始原生播放。返回 null 表示已提交给 ExoPlayer 准备播放；返回非空字符串表示同步拒绝原因。
+     */
+    public String play(String url, String title, String artist, String album, String cover, long durationMs, String playToken) {
+        if (url == null || url.trim().isEmpty()) {
+            return "播放地址为空，请重新选择或关联本地文件";
+        }
+        Uri uri = Uri.parse(url.trim());
+        String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+        if (!("file".equals(scheme) || "content".equals(scheme) || "http".equals(scheme) || "https".equals(scheme))) {
+            Log.e(TAG, "rejected unsupported uri scheme=" + scheme + " token=" + playToken);
+            return "原生播放器不支持此地址协议（" + (scheme.isEmpty() ? "unknown" : scheme) + "），请重新关联本地文件";
+        }
+        if ("file".equals(scheme)) {
+            String path = uri.getPath();
+            File f = path != null ? new File(path) : null;
+            if (f == null || !f.exists() || !f.canRead() || f.length() <= 0) {
+                Log.e(TAG, "file missing or unreadable token=" + playToken);
+                return "本地音频文件不存在或无法读取，请在本地音乐中点击「重新关联」";
+            }
+        }
+        if (!requestFocus()) {
+            Log.w(TAG, "audio focus denied token=" + playToken);
+            return "无法获取音频焦点（可能有其他应用正在播放或通话），请暂停其他音频后重试";
+        }
+        currentPlayToken = playToken == null ? "" : playToken;
+        playingReportedForToken = false;
+        playRequestStartedAtMs = SystemClock.elapsedRealtime();
+        Log.i(TAG, "play start token=" + currentPlayToken + " uriScheme=" + scheme + " durationMs=" + durationMs);
+
+        lastTitle = title == null || title.isEmpty() ? "Afterglow" : title;
         lastArtist = artist == null ? "" : artist;
         MediaMetadata.Builder meta = new MediaMetadata.Builder()
             .setTitle(lastTitle)
@@ -159,12 +258,13 @@ public class PlaybackService extends MediaSessionService {
             .setIsPlayable(true);
         if (durationMs > 0) meta.setDurationMs(durationMs);
         if (cover != null && !cover.isEmpty()) meta.setArtworkUri(Uri.parse(cover));
-        MediaItem item = new MediaItem.Builder().setUri(Uri.parse(url)).setMediaMetadata(meta.build()).build();
+        MediaItem item = new MediaItem.Builder().setUri(uri).setMediaMetadata(meta.build()).build();
         player.setMediaItem(item);
         player.prepare();
         player.play();
         startForeground(1, buildMediaNotification(lastTitle, lastArtist));
         if (cover != null && cover.startsWith("http")) loadArtwork(cover, url, album, durationMs);
+        return null;
     }
 
     private void loadArtwork(String cover, String mediaUrl, String album, long durationMs) {
@@ -206,12 +306,31 @@ public class PlaybackService extends MediaSessionService {
         if (player != null) player.pause();
     }
 
-    public void resumePlayback() {
-        if (requestFocus() && player != null) player.play();
+    public void stopPlayback() {
+        Log.i(TAG, "stopPlayback prevToken=" + currentPlayToken);
+        resumeAfterTransient = false;
+        currentPlayToken = "";
+        playingReportedForToken = false;
+        if (player != null) {
+            player.stop();
+            player.clearMediaItems();
+        }
+        abandonFocus();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+    }
+
+    public boolean resumePlayback() {
+        if (player == null) return false;
+        if (!requestFocus()) {
+            Log.w(TAG, "resume audio focus denied token=" + currentPlayToken);
+            return false;
+        }
+        player.play();
+        return true;
     }
 
     public void seekToSeconds(double seconds) {
-        if (player != null) player.seekTo((long) (seconds * 1000));
+        if (player != null) player.seekTo((long) (Math.max(0, seconds) * 1000));
     }
 
     public void setLevel(float next) {
@@ -223,10 +342,20 @@ public class PlaybackService extends MediaSessionService {
         resumeAfterTransient = resumeLater;
         if (player != null) player.pause();
         FeimaoPlaybackPlugin plugin = FeimaoPlaybackPlugin.current();
-        if (plugin != null) plugin.emitPaused(resumeLater);
+        if (plugin != null && !currentPlayToken.isEmpty()) plugin.emitPaused(currentPlayToken, resumeLater);
+    }
+
+    private void abandonFocus() {
+        if (focusRequest != null && audioManager != null && Build.VERSION.SDK_INT >= 26) {
+            try {
+                audioManager.abandonAudioFocusRequest(focusRequest);
+            } catch (Exception ignored) { }
+            focusRequest = null;
+        }
     }
 
     private boolean requestFocus() {
+        if (audioManager == null) return false;
         AudioManager.OnAudioFocusChangeListener listener = focus -> {
             if (focus == AudioManager.AUDIOFOCUS_LOSS) pauseFromFocus(false);
             else if (focus == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pauseFromFocus(true);
@@ -249,7 +378,7 @@ public class PlaybackService extends MediaSessionService {
 
     private Notification buildMediaNotification(String title, String artist) {
         if (Build.VERSION.SDK_INT >= 26) {
-            android.app.NotificationChannel channel = new android.app.NotificationChannel("feimao-playback", "飞猫音乐", android.app.NotificationManager.IMPORTANCE_LOW);
+            android.app.NotificationChannel channel = new android.app.NotificationChannel("feimao-playback", "Afterglow 播放", android.app.NotificationManager.IMPORTANCE_LOW);
             android.app.NotificationManager manager = getSystemService(android.app.NotificationManager.class);
             manager.createNotificationChannel(channel);
         }
@@ -280,6 +409,7 @@ public class PlaybackService extends MediaSessionService {
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        abandonFocus();
         try { unregisterReceiver(noisy); } catch (IllegalArgumentException ignored) { }
         if (session != null) session.release();
         if (player != null) player.release();

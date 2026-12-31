@@ -16,7 +16,9 @@ import { getLyrics, getPlayback } from './api';
 import { rememberRecent } from './shell/history';
 import { recordTrackPlay } from './library/trackStats';
 import { Capacitor } from '@capacitor/core';
-import { nativePlayback, usesNativePlayback } from './playback-native';
+import { isNativePlaybackPlatform, nativePlayback, usesNativePlayback } from './playback-native';
+import { computeResumeSnapshot, shouldAcceptNativeEvent } from './playback-logic';
+import { hasPhoneLocalTrack, resolvePhoneLocalPlayback } from './standalone/dispatch';
 import { makeShowcaseSvgCover, resolveCover } from './covers/resolve';
 import { applyPalette, DEFAULT_PALETTE, extractCoverPalette } from './covers/palette';
 import { FAVORITES_CHANGED_EVENT, isLiked, toggleLiked } from './pure/likes';
@@ -291,6 +293,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const modeRef = useRef<PlayMode>('order');
   const stepRef = useRef<(dir: 1 | -1) => void>(() => undefined);
   const nativeOn = useRef(false);
+  const activeNativeTokenRef = useRef<string | null>(null);
+  const nativeConfirmedRef = useRef<boolean>(false);
+  const pendingNativeMetaRef = useRef<{ gen: number; item: QueueItem; index: number; startAtSec: number; playToken: string } | null>(null);
   const showcaseOn = useRef(false);
   const playingRef = useRef(false);
   const coverRef = useRef('');
@@ -360,12 +365,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const persistResume = useCallback((queue: QueueItem[], index: number, time: number, force = false) => {
     const now = Date.now();
     if (!force && now - lastResumeSavedAt.current < 2800) return;
+    const snapshot = computeResumeSnapshot(queue, index, time);
+    if (!snapshot) return;
     lastResumeSavedAt.current = now;
     try {
-      const clean = queue.filter((q) => q.source !== 'showcase');
-      if (clean.length === 0) return;
-      const safeIdx = Math.max(0, Math.min(clean.length - 1, index));
-      localStorage.setItem(RESUME_KEY, JSON.stringify({ queue: clean, index: safeIdx, time: Math.max(0, time) }));
+      localStorage.setItem(RESUME_KEY, JSON.stringify(snapshot));
     } catch {
       // ignore quota errors
     }
@@ -405,8 +409,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
     // Built-in Afterglow Showcase Synth track
     if (item.source === 'showcase') {
+      if (nativeOn.current || activeNativeTokenRef.current) {
+        nativeOn.current = false;
+        activeNativeTokenRef.current = null;
+        pendingNativeMetaRef.current = null;
+        nativeConfirmedRef.current = false;
+        void nativePlayback.pause().catch(() => undefined);
+      }
       stopAllDecks();
-      nativeOn.current = false;
       showcaseOn.current = true;
       clearExternalBypassNotice();
       setState((current) => ({
@@ -503,28 +513,72 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const cached = preloadRef.current?.key === cacheKey ? preloadRef.current : null;
       const playback = cached
         ? { playable: true as const, streamUrl: cached.streamUrl }
-        : await getPlayback(item.source, item.sourceTrackId);
+        : item.source === 'local' && hasPhoneLocalTrack(item.sourceTrackId)
+          ? await resolvePhoneLocalPlayback(item.sourceTrackId)
+          : await getPlayback(item.source, item.sourceTrackId);
       if (cached) preloadRef.current = null;
       if (generation.current !== gen) return;
       const absolute = new URL(playback.streamUrl, location.origin).href;
 
       if (usesNativePlayback(absolute)) {
         stopAllDecks();
+        const playToken = `np_${gen}_${Date.now()}`;
         nativeOn.current = true;
-        playingRef.current = true;
+        playingRef.current = false;
+        activeNativeTokenRef.current = playToken;
+        nativeConfirmedRef.current = false;
+        pendingNativeMetaRef.current = { gen, item, index, startAtSec, playToken };
         const cover = new URL(`/api/cover?source=${encodeURIComponent(item.source)}&trackId=${encodeURIComponent(item.sourceTrackId)}`, location.origin).href;
-        await nativePlayback.play({
-          url: absolute,
-          title: item.title,
-          artist: item.artist,
-          album: item.album,
-          cover,
-          durationMs: item.durationMs,
-        });
+        try {
+          await nativePlayback.play({
+            url: absolute,
+            title: item.title,
+            artist: item.artist,
+            album: item.album,
+            cover,
+            durationMs: item.durationMs,
+            playToken,
+          });
+        } catch (nativeErr) {
+          if (activeNativeTokenRef.current === playToken) {
+            nativeOn.current = false;
+            activeNativeTokenRef.current = null;
+            pendingNativeMetaRef.current = null;
+            nativeConfirmedRef.current = false;
+            playingRef.current = false;
+          }
+          throw nativeErr;
+        }
+        if (generation.current !== gen) return;
         if (startAtSec > 0.5) {
           void nativePlayback.seek({ seconds: startAtSec });
         }
-      } else if (canOverlap && prevAudio) {
+        // 原生端实际开始播放后，再由 playing/time 回调记录最近播放、计数、日志和续播状态。
+        void getLyrics(item.source, item.sourceTrackId)
+          .then((lyric) => {
+            if (generation.current !== gen) return;
+            setState((current) => ({ ...current, lyrics: lyric.lines, lyricWarning: lyric.warning ?? null }));
+          })
+          .catch((lyricErr) => {
+            if (generation.current !== gen) return;
+            setState((current) => ({
+              ...current,
+              lyricWarning: lyricErr instanceof Error ? lyricErr.message : '歌词获取失败',
+            }));
+          });
+        return;
+      }
+
+      // 若之前在原生播放，退回 WebView 前先暂停原生服务，避免双声。
+      if (nativeOn.current || activeNativeTokenRef.current) {
+        nativeOn.current = false;
+        activeNativeTokenRef.current = null;
+        pendingNativeMetaRef.current = null;
+        nativeConfirmedRef.current = false;
+        void nativePlayback.pause().catch(() => undefined);
+      }
+
+      if (canOverlap && prevAudio) {
         // True Dual-Deck Overlapping Equal-Power Crossfade
         nativeOn.current = false;
         const nextDeckId: DeckId = prevDeckId === 'A' ? 'B' : 'A';
@@ -755,9 +809,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     persistResume(queueRef.current, index, startAtSec, true);
     setState((current) => ({ ...current, status: 'playing' }));
     try {
+      const webFallbackNotice = isNativePlaybackPlatform()
+        ? '当前以网页内核播放，切到后台或锁屏后可能暂停；可在本地音乐中「重新关联」以启用原生后台播放。'
+        : null;
       const lyric = await getLyrics(item.source, item.sourceTrackId);
       if (generation.current !== gen) return;
-      setState((current) => ({ ...current, lyrics: lyric.lines, lyricWarning: lyric.warning ?? null }));
+      setState((current) => ({
+        ...current,
+        lyrics: lyric.lines,
+        lyricWarning: webFallbackNotice ?? lyric.warning ?? null,
+      }));
     } catch (error) {
       if (generation.current !== gen) return;
       setState((current) => ({
@@ -805,71 +866,38 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [persistResume, playIndex, state.currentTime],
   );
 
-  const removeFromQueue = useCallback(
-    (removeIdx: number) => {
-      const currentQueue = queueRef.current;
-      if (removeIdx < 0 || removeIdx >= currentQueue.length) return;
-      const nextQueue = currentQueue.filter((_, i) => i !== removeIdx);
-      queueRef.current = nextQueue;
-      if (nextQueue.length === 0) {
-        flushJournalDuration();
-        if (showcaseOn.current) {
-          showcaseEngine.stop();
-          showcaseOn.current = false;
-        }
-        stopAllDecks();
-        indexRef.current = 0;
-        playingRef.current = false;
-        try { localStorage.removeItem(RESUME_KEY); } catch { /* ignore */ }
-        setState((current) => ({
-          ...current,
-          item: null,
-          queue: [],
-          queueLength: 0,
-          index: 0,
-          status: 'idle',
-          currentTime: 0,
-          duration: 0,
-          lyrics: [],
-          loopLine: null,
-        }));
-        return;
-      }
-      if (removeIdx === indexRef.current) {
-        const nextIdx = Math.min(removeIdx, nextQueue.length - 1);
-        void playIndex(nextIdx, 0.03, 0, 0);
-      } else {
-        const nextIdx = removeIdx < indexRef.current ? indexRef.current - 1 : indexRef.current;
-        indexRef.current = nextIdx;
-        setState((current) => ({
-          ...current,
-          queue: nextQueue,
-          queueLength: nextQueue.length,
-          index: nextIdx,
-        }));
-        persistResume(nextQueue, nextIdx, state.currentTime, true);
-      }
-    },
-    [flushJournalDuration, persistResume, playIndex, state.currentTime, stopAllDecks],
-  );
-
-  const clearQueue = useCallback(() => {
+  /** 统一停止与清空逻辑：移除最后一首与清空队列共用，避免旧回调复活状态。 */
+  const stopAndClearQueue = useCallback(() => {
     generation.current += 1;
     webResumeSeekRef.current?.cleanup();
+    releaseWebResumeBlobs(true);
+    pendingResumeTimeRef.current = 0;
+    needsInitialLoadRef.current = false;
+    if (pauseTimerRef.current) {
+      window.clearTimeout(pauseTimerRef.current);
+      pauseTimerRef.current = 0;
+    }
+    if (tapeRafRef.current) {
+      cancelAnimationFrame(tapeRafRef.current);
+      tapeRafRef.current = 0;
+    }
+    tapeActiveRef.current = false;
     flushJournalDuration();
     if (showcaseOn.current) {
       showcaseEngine.stop();
       showcaseOn.current = false;
     }
-    if (nativeOn.current) {
-      void nativePlayback.pause();
+    if (nativeOn.current || activeNativeTokenRef.current) {
       nativeOn.current = false;
+      activeNativeTokenRef.current = null;
+      pendingNativeMetaRef.current = null;
+      nativeConfirmedRef.current = false;
+      void nativePlayback.stop().catch(() => nativePlayback.pause().catch(() => undefined));
     }
     stopAllDecks();
     queueRef.current = [];
     indexRef.current = 0;
     playingRef.current = false;
-    needsInitialLoadRef.current = false;
     try { localStorage.removeItem(RESUME_KEY); } catch { /* ignore */ }
     setState((current) => ({
       ...current,
@@ -885,7 +913,39 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       error: null,
       loopLine: null,
     }));
-  }, [flushJournalDuration, stopAllDecks]);
+  }, [flushJournalDuration, releaseWebResumeBlobs, stopAllDecks]);
+
+  const removeFromQueue = useCallback(
+    (removeIdx: number) => {
+      const currentQueue = queueRef.current;
+      if (removeIdx < 0 || removeIdx >= currentQueue.length) return;
+      const nextQueue = currentQueue.filter((_, i) => i !== removeIdx);
+      if (nextQueue.length === 0) {
+        stopAndClearQueue();
+        return;
+      }
+      queueRef.current = nextQueue;
+      if (removeIdx === indexRef.current) {
+        const nextIdx = Math.min(removeIdx, nextQueue.length - 1);
+        void playIndex(nextIdx, 0.03, 0, 0);
+      } else {
+        const nextIdx = removeIdx < indexRef.current ? indexRef.current - 1 : indexRef.current;
+        indexRef.current = nextIdx;
+        setState((current) => ({
+          ...current,
+          queue: nextQueue,
+          queueLength: nextQueue.length,
+          index: nextIdx,
+        }));
+        persistResume(nextQueue, nextIdx, state.currentTime, true);
+      }
+    },
+    [persistResume, playIndex, state.currentTime, stopAndClearQueue],
+  );
+
+  const clearQueue = useCallback(() => {
+    stopAndClearQueue();
+  }, [stopAndClearQueue]);
 
   const step = useCallback((dir: 1 | -1) => {
     const len = queueRef.current.length;
@@ -951,8 +1011,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (nativeOn.current) {
-      if (playingRef.current) void nativePlayback.pause();
-      else void nativePlayback.resume();
+      if (playingRef.current) {
+        void nativePlayback.pause().catch(() => undefined);
+      } else {
+        void nativePlayback.resume().catch((err) => {
+          playingRef.current = false;
+          setState((current) => ({
+            ...current,
+            status: 'error',
+            error: err instanceof Error ? err.message : '无法恢复播放，请重试',
+          }));
+        });
+      }
       return;
     }
     const audio = getActiveAudio();
@@ -1139,28 +1209,104 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const platform = Capacitor.getPlatform();
     if (platform !== 'android' && platform !== 'ios') return;
-    const time = nativePlayback.addListener('time', (event) => {
-      setState((current) => ({ ...current, currentTime: event.seconds, duration: event.duration || current.duration, status: 'playing' }));
+
+    const confirmNativePlaying = (eventToken: string | undefined, seconds: number, duration: number) => {
+      const pending = pendingNativeMetaRef.current;
+      if (pending && !nativeConfirmedRef.current && (!eventToken || eventToken === pending.playToken)) {
+        nativeConfirmedRef.current = true;
+        playingGen.current = pending.gen;
+        rememberRecent(pending.item);
+        recordTrackPlay(pending.item, pending.gen);
+        startJournal(pending.item, pending.item.durationMs ? Math.max(15, Math.round(pending.item.durationMs / 1000)) : 30);
+        persistResume(queueRef.current, pending.index, seconds > 0 ? seconds : pending.startAtSec, true);
+      }
       playingRef.current = true;
+      setState((current) => ({
+        ...current,
+        currentTime: seconds,
+        duration: duration || current.duration,
+        status: 'playing',
+        error: null,
+      }));
+    };
+
+    const playing = nativePlayback.addListener('playing', (event) => {
+      if (!shouldAcceptNativeEvent({
+        nativeOn: nativeOn.current,
+        activeToken: activeNativeTokenRef.current,
+        eventToken: event.playToken,
+        queueLength: queueRef.current.length,
+      })) return;
+      confirmNativePlaying(event.playToken, event.seconds, event.duration);
     });
-    const ended = nativePlayback.addListener('ended', () => {
+
+    const time = nativePlayback.addListener('time', (event) => {
+      if (!shouldAcceptNativeEvent({
+        nativeOn: nativeOn.current,
+        activeToken: activeNativeTokenRef.current,
+        eventToken: event.playToken,
+        queueLength: queueRef.current.length,
+      })) return;
+      confirmNativePlaying(event.playToken, event.seconds, event.duration);
+      persistResume(queueRef.current, indexRef.current, event.seconds, false);
+    });
+
+    const ended = nativePlayback.addListener('ended', (event) => {
+      if (!shouldAcceptNativeEvent({
+        nativeOn: nativeOn.current,
+        activeToken: activeNativeTokenRef.current,
+        eventToken: event?.playToken,
+        queueLength: queueRef.current.length,
+      })) return;
+      flushJournalDuration();
       if (triggerTrackEndSleepIfArmed()) return;
       stepRef.current(1);
     });
-    const paused = nativePlayback.addListener('paused', () => {
+
+    const paused = nativePlayback.addListener('paused', (event) => {
+      if (!shouldAcceptNativeEvent({
+        nativeOn: nativeOn.current,
+        activeToken: activeNativeTokenRef.current,
+        eventToken: event?.playToken,
+        queueLength: queueRef.current.length,
+      })) return;
       playingRef.current = false;
-      setState((current) => ({ ...current, status: 'paused' }));
+      setState((current) => (current.status === 'idle' ? current : { ...current, status: 'paused' }));
     });
+
+    const error = nativePlayback.addListener('error', (event) => {
+      if (!shouldAcceptNativeEvent({
+        nativeOn: nativeOn.current,
+        activeToken: activeNativeTokenRef.current,
+        eventToken: event?.playToken,
+        queueLength: queueRef.current.length,
+      })) return;
+      nativeOn.current = false;
+      activeNativeTokenRef.current = null;
+      pendingNativeMetaRef.current = null;
+      nativeConfirmedRef.current = false;
+      playingRef.current = false;
+      setState((current) => ({
+        ...current,
+        status: 'error',
+        error: event?.message || '原生播放失败，请重试或重新关联文件',
+      }));
+    });
+
     const skip = nativePlayback.addListener('skip', (event) => {
+      if (queueRef.current.length === 0) return;
       stepRef.current(event.direction === 'prev' ? -1 : 1);
     });
+
     return () => {
+      void playing.then((handle) => handle.remove());
       void time.then((handle) => handle.remove());
       void ended.then((handle) => handle.remove());
       void paused.then((handle) => handle.remove());
+      void error.then((handle) => handle.remove());
       void skip.then((handle) => handle.remove());
     };
-  }, []);
+  }, [flushJournalDuration, persistResume, startJournal]);
 
 
   const islandPaletteRef = useRef<{ accentHex: string; accentRgb: string; secondaryHex: string; secondaryRgb: string } | null>(null);

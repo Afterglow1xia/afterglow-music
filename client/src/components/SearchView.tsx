@@ -59,8 +59,11 @@ export function SearchView({ initialQuery = '', onPlay, onAdd, onAddSource, onIm
     const needle = q.toLocaleLowerCase();
     const hits = library.playlists.filter((pl) => pl.name.toLocaleLowerCase().includes(needle));
     setPlaylistHits(hits);
+    // BIB-49 · 新搜索一开始就清掉上一次的歌曲和提示，加载期间不混用两次结果。
+    setTracks([]);
+    setErrors([]);
     setLoading(true);
-    setMessage('');
+    setMessage('正在搜索“' + q + '”…');
     setNoResultQuery(null);
     try {
       const result = await searchTracks(q);

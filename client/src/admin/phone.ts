@@ -1,5 +1,18 @@
 /** 手机没有本机网页服务时，管理后台仍用同一套页面，数据留在这台设备上。 */
 
+import {
+  importPhoneSources,
+  listPhoneCustomSources,
+  phoneExamples,
+  previewPhoneImport,
+  probePhoneSource,
+  removePhoneCustomSource,
+  savePhoneCustomSource,
+  setPhoneCustomSourceEnabled,
+  testPhoneCustomSource,
+} from '../standalone/phone-sources';
+import type { CustomSourceConfig } from '../../../shared/types';
+
 const TOKEN = 'phone-local';
 const SOURCES = 'feimao.admin.sources';
 const ROOTS = 'feimao.admin.roots';
@@ -38,15 +51,49 @@ function saveTracks(list: PhoneTrack[]): void {
 }
 
 function sources(): PhoneSource[] {
-  const custom = readJson<PhoneSource[]>(SOURCES, []);
+  const custom = listPhoneCustomSources().map((item) => ({
+    ...item,
+    kind: 'custom' as const,
+    searchPath: item.search?.path ?? '',
+    playPath: item.getPlayUrl?.path ?? '',
+    lyricPath: item.getLyric?.path ?? '',
+  }));
   return [
     { id: 'local', name: '本地', enabled: true, baseUrl: '', kind: 'built-in' },
     ...custom,
   ];
 }
 
+/** 「添加音源」页用的 /api/custom-sources 接口，手机上和后台共用同一份配置。 */
+function customSourcesApi(url: URL, method: string, body: Record<string, unknown>): unknown | undefined {
+  const path = url.pathname;
+  if (!path.startsWith('/api/custom-sources')) return undefined;
+  if (path === '/api/custom-sources' && method === 'GET') return { sources: listPhoneCustomSources() };
+  if (path === '/api/custom-sources' && method === 'POST') return { source: savePhoneCustomSource(body) };
+  if (path === '/api/custom-sources/test' && method === 'POST') {
+    const config = (body.config ?? {}) as CustomSourceConfig;
+    return testPhoneCustomSource({ ...config, headers: config.headers ?? {} }, typeof body.keyword === 'string' ? body.keyword : '');
+  }
+  if (path === '/api/custom-sources/examples') return phoneExamples();
+  if (path === '/api/custom-sources/export') return { sources: listPhoneCustomSources() };
+  if (path === '/api/custom-sources/import' && method === 'POST') {
+    const list = Array.isArray(body.sources) ? body.sources : [];
+    importPhoneSources(list, body.replace ? 'overwrite' : 'rename');
+    return { sources: listPhoneCustomSources() };
+  }
+  const one = path.match(/^\/api\/custom-sources\/([^/]+)$/);
+  if (one && method === 'PUT') return { source: savePhoneCustomSource(body, decodeURIComponent(one[1])) };
+  if (one && method === 'DELETE') {
+    removePhoneCustomSource(decodeURIComponent(one[1]));
+    return { ok: true };
+  }
+  return { ok: true };
+}
+
 export function dispatchAdmin(url: URL, method: string, body: Record<string, unknown>): unknown | undefined {
   const path = url.pathname;
+  const customApi = customSourcesApi(url, method, body);
+  if (customApi !== undefined) return customApi;
   if (!path.startsWith('/api/admin/')) return undefined;
   if (path === '/api/admin/bootstrap') return { token: TOKEN, port: 0, localUrl: 'app://admin' };
   if (path === '/api/admin/overview') {
@@ -61,49 +108,39 @@ export function dispatchAdmin(url: URL, method: string, body: Record<string, unk
   if (path === '/api/admin/cache/clear' && method === 'POST') return { freed: 0 };
   if (path === '/api/admin/sources' && method === 'GET') return { sources: sources() };
   if (path === '/api/admin/sources' && method === 'POST') {
-    const custom = readJson<PhoneSource[]>(SOURCES, []);
-    const next: PhoneSource = {
-      id: `c-${crypto.randomUUID().slice(0, 8)}`,
-      name: String(body.name || '未命名'),
-      enabled: body.enabled !== false,
-      baseUrl: String(body.baseUrl || ''),
-      kind: 'custom',
-    };
-    localStorage.setItem(SOURCES, JSON.stringify([next, ...custom]));
-    return { source: next };
+    return { source: { ...savePhoneCustomSource(body), kind: 'custom' } };
   }
   const sourceId = path.match(/^\/api\/admin\/sources\/([^/]+)$/);
   if (sourceId && method === 'PUT') {
-    const custom = readJson<PhoneSource[]>(SOURCES, []).map((item) =>
-      item.id === decodeURIComponent(sourceId[1]) ? { ...item, name: String(body.name || item.name), baseUrl: String(body.baseUrl || item.baseUrl) } : item,
-    );
-    localStorage.setItem(SOURCES, JSON.stringify(custom));
-    return { source: custom.find((item) => item.id === decodeURIComponent(sourceId[1])) };
+    const id = decodeURIComponent(sourceId[1]);
+    const previous = listPhoneCustomSources().find((item) => item.id === id) ?? {};
+    // 编辑时没重新填密钥就保留原来的请求头
+    const headers = body.headers ?? (previous as { headers?: Record<string, string> }).headers ?? {};
+    return { source: { ...savePhoneCustomSource({ ...previous, ...body, headers }, id), kind: 'custom' } };
   }
   if (sourceId && method === 'DELETE') {
-    const id = decodeURIComponent(sourceId[1]);
-    localStorage.setItem(SOURCES, JSON.stringify(readJson<PhoneSource[]>(SOURCES, []).filter((item) => item.id !== id)));
+    removePhoneCustomSource(decodeURIComponent(sourceId[1]));
     return { ok: true };
   }
   const enabled = path.match(/^\/api\/admin\/sources\/([^/]+)\/enabled$/);
   if (enabled && method === 'POST') {
     const id = decodeURIComponent(enabled[1]);
-    const custom = readJson<PhoneSource[]>(SOURCES, []).map((item) => (item.id === id ? { ...item, enabled: Boolean(body.enabled) } : item));
-    localStorage.setItem(SOURCES, JSON.stringify(custom));
+    if (id !== 'local') setPhoneCustomSourceEnabled(id, Boolean(body.enabled));
     return { source: sources().find((item) => item.id === id) };
   }
-  if (path.endsWith('/test') && method === 'POST') {
-    const probe = { ok: false, ms: 0, detail: '手机上的测试需要这个音源能从外网访问' };
-    return { search: probe, play: probe, lyric: probe };
+  const testMatch = path.match(/^\/api\/admin\/sources\/([^/]+)\/test$/);
+  if (testMatch && method === 'POST') return probePhoneSource(decodeURIComponent(testMatch[1]));
+  if (path === '/api/admin/sources/export') return { sources: listPhoneCustomSources(), warning: '默认没有导出密钥字段', secretsIncluded: false };
+  if (path === '/api/admin/sources/preview' && method === 'POST') return previewPhoneImport(body.sources);
+  if (path === '/api/admin/sources/import' && method === 'POST') {
+    const mode = body.mode === 'overwrite' || body.mode === 'rename' ? body.mode : 'skip';
+    return importPhoneSources(body.sources, mode);
   }
-  if (path === '/api/admin/sources/export') return { sources: readJson<PhoneSource[]>(SOURCES, []), warning: '默认没有导出密钥字段', secretsIncluded: false };
-  if (path === '/api/admin/sources/preview') return { create: 0, conflicts: [] as string[] };
-  if (path === '/api/admin/sources/import') return { created: 0, skipped: 0 };
   if (path === '/api/admin/library' && method === 'GET') {
     const q = (url.searchParams.get('q') || '').trim();
     const offset = Number(url.searchParams.get('offset') || 0);
     const limit = Number(url.searchParams.get('limit') || 80);
-    const all = tracks().filter((track) => `${track.title} ${track.artist} ${track.album}`.includes(q));
+    const all = tracks().filter((track) => `${track.title} ${track.artist} ${track.album}`.toLocaleLowerCase().includes(q.toLocaleLowerCase()));
     return { total: all.length, tracks: all.slice(offset, offset + limit).map((track) => ({ ...track, hasCover: false, duplicate: false })) };
   }
   if (path === '/api/admin/library/roots') return { roots: readJson<string[]>(ROOTS, []) };

@@ -420,7 +420,11 @@ function MobileSearch({ onAddSource, onImportLocal, onOpenPlaylist }: { onAddSou
     const id = ++seq.current;
     const needle = q.toLocaleLowerCase();
     const hits = library.playlists.filter((pl) => pl.name.toLocaleLowerCase().includes(needle));
+    // BIB-49 · 新搜索一开始就清掉上一次的歌曲和提示，加载期间不混用两次结果。歌单命中按本次关键词算。
+    setTracks([]);
     setPlaylistHits(hits);
+    setNoResult(false);
+    setMessage('正在搜索“' + q + '”…');
     setLoading(true);
     try {
       const result = await searchTracks(q);
