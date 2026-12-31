@@ -4865,3 +4865,17 @@ html[data-ag-color-mode] .ag-mobile .ag-quick5 .ag-quick5-item > span {
     color: rgb(var(--ag-rgb)) !important;
   }
 }
+
+/* 桌面浅色歌词：缩小底部渐隐范围，保证当前歌词清晰 */
+@media (min-width: 761px) {
+  html[data-ag-color-mode='light'] .player-panel.open .player-lyrics .lyric-scroll {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 3%, #000 95%, transparent 100%) !important;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 3%, #000 95%, transparent 100%) !important;
+  }
+  html[data-ag-color-mode='light'] .player-panel.open .player-lyrics .lyric-sheet .verse.on :is(.verse-text-original, .verse-word, .verse-word.lit) {
+    background-image: none !important;
+    color: #171b29 !important;
+    -webkit-text-fill-color: #171b29 !important;
+    filter: none !important;
+  }
+}
