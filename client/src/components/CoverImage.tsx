@@ -1,5 +1,5 @@
 import type { ImgHTMLAttributes } from 'react';
-import { generatedCover, useUnifiedCover } from '../covers/unified';
+import { generatedCover, trackCoverSeed, useUnifiedCover } from '../covers/unified';
 
 interface Props extends ImgHTMLAttributes<HTMLImageElement> {
   source: string;
@@ -19,7 +19,7 @@ export function CoverImage({ source, trackId, title, artist, alt = '', onError, 
       data-cover-kind={art.fallback ? 'generated' : 'real'}
       data-cover-track={source + ':' + trackId}
       onError={(event) => {
-        const fallback = generatedCover(title);
+        const fallback = generatedCover(trackCoverSeed({ source, trackId, title, artist }));
         if (event.currentTarget.getAttribute('src') !== fallback) {
           event.currentTarget.src = fallback;
           event.currentTarget.dataset.coverKind = 'generated';

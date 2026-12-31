@@ -23,21 +23,34 @@ export function coverHue(text: string): number {
   return (h >>> 0) % 360;
 }
 
-/** 没有真实封面时，按歌名生成低饱和渐变封面。不随主题变化。 */
-export function generatedCover(title: string): string {
-  const h = coverHue(title.trim());
+/** 所有位置共用的插画封面：月亮与远近山丘，色相按曲目 id 变化。 */
+export function generatedCover(seed: string): string {
+  const h = coverHue(seed.trim());
+  const c = (dh: number, sat: number, light: number) => 'hsl(' + ((h + dh + 360) % 360) + ',' + sat + '%,' + light + '%)';
+  const moonX = 150 + (h % 110);
+  const moonY = 125 + (h % 37);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">' +
-    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="hsl(' + h + ',35%,62%)"/>' +
-    '<stop offset="1" stop-color="hsl(' + ((h + 30) % 360) + ',30%,42%)"/>' +
-    '</linearGradient></defs>' +
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="0.35" y2="1">' +
+    '<stop offset="0" stop-color="' + c(0, 42, 76) + '"/>' +
+    '<stop offset="1" stop-color="' + c(24, 40, 61) + '"/></linearGradient>' +
+    '<radialGradient id="m"><stop offset="0" stop-color="#fffaf0" stop-opacity=".5"/>' +
+    '<stop offset="1" stop-color="#fffaf0" stop-opacity="0"/></radialGradient></defs>' +
     '<rect width="400" height="400" fill="url(#g)"/>' +
-    '<g transform="translate(110 110) scale(7.5)" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M9 17.5V6.4l9-1.9v10.6"/>' +
-    '<circle cx="6.9" cy="17.6" r="2.2" fill="#fff" fill-opacity=".85" stroke="none"/>' +
-    '<circle cx="15.9" cy="15.2" r="2.2" fill="#fff" fill-opacity=".85" stroke="none"/>' +
-    '</g></svg>';
+    '<circle cx="' + moonX + '" cy="' + moonY + '" r="112" fill="url(#m)"/>' +
+    '<circle cx="' + moonX + '" cy="' + moonY + '" r="49" fill="#fff8eb" fill-opacity=".92"/>' +
+    '<path d="M0 260 C70 205 123 190 190 232 S310 280 400 210 L400 400 H0Z" fill="' + c(12, 32, 53) + '"/>' +
+    '<path d="M0 315 C90 260 155 265 230 305 S340 335 400 285 L400 400 H0Z" fill="' + c(24, 32, 43) + '"/>' +
+    '<path d="M0 365 C110 310 220 325 300 350 S370 350 400 335 L400 400 H0Z" fill="' + c(34, 32, 33) + '"/>' +
+    '<circle cx="65" cy="88" r="3" fill="#fff" fill-opacity=".7"/>' +
+    '<circle cx="335" cy="75" r="2.5" fill="#fff" fill-opacity=".65"/>' +
+    '<circle cx="315" cy="145" r="2" fill="#fff" fill-opacity=".5"/>' +
+    '</svg>';
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+export function trackCoverSeed(track: CoverTrack): string {
+  const id = track.sourceTrackId || track.trackId;
+  return id ? track.source + ':' + id : track.title;
 }
 
 type Result = UnifiedCover;
@@ -62,13 +75,13 @@ function keyOf(r: CoverRequest): string {
 /** 统一封面：内嵌 / 同目录封面（服务端 /api/cover）→ 在线专辑图 → 按歌名生成的渐变。 */
 export function getCover(track: CoverTrack): Promise<Result> {
   const r = requestOf(track);
-  if (!r.source || !r.trackId) return Promise.resolve({ url: generatedCover(r.title), fallback: true });
+  if (!r.source || !r.trackId) return Promise.resolve({ url: generatedCover(r.trackId ? keyOf(r) : r.title), fallback: true });
   const key = keyOf(r);
   const existing = pending.get(key);
   if (existing) return existing;
   const p = resolveCover(r)
-    .then((art) => (art.fallback ? { url: generatedCover(r.title), fallback: true } : art))
-    .catch(() => ({ url: generatedCover(r.title), fallback: true }))
+    .then((art) => (art.fallback ? { url: generatedCover(r.trackId ? keyOf(r) : r.title), fallback: true } : art))
+    .catch(() => ({ url: generatedCover(r.trackId ? keyOf(r) : r.title), fallback: true }))
     .then((art) => {
       settled.set(key, art);
       return art;
@@ -79,7 +92,7 @@ export function getCover(track: CoverTrack): Promise<Result> {
 
 export function peekCover(track: CoverTrack): Result {
   const r = requestOf(track);
-  return settled.get(keyOf(r)) ?? { url: generatedCover(r.title), fallback: true };
+  return settled.get(keyOf(r)) ?? { url: generatedCover(r.trackId ? keyOf(r) : r.title), fallback: true };
 }
 
 const listeners = new Set<() => void>();

@@ -119,8 +119,6 @@ export function ContinueCard({ recent, compact = false }: { recent: QueueItem[];
 
 /* ===================== BIB-45 r2 ===================== */
 import { CoverImage } from '../components/CoverImage';
-import { coverHue } from '../covers/unified';
-import { getPlaylist } from '../api';
 import { useLibrary } from './library';
 
 /** 首页封面：与播放栏、迷你条共用统一解析。 */
@@ -140,56 +138,6 @@ export function ArtCover({
   return <CoverImage className={className} source={source} trackId={trackId} title={title} artist={artist} alt="" />;
 }
 
-/** 歌单封面：前 4 首拼成 2×2；不足 4 张用第一首补齐；空歌单按歌单 id 生成渐变。 */
-function PlaylistCover({ id, trackCount, first }: { id: string; trackCount: number; first: CoverInfo }) {
-  const [tracks, setTracks] = useState<Array<{ source: string; sourceTrackId: string; title: string; artist: string }> | null>(null);
-  useEffect(() => {
-    let stop = false;
-    if (trackCount === 0) {
-      setTracks([]);
-      return;
-    }
-    void getPlaylist(id).then((detail) => {
-      if (!stop) setTracks(detail.playlist.tracks.slice(0, 4));
-    }).catch(() => {
-      if (!stop) setTracks([]);
-    });
-    return () => { stop = true; };
-  }, [id, trackCount]);
-
-  const list = tracks && tracks.length > 0
-    ? tracks
-    : first
-      ? [{ source: first.source, sourceTrackId: first.trackId, title: first.title, artist: first.artist }]
-      : [];
-
-  if (list.length === 0) {
-    const h = coverHue(id);
-    return (
-      <span className="ag-hpl-cover ag-pl-empty" style={{ '--pl-h': h } as CSSProperties} aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20">
-          <path d="M9 17.5V6.4l9-1.9v10.6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="6.9" cy="17.6" r="2.2" fill="currentColor" />
-          <circle cx="15.9" cy="15.2" r="2.2" fill="currentColor" />
-        </svg>
-      </span>
-    );
-  }
-  // 不足 4 首：用第一首的封面，避免拼图里重复同一张图
-  if (list.length < 4) {
-    const t = list[0];
-    return <CoverImage className="ag-hpl-cover" source={t.source} trackId={t.sourceTrackId} title={t.title} artist={t.artist} alt="" />;
-  }
-  return (
-    <span className="ag-hpl-cover ag-pl-mosaic" aria-hidden="true">
-      {[0, 1, 2, 3].map((i) => {
-        const t = list[i] ?? list[0];
-        return <CoverImage key={i} source={t.source} trackId={t.sourceTrackId} title={t.title} artist={t.artist} alt="" />;
-      })}
-    </span>
-  );
-}
-
 export type ContinueTarget = { source: string; sourceTrackId: string } | null;
 
 /** 与 ContinueCard 相同的选取规则（只读，不改播放逻辑）。 */
@@ -204,7 +152,8 @@ export function excludeContinue(list: QueueItem[], target: ContinueTarget): Queu
   return list.filter((t) => !sameTrack(t, target));
 }
 
-type CoverInfo = { source: string; trackId: string; title: string; artist: string } | undefined;
+type CoverInfo = PlaylistCoverInfo;
+import { PlaylistCover, type CoverInfo as PlaylistCoverInfo } from '../components/PlaylistCover';
 
 /** 首页顶部右侧「我的歌单」：封面小方块；没有歌单时给一个「新建歌单」。 */
 export function HomePlaylists({
