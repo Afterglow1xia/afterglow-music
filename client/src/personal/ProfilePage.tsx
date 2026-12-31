@@ -10,6 +10,7 @@ import { useUiConfig, type ModuleId } from './uiConfigStore';
 import { updateDspSettings, type ReverbMode } from '../audio/dspEngine';
 import { ZoneColorPanel } from './ZoneColorPanel';
 import { CoverAlchemyCard } from './CoverAlchemyCard';
+import { ThemePresetGrid } from './ThemePresetGrid';
 import { SoundStagePanel } from '../components/SoundStagePanel';
 import { LyricLayoutPicker } from '../pure/LyricLayoutPicker';
 import { CoverSetting } from '../covers/CoverSetting';
@@ -130,7 +131,6 @@ export function ProfilePage({ onImportLocal, onAddSource, compact = false, onNav
     capsules,
     updateProfile,
     updateTheme,
-    setThemePreset,
     updatePurePrefs,
     updateCapsuleNote,
     deleteCapsule,
@@ -684,31 +684,7 @@ export function ProfilePage({ onImportLocal, onAddSource, compact = false, onNav
                     <strong>整套主题</strong>
                     <small>一键切换，背景、卡片、导航栏、播放栏与文字全部跟随</small>
                   </div>
-                  <div className="pf-theme-grid pfc-theme-grid">
-                    {THEME_PRESETS.map((preset) => {
-                      const on = theme.presetId === preset.id;
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          className={on ? 'pf-theme-card on' : 'pf-theme-card'}
-                          aria-pressed={on}
-                          onClick={() => setThemePreset(preset.id)}
-                        >
-                          <span
-                            className="pf-theme-swatch is-chip"
-                            style={{ background: preset.swatch[0] }}
-                          >
-                            <i style={{ background: preset.swatch[1] }} />
-                            <i style={{ background: preset.swatch[2] }} />
-                          </span>
-                          <span className="pf-theme-meta">
-                            <strong>{preset.name}</strong>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <ThemePresetGrid className="pf-theme-grid pfc-theme-grid" />
 
                   <CoverAlchemyCard compact />
 
@@ -807,7 +783,7 @@ export function ProfilePage({ onImportLocal, onAddSource, compact = false, onNav
                   <div className="pf-pure-prefs pfc-card">
                     <div className="pf-pref-group">
                       <span className="pf-pref-label">纯享默认舞台形态</span>
-                      <div className="pf-chip-row">
+                      <div className="pf-chip-row pf-seg" role="radiogroup" aria-label="纯享默认舞台形态">
                         {STAGE_MODE_OPTIONS.map((opt) => (
                           <button key={opt.id} type="button" className={purePrefs.stageMode === opt.id ? 'pf-chip on' : 'pf-chip'} onClick={() => updatePurePrefs({ stageMode: opt.id })}>{opt.label}</button>
                         ))}
@@ -823,7 +799,7 @@ export function ProfilePage({ onImportLocal, onAddSource, compact = false, onNav
                     </div>
                     <div className="pf-pref-group">
                       <span className="pf-pref-label">动感旋律可视化</span>
-                      <div className="pf-chip-row">
+                      <div className="pf-chip-row pf-seg" role="radiogroup" aria-label="动感旋律可视化">
                         {VISUALIZER_OPTIONS.map((opt) => (
                           <button key={opt.id} type="button" className={purePrefs.visualizer === opt.id ? 'pf-chip on' : 'pf-chip'} onClick={() => updatePurePrefs({ visualizer: opt.id })}>{opt.label}</button>
                         ))}

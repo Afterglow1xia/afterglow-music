@@ -213,24 +213,22 @@ export function TrackRows({
               {home ? (
                 <small>{track.artist}{track.album ? <span className="ag-home-album-inline"> · {track.album}</span> : null}</small>
               ) : (
-                <small>{track.artist}</small>
+                <small>{[track.artist, track.album].filter(Boolean).join(' · ')}</small>
               )}
             </span>
-            {(!home || track.album) && <span className="song-album">{track.album || (home ? '' : track.sourceName)}</span>}
-            {home && !track.album && <span className="song-album" aria-hidden="true" />}
-            {!home && <CategoryTag track={track} />}
             <span className="song-time">{formatDuration(track.durationMs)}</span>
+            {!home && <CategoryTag track={track} />}
             <span
-              className="song-add song-next"
+              className={home ? 'song-add song-next song-more-dots' : 'song-add song-next'}
               title={search ? '加入歌单' : '下一首播放'}
-              aria-label={search ? `加入歌单 ${track.title}` : `下一首播放 ${track.title}`}
+              aria-label={home ? `更多操作 ${track.title}` : search ? `加入歌单 ${track.title}` : `下一首播放 ${track.title}`}
               onClick={(event) => {
                 event.stopPropagation();
                 if (search) onAdd?.(track);
                 else player.playNext(track);
               }}
             >
-              {search ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg> : <><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+              {search ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg> : home ? <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" /><circle cx="12" cy="12" r="1.7" fill="currentColor" /><circle cx="18.5" cy="12" r="1.7" fill="currentColor" /></svg> : <><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
                 <path d="M5 7h10M5 12h10M5 17h6M16 14v6M13 17h6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg></>}
             </span>

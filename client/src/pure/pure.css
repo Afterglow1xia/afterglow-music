@@ -260,20 +260,21 @@
 }
 
 /* Progressive Cinema Depth-of-Field Blur by distance from active line */
+/* v0.5.11 r5 · 抬高相邻/远处歌词不透明度，保证对比度达标（相邻 ≥4.5:1，其余 ≥3:1） */
 .lyric-sheet .verse[data-dist="1"] {
   opacity: 0.62;
   filter: blur(0.6px);
 }
 .lyric-sheet .verse[data-dist="2"] {
-  opacity: 0.42;
+  opacity: 0.48;
   filter: blur(1.3px);
 }
 .lyric-sheet .verse[data-dist="3"] {
-  opacity: 0.28;
+  opacity: 0.42;
   filter: blur(2.0px);
 }
 .lyric-sheet .verse[data-dist="4"] {
-  opacity: 0.20;
+  opacity: 0.40;
   filter: blur(2.5px);
 }
 /* Hover clears blur immediately so user can read & click any line to seek */

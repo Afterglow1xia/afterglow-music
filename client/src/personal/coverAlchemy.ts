@@ -5,7 +5,7 @@
  */
 
 import { resolveCover } from '../covers/resolve';
-import { hexToRgb, isLightHex, mix, rgbToHex, accentForText, contrastRatio, DEFAULT_ALBUM_PALETTE, type AlbumThemePalette } from './colorEngine';
+import { hexToRgb, isLightHex, mix, rgbToHex, accentForText, contrastRatio, clampAutomaticAccent, DEFAULT_ALBUM_PALETTE, type AlbumThemePalette } from './colorEngine';
 
 export type AlchemyPersonality = 'darkroom' | 'morandi' | 'cyber' | 'paper';
 
@@ -230,9 +230,10 @@ export function buildAlbumPalette(sw: CoverSwatches): AlbumThemePalette {
   const horizonB = hslToHex((h1 + 26) % 360, clamp(sBase * 0.98, 0.66, 0.82), isCool1 ? 0.72 : 0.68);
   const horizonC = hslToHex(h2, clamp(sBase * 0.94, 0.64, 0.80), isCool2 ? 0.74 : 0.70);
 
-  // Crisp whole-app accents tuned for Light (经典白) vs Dark surfaces
-  const accentLight = hslToHex(h1, clamp(sBase * 1.02, 0.64, 0.82), 0.46);
-  const accentDark = hslToHex(h1, clamp(sBase * 1.05, 0.70, 0.86), isCool1 ? 0.68 : 0.64);
+  // v0.5.11 r5 · 低饱和专辑强调色：浅色主题压到 S≤45%、L 55–62%（本例 ≈ hsl(248 42% 58%)），
+  // 深色主题统一到 hsl(H 55% 72%)。只影响随专辑自动提取的强调色，从不改动用户手动自定义 RGB。
+  const accentLight = hslToHex(h1, clamp(sBase * 0.52, 0.30, 0.45), 0.58);
+  const accentDark = hslToHex(h1, 0.55, 0.72);
 
   return {
     primary,
@@ -338,7 +339,11 @@ export function mapSwatchesToZones(sw: CoverSwatches, personality: AlchemyPerson
       break;
     }
   }
-  z.accentColor = ensureAccentOnCanvas(z.accentColor, z.canvasBg);
+  // 提取整套配色属于自动配色：最终写入前同样应用低饱和自动强调色钳制
+  z.accentColor = clampAutomaticAccent(
+    ensureAccentOnCanvas(z.accentColor, z.canvasBg),
+    isLightHex(z.canvasBg),
+  );
   z.lyricColor = accentForText(z.lyricColor, z.canvasBg);
   return z;
 }

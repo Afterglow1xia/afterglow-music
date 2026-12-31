@@ -213,6 +213,62 @@ export function rgbToHex(r: number, g: number, b: number): string {
   return `#${c(r)}${c(g)}${c(b)}`;
 }
 
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+  else if (max === gn) h = (bn - rn) / d + 2;
+  else h = (rn - gn) / d + 4;
+  return [((h * 60) % 360 + 360) % 360, s, l];
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const hh = ((h % 360) + 360) % 360;
+  const ss = Math.max(0, Math.min(1, s));
+  const ll = Math.max(0, Math.min(1, l));
+  const c = (1 - Math.abs(2 * ll - 1)) * ss;
+  const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
+  const m = ll - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hh < 60) [r, g, b] = [c, x, 0];
+  else if (hh < 120) [r, g, b] = [x, c, 0];
+  else if (hh < 180) [r, g, b] = [0, c, x];
+  else if (hh < 240) [r, g, b] = [0, x, c];
+  else if (hh < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
+/**
+ * v0.5.11 r5 follow-up · 自动强调色钳制：
+ * - 浅色主题：饱和度 ≤ 45%，明度 55%–62%
+ * - 深色主题：饱和度 ≤ 55%，明度 72%
+ * - 保留色相；灰度/中性色（几乎无彩度）保持不变
+ * - 只应用于自动/专辑提取的强调色；手动自定义 RGB 与手动区域强调色不经过此函数
+ */
+export function clampAutomaticAccent(hex: string, light: boolean): string {
+  if (!isHexColor(hex)) return hex;
+  const normalized = hex.toLowerCase();
+  const [r, g, b] = hexToRgb(normalized);
+  const [h, s, l] = rgbToHsl(r, g, b);
+  // 灰度 / 接近中性的颜色保留原样，不强行染色或改变明度
+  if (s < 0.04 || Math.max(r, g, b) - Math.min(r, g, b) <= 8) return normalized;
+  if (light) {
+    return hslToHex(h, Math.min(s, 0.45), Math.max(0.55, Math.min(0.62, l)));
+  }
+  return hslToHex(h, Math.min(s, 0.55), 0.72);
+}
+
 export function rgba(hex: string, alpha: number): string {
   const [r, g, b] = hexToRgb(hex);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
@@ -353,7 +409,13 @@ export function resolvePalette(theme: ThemeLike, zones: Partial<ZoneColors>): Re
   const navBg = pick(zones.navBg, canvasCustom ? (canvasLight ? derive('#ffffff', 0.7) : derive('#ffffff', 0.05)) : preset.navBg);
   const playbarBg = pick(zones.playbarBg, canvasCustom ? (canvasLight ? derive('#ffffff', 0.78) : derive('#ffffff', 0.09)) : preset.playbarBg);
 
-  const accent = pick(zones.accentColor, isHexColor(theme.customAccent) ? theme.customAccent!.toLowerCase() : preset.accent);
+  const manualAccent = isHexColor(zones.accentColor) || isHexColor(theme.customAccent);
+  const rawAccent = pick(
+    zones.accentColor,
+    isHexColor(theme.customAccent) ? theme.customAccent!.toLowerCase() : preset.accent,
+  );
+  // 自动（预设 / 专辑提取）强调色统一在最终生效处钳制；手动主色原样保留
+  const accent = manualAccent ? rawAccent : clampAutomaticAccent(rawAccent, canvasLight);
   const aura2 = pick(zones.aura2Color, preset.rose);
   const lyricBase = pick(zones.lyricColor, accent === preset.accent ? preset.lyricColor : accent);
   const text = pick(zones.textColor, '');
@@ -411,7 +473,8 @@ export function applyUnifiedPalette(
   // BIB-43：用户手动指定的主色（自定义 RGB / 区域主色）优先于「随专辑封面变色」，直到用户重置。
   const manualAccent = isHexColor(zones.accentColor) || isHexColor(theme.customAccent);
   const accentOverlay = manualAccent ? null : overlay;
-  const effectiveAccent = accentOverlay ? (light ? accentOverlay.accentLight : accentOverlay.accentDark) : p.accent;
+  const rawEffectiveAccent = accentOverlay ? (light ? accentOverlay.accentLight : accentOverlay.accentDark) : p.accent;
+  const effectiveAccent = manualAccent ? rawEffectiveAccent : clampAutomaticAccent(rawEffectiveAccent, light);
   const effectiveAura2 = accentOverlay
     ? (light ? mix(accentOverlay.secondary, '#ffffff', 0.16) : accentOverlay.horizonB)
     : manualAccent && overlay && !isHexColor(zones.aura2Color)
@@ -433,8 +496,8 @@ export function applyUnifiedPalette(
     horizonA: p.accent,
     horizonB: p.aura2,
     horizonC: mix(p.aura2, '#ffffff', 0.25),
-    accentLight: p.accent,
-    accentDark: p.accent,
+    accentLight: effectiveAccent,
+    accentDark: effectiveAccent,
     source: 'default',
   };
   const [pr1, pg1, pb1] = hexToRgb(albumVis.primary);

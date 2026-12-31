@@ -266,7 +266,9 @@ html[data-ui-spin="off"] .play-vinyl-hole {
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
-  background: rgba(6, 5, 10, 0.20);
+  background: rgba(20, 16, 30, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   animation: ag-cz-fade 0.2s ease;
 }
 @keyframes ag-cz-fade {
@@ -824,7 +826,9 @@ html[data-ui-spin="off"] .play-vinyl-hole {
   .ag-customizer-backdrop {
     align-items: flex-end;
     justify-content: center;
-    background: rgba(6, 5, 10, 0.46);
+    background: rgba(20, 16, 30, 0.16);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
   .ag-customizer-drawer {
     width: 100%;
@@ -2424,4 +2428,45 @@ select {
 
 .ag-atmo-pill:active {
   transform: scale(0.95);
+}
+
+/* ===== v0.5.11 r5 · iOS 风格分段控件（3/4 选项选择器统一） ===== */
+.ag-cz-seg,
+.ag-cz-seg-2,
+.ag-cz-seg-3 {
+  gap: 2px !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  border: 0 !important;
+  background: rgba(var(--ag-polish-text, 20, 24, 36), 0.05) !important;
+  box-shadow: none !important;
+}
+.ag-cz-seg-btn {
+  height: 30px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: rgb(var(--ag-polish-text, 20, 24, 36)) !important;
+  opacity: 0.62;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transition: opacity 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.ag-cz-seg-btn:hover {
+  opacity: 0.9;
+  background: transparent !important;
+}
+.ag-cz-seg-btn.is-active {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: rgba(20, 24, 36, 0.92) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+html[data-ag-color-mode='dark'] .ag-cz-seg-btn {
+  color: #ffffff !important;
+}
+html[data-ag-color-mode='dark'] .ag-cz-seg-btn.is-active {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
 }

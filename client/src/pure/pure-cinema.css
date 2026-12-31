@@ -10,7 +10,7 @@
 /* ---------- 1. Optical Afterglow Aurora Backdrop ---------- */
 html .pure,
 html[data-ag-color-mode='light'] .pure {
-  background: #0b0c14 !important;
+  background: #14121f !important;
   color: #fff9f2 !important;
   color-scheme: dark;
   --accent: var(--ag-album-hud-accent, #f28a5b);
@@ -28,7 +28,7 @@ html[data-ag-color-mode='light'] .pure .ag-fluid-mesh {
   background:
     radial-gradient(95% 75% at 18% 14%, rgba(var(--ag-album-primary-rgb, 200, 109, 66), 0.18) 0%, transparent 62%),
     radial-gradient(90% 80% at 86% 84%, rgba(var(--ag-album-secondary-rgb, 42, 77, 122), 0.24) 0%, transparent 64%),
-    #0b0c14 !important;
+    #14121f !important;
   transition: background 550ms cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 0;
 }
@@ -775,4 +775,21 @@ html[data-ag-color-mode='light'] html[data-ag-color-mode] .pure .ag-fluid-mesh-o
 }
 html[data-ag-color-mode='light'] html[data-ag-color-mode] .pure .ambient-flow {
   opacity: 0.6 !important;
+}
+
+/* v0.5.11 r5 · 浅色主题：右下角黄光用强调色晕染并压到 .4 不透明度 */
+html[data-ag-color-mode='light'] .pure .ag-mesh-orb-2 {
+  background: radial-gradient(circle, var(--mesh-orb-1, #c86d42) 0%, transparent 68%) !important;
+  opacity: 0.4 !important;
+}
+
+/* v0.5.11 r5 · 纯享歌词对比度：非当前行与注音/翻译行提亮，保证相邻 ≥4.5:1、其余 ≥3:1 */
+html[data-ag-color-mode] .pure .lyric-sheet .verse:not(.on) .verse-text-original,
+html[data-ag-color-mode] .pure .lyric-sheet .verse:not(.on) .verse-word:not(.lit) {
+  color: rgba(255, 244, 234, 0.92) !important;
+  -webkit-text-fill-color: rgba(255, 244, 234, 0.92) !important;
+}
+html[data-ag-color-mode] .pure .lyric-sheet .verse:not(.on) :is(.verse-text-translation, .verse-text-romanization) {
+  color: rgba(240, 228, 218, 0.9) !important;
+  -webkit-text-fill-color: rgba(240, 228, 218, 0.9) !important;
 }

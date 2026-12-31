@@ -1843,11 +1843,15 @@ html[data-ag-color-mode='dark'] .sources-page .psync-card {
 /* 界面自定义抽屉：盖在播放栏之上，内容留白对称 */
 .ag-customizer-backdrop {
   z-index: 200 !important;
-  background: rgba(20, 16, 14, 0.28) !important;
+  background: rgba(20, 16, 30, 0.16) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
 html[data-ag-color-mode='light'] .ag-customizer-backdrop,
 html[data-ag-color-mode='dark'] .ag-customizer-backdrop {
-  background: rgba(20, 16, 14, 0.28) !important;
+  background: rgba(20, 16, 30, 0.16) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
 .ag-customizer-drawer .ag-cz-body {
   padding: 14px 20px 32px !important;
@@ -3955,8 +3959,9 @@ html[data-ag-color-mode] .playlist-browser.is-detail-page .cat-bar {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
-  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  scroll-padding-inline: 20px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
 }
 @media (max-width: 760px) {
   html[data-ag-color-mode] .pl-hero { padding: 0 0 12px; }
@@ -4140,7 +4145,7 @@ html[data-ag-color-mode] .m-now .vinyl-slot .now-meta {
   flex: 0 0 auto;
   align-self: stretch;
   margin: 32px 0 0;
-  text-align: left;
+  text-align: center;
   max-width: 100%;
   min-width: 0;
 }
@@ -4201,8 +4206,8 @@ html[data-ag-color-mode='light'] :is(.player-panel.open, .m-now) .verse :is(.ver
 }
 html[data-ag-color-mode='light'] :is(.player-panel.open, .m-now) :is(.now-meta p, .time, .verse-text-translation, .verse-text-romanization),
 html[data-ag-color-mode='light'] :is(.player-panel.open, .m-now) .verse :is(.verse-text-translation, .verse-text-romanization) {
-  color: rgba(20, 24, 36, 0.64) !important;
-  -webkit-text-fill-color: rgba(20, 24, 36, 0.64) !important;
+  color: rgba(20, 24, 36, 0.62) !important;
+  -webkit-text-fill-color: rgba(20, 24, 36, 0.62) !important;
 }
 html[data-ag-color-mode='light'] :is(.player-panel.open, .m-now) .verse :is(.verse-text-original, .verse-word) {
   color: rgba(20, 24, 36, 0.82) !important;
@@ -4488,7 +4493,7 @@ html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-se
   font-weight: 600 !important;
   color: rgb(var(--ag-polish-text)) !important;
   -webkit-text-fill-color: currentColor !important;
-  opacity: 0.55 !important;
+  opacity: 0.85 !important;
 }
 html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-sec-head small, .pfc-pane-title small, .ca-auto-row small, .ca-desc, .pfc-card small, .pfc-menu-row small, .pfc-hint, .zc-meta small, .ag-cz-font-hint, .ag-cz-switch-row small) {
   font-size: 12px !important;
@@ -4712,8 +4717,9 @@ html[data-ag-color-mode] .playlist-browser.is-detail-page .cat-bar {
   max-width: 100%;
   padding-right: 28px !important;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
-  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  scroll-padding-inline: 20px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
 }
 html[data-ag-color-mode] .playlist-browser.is-detail-page .cat-bar::-webkit-scrollbar { display: none; }
 html[data-ag-color-mode] .playlist-browser.is-detail-page .cat-bar > * { flex-shrink: 0; }
@@ -4920,5 +4926,376 @@ html[data-ag-color-mode] :is(.ag-switch.on, .gold-switch.on, .ca-switch.on, .ss-
   html[data-ag-color-mode='dark'] .player-panel.open .player-lyrics .lyric-scroll {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 3%, #000 95%, transparent 100%) !important;
     mask-image: linear-gradient(to bottom, transparent 0%, #000 3%, #000 95%, transparent 100%) !important;
+  }
+}
+
+/* ===== v0.5.11 r5：播放键保持实心；搜索与播放全部改为 tonal；提取配色改为次级按钮 ===== */
+html[data-ag-color-mode] :is(.ag-app, .ag-mobile, .m-shell, body) :is(.ag-search-view .search-row > button[type='submit'], .ag-mobile-search .m-search > button[type='submit'], .playlist-browser .pl-primary) {
+  background: rgba(var(--ag-rgb), 0.14) !important;
+  color: var(--ag-accent-ink, rgb(var(--ag-rgb))) !important;
+  -webkit-text-fill-color: var(--ag-accent-ink, rgb(var(--ag-rgb))) !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] :is(.ag-app, .ag-mobile, .m-shell, body) :is(.ag-search-view .search-row > button[type='submit'], .ag-mobile-search .m-search > button[type='submit'], .playlist-browser .pl-primary):hover:not(:disabled) {
+  background: rgba(var(--ag-rgb), 0.22) !important;
+  filter: none !important;
+}
+html[data-ag-color-mode] :is(.ag-app, .ag-mobile, .m-shell, body) :is(.ag-customizer-drawer, .pfc-settings) .ca-card button.ca-extract {
+  align-self: center;
+  width: auto !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 22px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(var(--ag-rgb), 0.16) !important;
+  border-radius: 12px !important;
+  background: rgba(var(--ag-rgb), 0.12) !important;
+  color: var(--ag-accent-ink, rgb(var(--ag-rgb))) !important;
+  -webkit-text-fill-color: var(--ag-accent-ink, rgb(var(--ag-rgb))) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+}
+html[data-ag-color-mode] :is(.ag-app, .ag-mobile, .m-shell, body) :is(.ag-customizer-drawer, .pfc-settings) .ca-card button.ca-extract:hover:not(:disabled) {
+  background: rgba(var(--ag-rgb), 0.2) !important;
+}
+
+/* ===== v0.5.11 r5 · 设置抽屉最小字号 12px（深浅一致） ===== */
+html[data-ag-color-mode] .ag-customizer-drawer :is(small, .ag-cz-sub-head small, .ag-cz-mod-toggle small, .ag-cz-mod-info small, .ag-cz-font-meta, .ag-cz-font-hint, .ag-cz-starter-chip, .ag-cz-starters-bar > span) {
+  font-size: 12px !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-font-hint code {
+  font-size: 12px !important;
+}
+
+/* ===== v0.5.11 r5 · 手机设置：整套主题色块改为 2 行 × 4 列网格 ===== */
+@media (max-width: 760px) {
+  html[data-ag-color-mode] .pfc-settings .pf-theme-grid.pfc-theme-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    column-gap: 16px !important;
+    row-gap: 16px !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    justify-content: stretch !important;
+  }
+  html[data-ag-color-mode] .pfc-settings .pf-theme-grid.pfc-theme-grid .pf-theme-card {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  html[data-ag-color-mode] .pfc-settings .pf-theme-grid.pfc-theme-grid :is(.pf-theme-meta, .pf-theme-meta strong) {
+    font-size: 12px !important;
+    opacity: 0.65;
+  }
+}
+
+/* ===== v0.5.11 r5 follow-up · 设置抽屉统一组件 / 分段控件 / 最小字号 ===== */
+
+/* 整套主题：手机与桌面共用 7 个圆形预设 + 自定义主色（4 列 × 2 行，60px 列，16px 间距居中） */
+html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid,
+html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, 60px) !important;
+  column-gap: 16px !important;
+  row-gap: 16px !important;
+  justify-content: center !important;
+  align-items: start !important;
+  overflow: visible !important;
+  padding: 4px 0 6px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid > .pf-theme-card,
+html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid .pf-theme-card {
+  box-sizing: border-box !important;
+  position: relative;
+  flex: 0 0 60px !important;
+  width: 60px !important;
+  min-width: 60px !important;
+  max-width: 60px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 4px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  text-align: center !important;
+  cursor: pointer;
+}
+html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid .pf-theme-swatch.is-chip {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  border-radius: 50% !important;
+}
+html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid .pf-theme-meta,
+html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid .pf-theme-meta strong {
+  display: block !important;
+  width: 60px !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 16px !important;
+  white-space: nowrap !important;
+  opacity: 0.65 !important;
+  color: rgb(var(--ag-polish-text)) !important;
+}
+html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid .pf-theme-custom {
+  overflow: visible !important;
+}
+html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid .pf-theme-color-input {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 3;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+}
+html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid .pf-theme-swatch-custom {
+  box-shadow: inset 0 0 0 1px rgba(var(--ag-polish-text), 0.18) !important;
+}
+
+/* iOS 风格分段控件：所有互斥 3/4 选项统一为 10px 轨道 + 白色选中块 */
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg, .ag-cz-seg-2, .ag-cz-seg-3, .ag-cz-seg-4, .ag-cz-font-grid, .ca-pills, .pf-chip-row.pf-seg),
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg, .ag-cz-seg-2, .ag-cz-seg-3, .ag-cz-seg-4, .ag-cz-font-grid, .ca-pills, .pf-chip-row.pf-seg) {
+  box-sizing: border-box !important;
+  gap: 2px !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  border: 0 !important;
+  background: rgba(0, 0, 0, 0.04) !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-font-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-seg-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg-btn, .ca-pill, .pf-chip-row.pf-seg .pf-chip) {
+  box-sizing: border-box !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: rgb(var(--ag-polish-text, 20, 24, 36)) !important;
+  -webkit-text-fill-color: currentColor !important;
+  opacity: 0.62;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.1 !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg-btn, .ca-pill, .pf-chip-row.pf-seg .pf-chip):hover {
+  opacity: 0.9;
+  background: transparent !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg-btn.is-active, .ca-pill.on, .pf-chip-row.pf-seg .pf-chip.on) {
+  opacity: 1;
+  background: #ffffff !important;
+  color: rgba(20, 24, 36, 0.92) !important;
+  -webkit-text-fill-color: rgba(20, 24, 36, 0.92) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+html[data-ag-color-mode='dark'] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg-btn, .ca-pill, .pf-chip-row.pf-seg .pf-chip) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html[data-ag-color-mode='dark'] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg-btn.is-active, .ca-pill.on, .pf-chip-row.pf-seg .pf-chip.on) {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+/* 快捷起点 4 个模板：横向分段控件 */
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-starters-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 10px;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-starters-seg {
+  width: 100%;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+/* 手机设置分类标签也使用同一分段样式 */
+html[data-ag-color-mode] .pfc-settings .pfc-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 2px !important;
+  padding: 3px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(0, 0, 0, 0.04) !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .pfc-settings .pfc-tab {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: rgb(var(--ag-polish-text, 20, 24, 36)) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  opacity: 0.62;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .pfc-settings .pfc-tab.on {
+  opacity: 1;
+  background: #ffffff !important;
+  color: rgba(20, 24, 36, 0.92) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+html[data-ag-color-mode='dark'] .pfc-settings .pfc-tab { color: #ffffff !important; }
+html[data-ag-color-mode='dark'] .pfc-settings .pfc-tab.on {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+/* 设置内所有可见文字不小于 12px（桌面抽屉 + 手机设置，所有标签页） */
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(small, .ag-tabular, .zc-auto, .ag-cz-sublabel, .ag-cz-sub-label, .zc-rgb-num, .zc-rgb-hex, .zc-rgb-label small, .zc-meta small, .ag-cz-font-empty, .ag-cz-reset-drag, .ag-cz-font-meta, .ag-cz-font-hint, .ag-cz-font-hint code, .ag-cz-starter-chip, .ag-cz-starters-bar > span, .ag-cz-sec-head small, .pfc-pane-title small, .pfc-hint, .pf-pref-label, .pf-font-tile small, .pfc-sub-row small, .pfc-tab) {
+  font-size: 12px !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.zc-rgb-num, .zc-rgb-hex) > span {
+  font-size: 12px !important;
+}
+/* 桌面设置：开关 / 滑块 / 列表行统一为手机风格分组玻璃列表（52px 行 + 1px rgba(text,.06) 分隔线） */
+html[data-ag-color-mode] .ag-customizer-drawer :is(.ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) {
+  background: var(--ag-polish-glass) !important;
+  border: 1px solid var(--ag-polish-border) !important;
+  box-shadow: var(--ag-polish-shadow) !important;
+  border-radius: 16px !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer :is(.ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) > * {
+  min-height: 52px !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer :is(.ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) > * + * {
+  border-top: 1px solid var(--ag-polish-sep) !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-drag-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-drag-row .ag-cz-switch-row {
+  flex: 1 1 auto;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-drag-row .ag-cz-reset-drag {
+  flex: 0 0 auto;
+  height: 30px !important;
+  padding: 0 10px !important;
+}
+/* 手机与桌面共用的分组玻璃列表（开关等） */
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ca-card, .zc-panel, .pfc-card, .ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) {
+  background: var(--ag-polish-glass) !important;
+  border: 1px solid var(--ag-polish-border) !important;
+  box-shadow: var(--ag-polish-shadow) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .pf-chip-row.pf-seg {
+  display: grid !important;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none !important;
+  width: 100%;
+}
+
+/* 修正浅色主题下开关行仍被旧规则强制白底/描边的问题，保持分组玻璃列表内分隔线统一 */
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-toggles > button:not(.on):not(.is-on),
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-toggles > .ag-cz-switch-row:not(.on):not(.is-on) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-toggles .ag-cz-drag-row > .ag-cz-switch-row {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-toggles .ag-cz-drag-row > .ag-cz-reset-drag {
+  background: transparent !important;
+  border: 1px solid var(--ag-polish-border) !important;
+  box-shadow: none !important;
+  color: rgb(var(--ag-polish-text)) !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer :is(.ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) > * {
+  box-sizing: border-box !important;
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+}
+/* 手机播放与音频标签页中的歌词排版选项文字也不低于 12px */
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ll-opt, .ll-opt span, .ll-picker-head small, .ll-picker-head strong) {
+  font-size: 12px !important;
+}
+/* 320px 窄屏：窄屏下 RGB/HEX 输入行允许换行，避免设置面板横向溢出 */
+@media (max-width: 420px) {
+  html[data-ag-color-mode] .pfc-settings .zc-rgb-fields {
+    flex-wrap: wrap !important;
+    row-gap: 6px;
+  }
+  html[data-ag-color-mode] .pfc-settings .zc-rgb-fields .zc-rgb-hex {
+    flex: 1 1 100%;
+  }
+}
+
+/* v0.5.11 r5 follow-up · 桌面首页最近播放行：⋯ 操作按钮常显；去掉隐藏列造成的空轨道 */
+@media (min-width: 761px) {
+  .song-row.is-home .song-next,
+  .song-row.is-home .song-next.song-more-dots {
+    opacity: 0.85 !important;
+    color: var(--ag-ink-2, rgba(30, 34, 45, 0.6)) !important;
+  }
+  .song-row.is-home:hover .song-next,
+  .song-row.is-home:focus-visible .song-next {
+    opacity: 1 !important;
+  }
+}
+/* 歌单详情行：隐藏了行内「下一首播放」后，5 列与可见子项一一对齐（桌面/手机） */
+@media (min-width: 761px) {
+  .song-line.has-more .song-row,
+  .song-line.has-more .song-row.has-cat-pill {
+    grid-template-columns: 32px 42px minmax(0, 1fr) auto auto !important;
+  }
+}
+@media (max-width: 760px) {
+  .song-line.has-more .song-row.has-cat-pill {
+    grid-template-columns: 40px minmax(0, 1fr) auto !important;
   }
 }

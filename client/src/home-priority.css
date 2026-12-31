@@ -958,22 +958,12 @@ html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255
 }
 
 
-/* BIB-50 · 桌面首页歌曲行：中间加专辑列，时长不再离歌名太远 */
+/* v0.5.11 r5 · 桌面首页歌曲行：去掉中间浮动的专辑列，副标题合并为「歌手 · 专辑」 */
 @media (min-width: 761px) {
   .song-table.is-home .song-row.is-home {
-    grid-template-columns: 32px 44px minmax(0, 1.5fr) minmax(0, 1fr) 48px 28px !important;
+    grid-template-columns: 32px 44px minmax(0, 1fr) 48px 28px !important;
   }
-  .song-table.is-home .song-row.is-home .song-album {
-    display: block !important;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-    color: rgba(30, 34, 45, 0.55);
-  }
-  html[data-ag-color-mode='dark'] .song-table.is-home .song-row.is-home .song-album { color: rgba(255, 255, 255, 0.55); }
-  .song-table.is-home .ag-home-album-inline { display: none; }
+  .song-table.is-home .ag-home-album-inline { display: inline; }
 }
 @media (max-width: 760px) {
   .song-table.is-home .song-row.is-home > .song-album { display: none !important; }
@@ -1064,7 +1054,7 @@ html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255
     gap: 10px;
   }
   html[data-ag-color-mode] .ag-dd .ag-top-row .ag-cont::before {
-    content: '上次收听';
+    content: '继续播放';
     height: 30px;
     display: flex;
     align-items: center;
@@ -1142,7 +1132,7 @@ html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255
     height: 62px;
     min-height: 62px;
     padding: 0 12px;
-    grid-template-columns: 32px 46px minmax(0, 3fr) minmax(0, 2fr) 52px 28px !important;
+    grid-template-columns: 32px 46px minmax(0, 1fr) 52px 28px !important;
     align-items: center;
     column-gap: 14px;
   }
@@ -1152,7 +1142,7 @@ html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255
     border-radius: 10px;
   }
   html[data-ag-color-mode] .ag-dd .song-table.is-home .song-title strong { font-size: 15px; }
-  html[data-ag-color-mode] .ag-dd .song-table.is-home .song-album { display: block; }
+  html[data-ag-color-mode] .ag-dd .song-table.is-home .song-album { display: none !important; }
   /* 没有「继续播放」时，歌单保持合适尺寸并排铺开 */
   html[data-ag-color-mode] .ag-dd .ag-top-row:not(:has(.ag-cont)) .ag-hpl .ag-hpl-row {
     grid-template-columns: repeat(auto-fill, minmax(140px, 156px));

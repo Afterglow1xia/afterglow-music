@@ -4,6 +4,7 @@ import { useFreeDrag } from '../components/FreeDraggable';
 import { resizeImageToDataUrl, usePersonal } from './themeStore';
 import { ZoneColorPanel } from './ZoneColorPanel';
 import { CoverAlchemyCard } from './CoverAlchemyCard';
+import { ThemePresetGrid } from './ThemePresetGrid';
 import {
   FONT_FAMILY_OPTIONS,
   HOME_MODULE_META,
@@ -149,6 +150,7 @@ export function UiCustomizer() {
   const [recipeDraft, setRecipeDraft] = useState('');
   const [lastRecipeCode, setLastRecipeCode] = useState<string | null>(null);
   const [roomNotice, setRoomNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [activeStarter, setActiveStarter] = useState<string | null>(null);
   const roomFileInputRef = useRef<HTMLInputElement>(null);
 
   const allRooms = [...STARTER_ROOMS, ...savedRooms];
@@ -403,6 +405,15 @@ export function UiCustomizer() {
         </header>
 
         <div className="ag-cz-body">
+          {/* 整套主题：与手机设置共用同一组圆形色块（含自定义主色） */}
+          <section className="ag-cz-section ag-cz-theme-section" data-section="theme-presets">
+            <div className="ag-cz-sec-head">
+              <h3>整套主题</h3>
+              <small>一键切换，背景、卡片、导航栏、播放栏与文字全部跟随</small>
+            </div>
+            <ThemePresetGrid className="pf-theme-grid pfc-theme-grid" />
+          </section>
+
           {/* Personal Rooms, Recipe Code Sharing & Stage Atmosphere */}
           <section className="ag-cz-section ag-rooms-sec" data-section="personal-rooms">
             <div className="ag-cz-sec-head">
@@ -1456,16 +1467,19 @@ export function UiCustomizer() {
               </p>
             )}
 
-            {/* Tiny optional 1-line quick starter strip at the very bottom */}
+            {/* 快捷起点：4 个互斥模板，统一样式的分段控件 */}
             <div className="ag-cz-starters-bar" aria-label="快捷起点">
               <span>快捷起点</span>
-              <div>
+              <div className="ag-cz-seg ag-cz-seg-4 ag-cz-starters-seg" role="radiogroup" aria-label="快捷起点模板">
                 {QUICK_STARTERS.map((s) => (
                   <button
                     key={s.id}
                     type="button"
-                    className="ag-cz-starter-chip"
+                    role="radio"
+                    aria-checked={activeStarter === s.id}
+                    className={activeStarter === s.id ? 'ag-cz-seg-btn ag-cz-starter-chip is-active' : 'ag-cz-seg-btn ag-cz-starter-chip'}
                     onClick={() => {
+                      setActiveStarter(s.id);
                       applyStarter(s.id);
                       setFeedback({ kind: 'ok', text: `已载入「${s.name}」参数，可继续任意自由微调` });
                     }}

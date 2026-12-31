@@ -32,6 +32,12 @@ export function NowPlaying() {
 
   if (!item) return null;
 
+  // v0.5.11 r5 · 没有上一首时，返回键从头重播当前曲目，保持可用、不再出现灰色禁用圆。
+  const prevOrRestart = () => {
+    if (player.index <= 0) player.seek(0);
+    else player.prev();
+  };
+
   function onTouchStart(event: TouchEvent) {
     const target = event.target as HTMLElement;
     if (target.closest('input, .lyric-toolbar, .lyric-scroll, .transport, .seek-label, .wave-seek, .chevron')) return;
@@ -57,7 +63,7 @@ export function NowPlaying() {
       return;
     }
     if (dx <= -72 && Math.abs(dx) > Math.abs(dy)) player.next();
-    else if (dx >= 72 && Math.abs(dx) > Math.abs(dy)) player.prev();
+    else if (dx >= 72 && Math.abs(dx) > Math.abs(dy)) prevOrRestart();
   }
 
   return (
@@ -122,9 +128,9 @@ export function NowPlaying() {
         <Transport
           playing={playing}
           loading={player.status === 'loading'}
-          disablePrev={player.index <= 0}
+          disablePrev={false}
           disableNext={player.index >= player.queueLength - 1}
-          onPrev={player.prev}
+          onPrev={prevOrRestart}
           onToggle={player.toggle}
           onNext={player.next}
         />
