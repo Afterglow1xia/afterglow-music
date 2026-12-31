@@ -200,17 +200,17 @@ jobs:
           cat <<EOF > release-notes.md
           ## Afterglow ${TAG} 多平台安装包下载
 
-          ### 1. Windows 端（`.exe`）
+          ### 1. Windows 端（\`.exe\`）
           - [Windows 安装包 (${WIN_FILE})](${BASE_URL}/${WIN_FILE})
 
-          ### 2. Linux 端（`.deb`）
+          ### 2. Linux 端（\`.deb\`）
           - [Linux amd64 安装包 (${LIN_FILE})](${BASE_URL}/${LIN_FILE})
 
-          ### 3. 手机端（Android / Apple iOS）
-          - **Android（`.apk`）**：[Android 安装包 (${AND_FILE})](${BASE_URL}/${AND_FILE})（可直接安装，内置 Media3/ExoPlayer 原生后台播放内核）
-          - **Apple iOS（`.ipa`）**：[iOS 未签名安装包 (${IOS_FILE})](${BASE_URL}/${IOS_FILE})
-            - 已内置全新 Swift `AVPlayer` 原生音频内核（支持 `AVAudioSession` 后台播放、`MPNowPlayingInfoCenter` 锁屏与控制中心封面/进度、`MPRemoteCommandCenter` 线控与蓝牙切歌、耳机拔出暂停与来电中断恢复）。
-            - 本文件为未签名 `.ipa`，请通过 **AltStore / SideStore / Sideloadly / TrollStore** 或个人 Apple 开发者证书自签后安装。
+          ### 3. 手机端（Android 与 iOS）
+          - **Android（\`.apk\`）**：[Android 安装包 (${AND_FILE})](${BASE_URL}/${AND_FILE})（可直接安装，内置 Media3/ExoPlayer 原生后台播放内核）
+          - **Apple iOS（\`.ipa\`）**：[iOS 未签名安装包 (${IOS_FILE})](${BASE_URL}/${IOS_FILE})
+            - 已内置全新 Swift \`AVPlayer\` 原生音频内核（支持 \`AVAudioSession\` 后台播放、\`MPNowPlayingInfoCenter\` 锁屏与控制中心封面/进度、\`MPRemoteCommandCenter\` 线控与蓝牙切歌、耳机拔出暂停与来电中断恢复）。
+            - 本文件为未签名 \`.ipa\`，需侧载安装：请通过 **AltStore / SideStore / Sideloadly / TrollStore** 或个人 Apple 开发者证书自签后安装。
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
