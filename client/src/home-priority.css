@@ -997,3 +997,15 @@ html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255
   .ag-mobile .ag-discover .ag-cont.is-compact { margin-top: 4px; }
   .ag-mobile .ag-discover .ag-hpl.is-compact { margin-top: 4px; }
 }
+
+/* v0.5.11 视觉自查修复：手机首页「我的歌单」卡片间距 + 「本地音乐」首行完整露在迷你播放栏上方 */
+@media (max-width: 760px) {
+  .ag-mobile .ag-discover .ag-hpl.is-compact .ag-hpl-row { gap: 12px !important; }
+  .ag-mobile .ag-discover .ag-hpl.is-compact .ag-hpl-tile { flex: 0 0 80px !important; width: 80px !important; }
+  .ag-mobile .ag-discover .ag-hpl.is-compact .ag-hpl-cover,
+  .ag-mobile .ag-discover .ag-hpl.is-compact .ag-hpl-tile > .ag-hpl-cover,
+  .ag-mobile .ag-discover .ag-hpl.is-compact .ag-hpl-cover.ag-pl-mosaic { width: 80px !important; height: 80px !important; max-width: 80px !important; max-height: 80px !important; }
+  .ag-mobile .ag-discover .ag-cont.is-compact .ag-cont-card { padding: 10px 12px !important; }
+  .ag-mobile .ag-discover .song-table.is-home .song-row.is-home { height: 50px !important; min-height: 50px !important; }
+  .ag-mobile .m-page.ag-discover { gap: 8px !important; }
+}

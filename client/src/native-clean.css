@@ -3720,3 +3720,21 @@ html[data-ag-color-mode='dark'] .player-panel.open .transport-side:not(:disabled
 html[data-ag-color-mode] .player-panel.open .transport-side:disabled {
   opacity: 0.5 !important;
 }
+
+/* ===== v0.5.11 视觉自查修复：浅色桌面展开播放面板歌词对比度 + 深色手机播放页切歌按钮对比度 ===== */
+html[data-ag-color-mode='light'] .player-panel.open .verse :is(.verse-text-original, .verse-word) {
+  color: rgba(235, 222, 215, 0.72) !important;
+}
+html[data-ag-color-mode='light'] .player-panel.open .verse.on :is(.verse-text-original, .verse-word) {
+  color: rgba(255, 248, 240, 0.98) !important;
+}
+html[data-ag-color-mode='light'] .player-panel.open :is(.verse-text-translation, .verse-text-romanization, .verse-seek-time, .verse-actions button) {
+  color: rgba(235, 222, 215, 0.68) !important;
+}
+html[data-ag-color-mode] .ag-mobile .m-now :is(.transport-side, .chevron, .seek-label, .time, .pure-entry) {
+  color: rgba(255, 248, 240, 0.9) !important;
+}
+html[data-ag-color-mode] .ag-mobile .m-now .transport-side:disabled {
+  color: rgba(255, 248, 240, 0.42) !important;
+  opacity: 0.55 !important;
+}

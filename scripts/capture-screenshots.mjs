@@ -25,6 +25,7 @@ const BASE = args.base || 'http://127.0.0.1:3791';
 const OUT = path.resolve(args.out || 'docs/screenshots/latest');
 const BEFORE = args.before;
 const EMPTY = args.empty;
+const BEFORE_OUT = args['before-out'] ? path.resolve(args['before-out']) : null;
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 
 const DEVICES = {
@@ -80,32 +81,47 @@ async function shot(page, file, errors, note) {
   console.log('saved', path.relative(OUT, file), 'scheme=' + mode, errors.length ? 'errors=' + errors.length : '');
 }
 
+const SEEK = 30;
+async function freeze(page) {
+  // Same playback position for every shot: pause and seek the media element to 0:30.
+  await page.evaluate((t) => { for (const a of document.querySelectorAll('audio')) { a.pause(); try { a.currentTime = t; } catch {} } }, SEEK);
+  await page.waitForTimeout(700);
+}
+
 async function scrollTop(page) {
   await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); });
   await page.waitForTimeout(400);
 }
 
 async function clickSong(page, title) {
-  const row = page.locator('button.song-row', { hasText: title }).first();
+  if (!(await page.locator('.song-row', { hasText: title }).first().isVisible().catch(() => false))) await openLocal(page, DEVICE);
+  const row = page.locator('.song-row', { hasText: title }).first();
   await row.scrollIntoViewIfNeeded();
   await row.click();
   await page.waitForTimeout(1800);
 }
 
+async function openLocal(page, device) {
+  if (device === 'mobile') await page.locator('.ag-quick5-item', { hasText: '本地音乐' }).first().click();
+  else await page.locator('.ag-nav-item, .ag-nav button', { hasText: '本地音乐' }).first().click();
+  await page.waitForTimeout(1200);
+}
+let DEVICE = 'desktop';
 async function playHistory(page) {
+  await openLocal(page, DEVICE);
   for (const t of RECENT_TITLES) await clickSong(page, t);
 }
 
 async function goHome(page, device) {
   if (device === 'desktop') await page.locator('button.ag-brand').click();
-  else await page.locator('.m-tabs button', { hasText: '发现' }).click();
+  else await page.locator('.m-tabs button', { hasText: /发现|资料库/ }).click();
   await page.waitForTimeout(800);
   await scrollTop(page);
 }
 
 async function openPlayer(page, device) {
   // Desktop: clicking the play bar's cover/title opens the full now-playing panel.
-  // Mobile: tapping the mini player opens Pure Mode, which is the phone's full-screen player.
+  // Mobile: tapping the mini player opens the normal now-playing view (with an entry to Pure Mode).
   await page.locator('button.play-now').first().click();
   await page.waitForTimeout(2200);
 }
@@ -137,7 +153,7 @@ async function openSearch(page, device, query) {
 }
 
 async function openPlaylist(page, device, name) {
-  if (device === 'mobile') await goHome(page, device);
+  await goHome(page, device);
   await page.getByRole('button', { name: '打开歌单 ' + name }).first().click();
   await page.waitForTimeout(1400);
   await scrollTop(page);
@@ -157,6 +173,7 @@ async function openSettings(page, device) {
 fs.mkdirSync(OUT, { recursive: true });
 
 for (const device of ['desktop', 'mobile']) {
+  DEVICE = device;
   for (const theme of ['light', 'dark']) {
     const name = (page) => path.join(OUT, device + '-' + page + '-' + theme + '.png');
 
@@ -164,25 +181,34 @@ for (const device of ['desktop', 'mobile']) {
     {
       const { ctx, page, errors } = await open(BASE, device, theme);
       await playHistory(page);
+      await clickSong(page, '凌晨三点的便利店');
+      await freeze(page);
       await goHome(page, device);
-      await shot(page, name('home'), errors, 'home');
+      await shot(page, name('home'), errors, 'home, 凌晨三点的便利店 @0:30');
       await ctx.close();
     }
     // player: built-in sample track in Pure Mode with the vinyl stage (the app's own 舞台布局 setting).
-    // On phones tapping the mini player opens Pure Mode; the desktop expanded panel is kept as an extra state.
+    // On phones tapping the mini player opens the normal now-playing view (with an entry to Pure Mode); on desktop it opens the expanded panel.
     {
       const { ctx, page, errors } = await open(BASE, device, theme, { stage: 'vinyl' });
-      await playShowcase(page);
-      await openPure(page, device);
-      await shot(page, name('player'), errors, 'pure mode vinyl stage');
+      await clickSong(page, '凌晨三点的便利店');
+      await freeze(page);
+      await openPlayer(page, device);
+      await freeze(page);
+      await shot(page, name('player'), errors, 'now playing (mobile normal now-playing / desktop expanded panel), 凌晨三点的便利店 @0:30');
       await ctx.close();
     }
     // lyrics: built-in sample track (has built-in synced lyrics), Pure Mode lyrics stage
     {
       const { ctx, page, errors } = await open(BASE, device, theme);
-      await playShowcase(page);
-      await openPure(page, device);
-      await shot(page, name('lyrics'), errors, 'pure mode lyrics');
+      await clickSong(page, '凌晨三点的便利店');
+      await freeze(page);
+      await openPlayer(page, device);
+      if (device === 'mobile') await page.locator('.m-now [aria-label*="纯享"], [aria-label="纯享模式"]').first().click();
+      else await page.locator('button[aria-label="纯享模式"]').evaluate((b) => b.click());
+      await page.waitForTimeout(2500);
+      await freeze(page);
+      await shot(page, name('lyrics'), errors, 'pure mode lyrics, 凌晨三点的便利店 @0:30');
       await ctx.close();
     }
     // search with results
@@ -195,6 +221,8 @@ for (const device of ['desktop', 'mobile']) {
     // settings
     {
       const { ctx, page, errors } = await open(BASE, device, theme);
+      await clickSong(page, '凌晨三点的便利店');
+      await freeze(page);
       if (device === 'mobile') await goHome(page, device);
       await openSettings(page, device);
       await shot(page, name('settings'), errors, 'settings');
@@ -204,6 +232,8 @@ for (const device of ['desktop', 'mobile']) {
     {
       const { ctx, page, errors } = await open(BASE, device, theme);
       await playHistory(page);
+      await clickSong(page, '凌晨三点的便利店');
+      await freeze(page);
       await openPlaylist(page, device, '夜晚散步');
       await shot(page, name('playlist'), errors, 'playlist 夜晚散步');
       await ctx.close();
@@ -211,20 +241,26 @@ for (const device of ['desktop', 'mobile']) {
   }
 }
 
-// before: 742ca0a with the same data, viewport and play state
+// before: v0.5.10 (91a07bb) with the same data, viewport, track and playback time
 if (BEFORE) {
-  for (const device of ['desktop', 'mobile']) {
+  for (const device of ['desktop', 'mobile']) { DEVICE = device;
     for (const theme of ['light', 'dark']) {
-      for (const pg of ['home', 'player']) {
+      for (const pg of ['home', 'player', 'playlist', 'settings']) {
         const { ctx, page, errors } = await open(BEFORE, device, theme, pg === 'player' ? { stage: 'vinyl' } : {});
-        if (pg === 'player') {
-          await playShowcase(page);
-          await openPure(page, device);
-        } else {
-          await playHistory(page);
-          await goHome(page, device);
+        await playHistory(page);
+        await clickSong(page, '凌晨三点的便利店');
+        await freeze(page);
+        if (pg === 'player') await openPlayer(page, device);
+        else if (pg === 'playlist') await openPlaylist(page, device, '夜晚散步');
+        else if (pg === 'settings') { if (device === 'mobile') await goHome(page, device); await openSettings(page, device); }
+        else await goHome(page, device);
+        await freeze(page);
+        await shot(page, path.join(OUT, 'before', device + '-' + pg + '-' + theme + '-before.png'), errors, 'before v0.5.10 91a07bb, 凌晨三点的便利店 @0:30');
+        if (BEFORE_OUT) {
+          const f = path.join(BEFORE_OUT, 'before', device + '-' + pg + '-' + theme + '-before.png');
+          fs.mkdirSync(path.dirname(f), { recursive: true });
+          fs.copyFileSync(path.join(OUT, 'before', device + '-' + pg + '-' + theme + '-before.png'), f);
         }
-        await shot(page, path.join(OUT, 'before', device + '-' + pg + '-' + theme + '-before.png'), errors, 'before 742ca0a');
         await ctx.close();
       }
     }
@@ -235,13 +271,13 @@ if (BEFORE) {
 {
   const S = path.join(OUT, 'states');
   if (EMPTY) {
-    for (const device of ['desktop', 'mobile']) {
+    for (const device of ['desktop', 'mobile']) { DEVICE = device;
       const { ctx, page, errors } = await open(EMPTY, device, 'light');
       await shot(page, path.join(S, device + '-home-empty-light.png'), errors, 'empty library');
       await ctx.close();
     }
   }
-  for (const device of ['desktop', 'mobile']) {
+  for (const device of ['desktop', 'mobile']) { DEVICE = device;
     const { ctx, page, errors } = await open(BASE, device, 'light');
     await openSearch(page, device, '不存在的歌xyz');
     await shot(page, path.join(S, device + '-search-no-results-light.png'), errors, 'no results');
@@ -263,6 +299,44 @@ if (BEFORE) {
     await ctx.close();
   }
 }
+
+
+  // import failure state (mobile local music picker with corrupted non-audio file)
+  {
+    const S = path.join(OUT, 'states');
+    const device = 'mobile'; DEVICE = device;
+    const { ctx, page, errors } = await open(BASE, device, 'light');
+    await openLocal(page, device);
+    const badPath = path.join('/workspace/v0511-cap', 'corrupt-sample.mp3');
+    fs.mkdirSync(path.dirname(badPath), { recursive: true });
+    fs.writeFileSync(badPath, 'NOT_AN_AUDIO_FILE_HEADER_CORRUPT_DATA');
+    const fileInput = page.locator('input[type="file"]').first();
+    await fileInput.setInputFiles(badPath);
+    await page.waitForTimeout(1400);
+    await shot(page, path.join(S, 'mobile-import-failure-light.png'), errors, 'import failure: corrupt mp3 rejected with clear message');
+    await ctx.close();
+  }
+  // 320px narrow screen state
+  {
+    const S = path.join(OUT, 'states');
+    DEVICE = 'mobile';
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await ctx.addInitScript(([preset]) => {
+      localStorage.setItem('feimao.cover.itunes', '0');
+      localStorage.setItem('afterglow:theme:v1', JSON.stringify({ presetId: preset, customAccent: null, bgImage: null, bgBlur: 14, glowIntensity: 72, grainOpacity: 3 }));
+    }, [THEMES.light]);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    await playHistory(page);
+    await clickSong(page, '凌晨三点的便利店');
+    await freeze(page);
+    await goHome(page, 'mobile');
+    await shot(page, path.join(S, 'mobile-narrow-320-light.png'), errors, '320x568 narrow screen home, 凌晨三点的便利店 @0:30');
+    await ctx.close();
+  }
 
 fs.writeFileSync(path.join(OUT, 'capture-log.json'), JSON.stringify(log, null, 2));
 await browser.close();
