@@ -19,6 +19,44 @@
 
 历史版本在 [Releases](https://github.com/Afterglow1xia/afterglow-music/releases)。国内下载很慢或下不动时，把 VPN 切到全局模式，或者在链接前面加 `https://ghfast.top/`。
 
+## 运行截图
+
+以下截图都是在 main 分支代码上真实运行应用后，用 **Playwright 浏览器模拟**（Chromium）截取的，**不是真机截图**：桌面端视口 1440×900，手机端视口 390×844（2 倍像素密度，模拟手机浏览器）。浅色使用应用自带的「经典白」主题，深色使用「暗夜黑」主题。测试音乐是本地生成的纯音调测试音频和内置试听曲，没有使用任何私人音乐。点击任意缩略图可查看原图。
+
+> 说明：播放页和歌词页都是纯享模式（Pure Mode）。手机上点底部迷你播放条会直接进入纯享模式；播放页截图把纯享模式切到了黑胶舞台，歌词页是默认的歌词舞台。纯享模式本身是深色电影感背景，所以浅色和深色主题下看起来接近。
+
+### 手机端改版前后对比
+
+左边是改版前（main 提交 `742ca0a`），右边是当前版本，使用相同的测试音乐、视口和播放状态。
+
+| 页面 | 改版前 | 当前版本 |
+| --- | --- | --- |
+| 手机首页（浅色） | <a href="docs/screenshots/latest/before/mobile-home-light-before.png"><img src="docs/screenshots/latest/before/mobile-home-light-before.png" width="240"></a> | <a href="docs/screenshots/latest/mobile-home-light.png"><img src="docs/screenshots/latest/mobile-home-light.png" width="240"></a> |
+| 手机首页（深色） | <a href="docs/screenshots/latest/before/mobile-home-dark-before.png"><img src="docs/screenshots/latest/before/mobile-home-dark-before.png" width="240"></a> | <a href="docs/screenshots/latest/mobile-home-dark.png"><img src="docs/screenshots/latest/mobile-home-dark.png" width="240"></a> |
+| 手机播放页（浅色） | <a href="docs/screenshots/latest/before/mobile-player-light-before.png"><img src="docs/screenshots/latest/before/mobile-player-light-before.png" width="240"></a> | <a href="docs/screenshots/latest/mobile-player-light.png"><img src="docs/screenshots/latest/mobile-player-light.png" width="240"></a> |
+| 手机播放页（深色） | <a href="docs/screenshots/latest/before/mobile-player-dark-before.png"><img src="docs/screenshots/latest/before/mobile-player-dark-before.png" width="240"></a> | <a href="docs/screenshots/latest/mobile-player-dark.png"><img src="docs/screenshots/latest/mobile-player-dark.png" width="240"></a> |
+
+桌面端改版前：[desktop-home-light](docs/screenshots/latest/before/desktop-home-light-before.png) · [desktop-home-dark](docs/screenshots/latest/before/desktop-home-dark-before.png) · [desktop-player-light](docs/screenshots/latest/before/desktop-player-light-before.png) · [desktop-player-dark](docs/screenshots/latest/before/desktop-player-dark-before.png)
+
+### 各页面
+
+| 页面 | 桌面 · 浅色 | 桌面 · 深色 | 手机 · 浅色 | 手机 · 深色 |
+| --- | --- | --- | --- | --- |
+| 首页 | <a href="docs/screenshots/latest/desktop-home-light.png"><img src="docs/screenshots/latest/desktop-home-light.png" width="360"></a> | <a href="docs/screenshots/latest/desktop-home-dark.png"><img src="docs/screenshots/latest/desktop-home-dark.png" width="360"></a> | <a href="docs/screenshots/latest/mobile-home-light.png"><img src="docs/screenshots/latest/mobile-home-light.png" width="180"></a> | <a href="docs/screenshots/latest/mobile-home-dark.png"><img src="docs/screenshots/latest/mobile-home-dark.png" width="180"></a> |
+| 播放页 | <a href="docs/screenshots/latest/desktop-player-light.png"><img src="docs/screenshots/latest/desktop-player-light.png" width="360"></a> | <a href="docs/screenshots/latest/desktop-player-dark.png"><img src="docs/screenshots/latest/desktop-player-dark.png" width="360"></a> | <a href="docs/screenshots/latest/mobile-player-light.png"><img src="docs/screenshots/latest/mobile-player-light.png" width="180"></a> | <a href="docs/screenshots/latest/mobile-player-dark.png"><img src="docs/screenshots/latest/mobile-player-dark.png" width="180"></a> |
+| 歌词页 | <a href="docs/screenshots/latest/desktop-lyrics-light.png"><img src="docs/screenshots/latest/desktop-lyrics-light.png" width="360"></a> | <a href="docs/screenshots/latest/desktop-lyrics-dark.png"><img src="docs/screenshots/latest/desktop-lyrics-dark.png" width="360"></a> | <a href="docs/screenshots/latest/mobile-lyrics-light.png"><img src="docs/screenshots/latest/mobile-lyrics-light.png" width="180"></a> | <a href="docs/screenshots/latest/mobile-lyrics-dark.png"><img src="docs/screenshots/latest/mobile-lyrics-dark.png" width="180"></a> |
+| 搜索页 | <a href="docs/screenshots/latest/desktop-search-light.png"><img src="docs/screenshots/latest/desktop-search-light.png" width="360"></a> | <a href="docs/screenshots/latest/desktop-search-dark.png"><img src="docs/screenshots/latest/desktop-search-dark.png" width="360"></a> | <a href="docs/screenshots/latest/mobile-search-light.png"><img src="docs/screenshots/latest/mobile-search-light.png" width="180"></a> | <a href="docs/screenshots/latest/mobile-search-dark.png"><img src="docs/screenshots/latest/mobile-search-dark.png" width="180"></a> |
+| 设置页 | <a href="docs/screenshots/latest/desktop-settings-light.png"><img src="docs/screenshots/latest/desktop-settings-light.png" width="360"></a> | <a href="docs/screenshots/latest/desktop-settings-dark.png"><img src="docs/screenshots/latest/desktop-settings-dark.png" width="360"></a> | <a href="docs/screenshots/latest/mobile-settings-light.png"><img src="docs/screenshots/latest/mobile-settings-light.png" width="180"></a> | <a href="docs/screenshots/latest/mobile-settings-dark.png"><img src="docs/screenshots/latest/mobile-settings-dark.png" width="180"></a> |
+| 歌单页 | <a href="docs/screenshots/latest/desktop-playlist-light.png"><img src="docs/screenshots/latest/desktop-playlist-light.png" width="360"></a> | <a href="docs/screenshots/latest/desktop-playlist-dark.png"><img src="docs/screenshots/latest/desktop-playlist-dark.png" width="360"></a> | <a href="docs/screenshots/latest/mobile-playlist-light.png"><img src="docs/screenshots/latest/mobile-playlist-light.png" width="180"></a> | <a href="docs/screenshots/latest/mobile-playlist-dark.png"><img src="docs/screenshots/latest/mobile-playlist-dark.png" width="180"></a> |
+
+### 其他状态
+
+| 空资料库首页（桌面） | 空资料库首页（手机） | 搜索无结果（桌面） | 搜索无结果（手机） | 长歌名 + 底部迷你播放条（手机） |
+| --- | --- | --- | --- | --- |
+| <a href="docs/screenshots/latest/states/desktop-home-empty-light.png"><img src="docs/screenshots/latest/states/desktop-home-empty-light.png" width="300"></a> | <a href="docs/screenshots/latest/states/mobile-home-empty-light.png"><img src="docs/screenshots/latest/states/mobile-home-empty-light.png" width="160"></a> | <a href="docs/screenshots/latest/states/desktop-search-no-results-light.png"><img src="docs/screenshots/latest/states/desktop-search-no-results-light.png" width="300"></a> | <a href="docs/screenshots/latest/states/mobile-search-no-results-light.png"><img src="docs/screenshots/latest/states/mobile-search-no-results-light.png" width="160"></a> | <a href="docs/screenshots/latest/states/mobile-long-title-bottom-light.png"><img src="docs/screenshots/latest/states/mobile-long-title-bottom-light.png" width="160"></a> |
+
+原图目录：[docs/screenshots/latest/](docs/screenshots/latest/)，本版本存档：[docs/screenshots/v0.5.10/](docs/screenshots/v0.5.10/)。截图脚本：[`scripts/capture-screenshots.mjs`](scripts/capture-screenshots.mjs)。
+
 ## 能做什么
 
 - **本地音乐**：桌面端选择文件夹，手机端选择音频文件，支持 mp3、flac、m4a、ogg、wav，自动读取歌名、歌手和内嵌封面。
