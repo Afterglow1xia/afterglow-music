@@ -221,11 +221,14 @@ for (const device of ['desktop', 'mobile']) {
       await shot(page, name('lyrics'), errors, 'pure mode lyrics, 凌晨三点的便利店 @0:30');
       await ctx.close();
     }
-    // search with results
+    // search with results, using the same active track as the other main screens
     {
       const { ctx, page, errors } = await open(BASE, device, theme);
+      await clickSong(page, '凌晨三点的便利店');
+      await freeze(page);
+      await goHome(page, device);
       await openSearch(page, device, '夜');
-      await shot(page, name('search'), errors, 'search 夜');
+      await shot(page, name('search'), errors, 'search 夜, 凌晨三点的便利店 @0:30');
       await ctx.close();
     }
     // settings
@@ -289,6 +292,9 @@ if (BEFORE) {
   }
   for (const device of ['desktop', 'mobile']) { DEVICE = device;
     const { ctx, page, errors } = await open(BASE, device, 'light');
+    await clickSong(page, '凌晨三点的便利店');
+    await freeze(page);
+    await goHome(page, device);
     await openSearch(page, device, '不存在的歌xyz');
     await shot(page, path.join(S, device + '-search-no-results-light.png'), errors, 'no results');
     await ctx.close();

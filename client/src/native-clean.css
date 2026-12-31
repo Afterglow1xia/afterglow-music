@@ -4132,14 +4132,14 @@ html[data-ag-color-mode] .m-now .vinyl-slot {
 }
 html[data-ag-color-mode] .m-now .vinyl-slot .vinyl-deck.vinyl-deck-lg {
   align-self: center;
-  margin: clamp(16px, 6dvh, 64px) auto 0;
+  margin: auto auto 0;
 }
 html[data-ag-color-mode] .m-now .vinyl-slot .now-meta {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
   align-self: stretch;
-  margin: 32px 0 24px;
+  margin: 32px 0 0;
   text-align: left;
   max-width: 100%;
   min-width: 0;
@@ -4158,19 +4158,23 @@ html[data-ag-color-mode] .m-now .vinyl-slot .now-meta h2 {
 html[data-ag-color-mode] .m-now .vinyl-slot .now-meta p { margin: 5px 0 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-ag-color-mode] .m-now .m-now-foot {
   flex: 0 0 auto;
-  margin: auto 0 0;
+  margin: 28px 0 auto;
   gap: 16px;
 }
+html[data-ag-color-mode] .m-now.lyrics-mode .m-now-foot { margin: auto 0 0; }
+html[data-ag-color-mode] .m-now > .player-error + .m-now-foot { margin-top: 8px; }
 html[data-ag-color-mode] .m-now > .player-error { margin: 8px 0; }
 @media (max-height: 700px) {
   html[data-ag-color-mode] .m-now .vinyl-slot {
     --player-disc-size: min(76vw, 320px, calc(100dvh - 320px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   }
-  html[data-ag-color-mode] .m-now .vinyl-slot .vinyl-deck.vinyl-deck-lg { margin-top: 16px; }
-  html[data-ag-color-mode] .m-now .vinyl-slot .now-meta { margin: 24px 0 16px; }
+  html[data-ag-color-mode] .m-now .vinyl-slot .vinyl-deck.vinyl-deck-lg { margin-top: auto; }
+  html[data-ag-color-mode] .m-now .vinyl-slot .now-meta { margin: 24px 0 0; }
   html[data-ag-color-mode] .m-now .vinyl-slot .now-meta h2 { -webkit-line-clamp: 1; }
   html[data-ag-color-mode] .m-now .m-now-foot { gap: 10px; }
+  html[data-ag-color-mode] .m-now:not(.lyrics-mode) .m-now-foot { margin-top: 20px; }
 }
+
 @media (max-width: 360px) {
   html[data-ag-color-mode] .m-now { padding-left: 18px !important; padding-right: 18px !important; }
   html[data-ag-color-mode] .m-now .vinyl-slot .now-meta h2 { font-size: 20px; }
@@ -4254,7 +4258,7 @@ html[data-ag-color-mode='light'] :is(.player-panel.open, .m-now) .lyric-sheet .v
 }
 
 /* ===== v0.5.11 统一主题强调色 ===== */
-html[data-ag-color-mode] :is(.primary-button, .welcome-primary, .transport-play, .ag-mobile .m-search > button[type='submit'], .ag-search-view .search-row > button[type='submit']):not(.danger-button) {
+html[data-ag-color-mode] :is(.primary-button, .welcome-primary, .transport-play, .pl-primary, .ca-extract, .ag-cz-btn.primary, .ag-mobile .m-search > button[type='submit'], .ag-search-view .search-row > button[type='submit']):not(.danger-button) {
   background: rgb(var(--ag-rgb)) !important;
   border-color: transparent !important;
   color: #ffffff !important;
@@ -4877,5 +4881,44 @@ html[data-ag-color-mode] .ag-mobile .ag-quick5 .ag-quick5-item > span {
     color: #171b29 !important;
     -webkit-text-fill-color: #171b29 !important;
     filter: none !important;
+  }
+}
+
+/* ===== v0.5.11 单一强调色：所有主按钮与开关统一读取 --ag-rgb ===== */
+html[data-ag-color-mode] :is(.play-bar, .ag-mobile, .m-shell, .ag-app, body) :is(button.transport-play, button.pl-primary, button.ca-extract, button.primary-button:not(.danger-button), button.welcome-primary) {
+  background: rgb(var(--ag-rgb)) !important;
+  border-color: transparent !important;
+}
+html[data-ag-color-mode] :is(.ag-switch.on, .gold-switch.on, .ca-switch.on, .ss-switch.on, .ag-cz-switch.on, .ag-cz-switch.is-on, .admin .switch.on) {
+  background: rgb(var(--ag-rgb)) !important;
+  border-color: transparent !important;
+}
+
+/* ===== 桌面深色展开播放页：提高非当前歌词可读性（不影响纯享模式） ===== */
+@media (min-width: 761px) {
+  html[data-ag-color-mode='dark'] .player-panel.open .player-lyrics .lyric-sheet .verse:not(.on) {
+    opacity: 0.5 !important;
+    filter: none !important;
+  }
+  html[data-ag-color-mode='dark'] .player-panel.open .player-lyrics .lyric-sheet .verse:not(.on)[data-dist="1"] {
+    opacity: 0.68 !important;
+  }
+  html[data-ag-color-mode='dark'] .player-panel.open .player-lyrics .lyric-sheet .verse:not(.on) :is(.verse-text-original, .verse-word:not(.lit)) {
+    color: #f5f6f8 !important;
+    -webkit-text-fill-color: #f5f6f8 !important;
+  }
+  html[data-ag-color-mode='dark'] .player-panel.open .player-lyrics .lyric-sheet .verse:not(.on) .verse-word.lit {
+    color: #f5f6f8 !important;
+    -webkit-text-fill-color: #f5f6f8 !important;
+    background-image: none !important;
+  }
+  html[data-ag-color-mode='dark'] .player-panel.open .player-lyrics .lyric-sheet .verse.on :is(.verse-text-original, .verse-word) {
+    background-image: none !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+  html[data-ag-color-mode='dark'] .player-panel.open .player-lyrics .lyric-scroll {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 3%, #000 95%, transparent 100%) !important;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 3%, #000 95%, transparent 100%) !important;
   }
 }
