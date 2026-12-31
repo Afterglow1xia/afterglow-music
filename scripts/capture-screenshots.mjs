@@ -11,7 +11,10 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 let chromium;
-for (const name of ['playwright-core', 'playwright']) {
+if (process.env.PLAYWRIGHT_CORE) {
+  ({ chromium } = await import(pathToFileURL(path.resolve(process.env.PLAYWRIGHT_CORE)).href));
+}
+for (const name of chromium ? [] : ['playwright-core', 'playwright']) {
   try {
     ({ chromium } = await import(pathToFileURL(require.resolve(name)).href));
     if (chromium) break;

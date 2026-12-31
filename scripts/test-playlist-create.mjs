@@ -7,10 +7,14 @@ import { build } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let chromium;
-try {
-  ({ chromium } = await import('playwright-core'));
-} catch {
-  ({ chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_CORE || '/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core/index.mjs').href));
+if (process.env.PLAYWRIGHT_CORE) {
+  ({ chromium } = await import(pathToFileURL(path.resolve(process.env.PLAYWRIGHT_CORE)).href));
+} else {
+  try {
+    ({ chromium } = await import('playwright-core'));
+  } catch {
+    ({ chromium } = await import(pathToFileURL('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core/index.mjs').href));
+  }
 }
 
 const bundle = await build({

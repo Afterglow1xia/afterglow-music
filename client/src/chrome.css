@@ -352,7 +352,7 @@ body::before {
 .m-group li + li button { box-shadow: inset 0 1px 0 #d8ebe8; }
 .m-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 14px; }
 .m-ico.gold { background: rgba(223, 246, 243, 0.78); color: #0f766e; }
-.m-ico.orange { background: #ffedd5; color: #c2410c; }
+.m-ico.orange { background: color-mix(in srgb, rgb(var(--ag-rgb)) 12%, white); color: rgb(var(--ag-rgb)); }
 .m-ico.brown { background: var(--glass-cyan); color: #0f766e; }
 .m-group em { margin-left: auto; font-style: normal; font-size: 14px; color: #526b6a; }
 .m-add-link { display: block; margin: 12px auto 0; }

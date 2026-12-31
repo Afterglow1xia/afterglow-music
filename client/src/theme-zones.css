@@ -337,5 +337,5 @@ html[data-ag-color-mode='light'] .pure :is(.pure-rate, .pure-ab, .pure-chip-btn)
 /* BIB-28: crisper inactive nav tabs on dark / mixed custom nav bars */
 .ag-mobile .m-tabs button:not([aria-selected='true']),
 .m-tabs button:not([aria-selected='true']) {
-  color: color-mix(in srgb, var(--ag-nav-ink, #f5efe9) 64%, transparent) !important;
+  color: color-mix(in srgb, var(--ag-nav-ink, #f5f6f8) 64%, transparent) !important;
 }

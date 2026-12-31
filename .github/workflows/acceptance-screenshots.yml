@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   screenshots:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -32,15 +32,32 @@ jobs:
       - name: Build
         run: npm run build
       - name: Install browser tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk
-          npm install --no-save --package-lock=false playwright-core@1.59.1
-          npx playwright-core install --with-deps chromium
+          BROWSER_DIR="$RUNNER_TEMP/afterglow-browser"
+          npm install --prefix "$BROWSER_DIR" --no-save --package-lock=false playwright-core@1.59.1
+          MODULE="$BROWSER_DIR/node_modules/playwright-core/index.mjs"
+          test -f "$MODULE"
+          echo "PLAYWRIGHT_CORE=$MODULE" >> "$GITHUB_ENV"
+          "$BROWSER_DIR/node_modules/.bin/playwright-core" install --with-deps chromium
       - name: Test playlist creation
         run: node scripts/test-playlist-create.mjs
       - name: Capture acceptance screenshots
         run: node scripts/acceptance-screenshots.mjs
+      - name: Verify captured screenshots
+        run: |
+          set -euo pipefail
+          for device in desktop mobile; do
+            for theme in light dark; do
+              for page in home player lyrics search settings playlist; do
+                test -s "artifacts/screenshots/$device-$page-$theme.png"
+              done
+            done
+          done
+          test -s artifacts/screenshots/capture-log.json
       - name: Upload acceptance screenshots
         if: always()
         uses: actions/upload-artifact@v4

@@ -44,8 +44,8 @@
   opacity: 0;
   background: radial-gradient(
     circle 180px at var(--sheen-x) var(--sheen-y),
-    rgba(255, 248, 240, 0.22),
-    rgba(255, 232, 210, 0.06) 44%,
+    rgba(255, 255, 255, 0.22),
+    rgba(255, 255, 255, 0.06) 44%,
     transparent 74%
   );
   transition: opacity 0.28s ease;
@@ -87,9 +87,9 @@
 .play-bar.is-playing {
   box-shadow:
     0 14px 40px rgba(0, 0, 0, 0.5),
-    0 0 calc(20px + var(--energy-level, 0.16) * 28px) color-mix(in srgb, var(--ag-aura-1, #f5a263) calc(18% + var(--energy-bass, 0.16) * 24%), transparent),
-    inset 0 1px 0 rgba(255, 240, 226, 0.18);
-  border-color: color-mix(in srgb, var(--ag-aura-1, #f5a263) calc(22% + var(--energy-level, 0.16) * 32%), rgba(255, 236, 224, 0.16));
+    0 0 calc(20px + var(--energy-level, 0.16) * 28px) color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) calc(18% + var(--energy-bass, 0.16) * 24%), transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  border-color: color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) calc(22% + var(--energy-level, 0.16) * 32%), rgba(255, 255, 255, 0.16));
 }
 
 /* 5. Apple Music-style Fluid Mesh Gradient Background */
@@ -142,7 +142,7 @@
   height: 62vmax;
   top: -12%;
   left: -8%;
-  background: radial-gradient(circle, var(--ag-aura-1, #f5a263) 0%, transparent 68%);
+  background: radial-gradient(circle, var(--ag-aura-1, rgb(var(--ag-rgb))) 0%, transparent 68%);
   opacity: 0.62;
   animation: agMeshDrift1 18s ease-in-out infinite alternate;
 }
@@ -152,7 +152,7 @@
   height: 58vmax;
   bottom: -16%;
   right: -10%;
-  background: radial-gradient(circle, var(--ag-aura-2, #e26274) 0%, transparent 68%);
+  background: radial-gradient(circle, var(--ag-aura-2, rgb(var(--ag-rgb))) 0%, transparent 68%);
   opacity: 0.56;
   animation: agMeshDrift2 22s ease-in-out infinite alternate;
 }
@@ -172,7 +172,7 @@
   height: 44vmax;
   bottom: 18%;
   left: 8%;
-  background: radial-gradient(circle, var(--ag-aura-1, #f5a263) 0%, var(--ag-aura-2, #e26274) 40%, transparent 72%);
+  background: radial-gradient(circle, var(--ag-aura-1, rgb(var(--ag-rgb))) 0%, var(--ag-aura-2, rgb(var(--ag-rgb))) 40%, transparent 72%);
   opacity: 0.34;
   animation: agMeshDrift4 20s ease-in-out infinite alternate;
 }
@@ -220,18 +220,18 @@
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 236, 224, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(16, 13, 24, 0.62);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
-  box-shadow: inset 0 1px 0 rgba(255, 244, 232, 0.12), 0 10px 28px rgba(0, 0, 0, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.38);
   max-width: calc(100vw - 116px);
 }
 
 .ag-stage-pill {
   border: 0;
   background: transparent;
-  color: rgba(240, 228, 220, 0.72);
+  color: rgba(240, 242, 246, 0.72);
   font-size: 12.5px;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -242,14 +242,14 @@
 }
 
 .ag-stage-pill:hover {
-  color: #fff8f0;
-  background: rgba(255, 244, 232, 0.07);
+  color: #f5f6f8;
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .ag-stage-pill.on {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--ag-aura-1, #f5a263) 34%, rgba(255, 255, 255, 0.08)), color-mix(in srgb, var(--ag-aura-2, #e26274) 24%, rgba(255, 255, 255, 0.04)));
-  color: #fff5e8;
-  box-shadow: inset 0 1px 0 rgba(255, 248, 238, 0.24), 0 4px 14px color-mix(in srgb, var(--ag-aura-1, #f5a263) 26%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) 34%, rgba(255, 255, 255, 0.08)), color-mix(in srgb, var(--ag-aura-2, rgb(var(--ag-rgb))) 24%, rgba(255, 255, 255, 0.04)));
+  color: #f5f6f8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 14px color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) 26%, transparent);
 }
 
 @media (max-width: 768px) {
@@ -285,15 +285,15 @@
   width: min(332px, 44vh, 72vw);
   aspect-ratio: 1;
   border-radius: 22px;
-  border: 1px solid rgba(255, 242, 230, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   padding: 0;
   overflow: hidden;
   background: #14101c;
   cursor: pointer;
   box-shadow:
     0 28px 64px rgba(0, 0, 0, 0.62),
-    0 10px 30px color-mix(in srgb, var(--ag-aura-1, #f5a263) 32%, transparent),
-    0 0 64px color-mix(in srgb, var(--ag-aura-2, #e26274) 22%, transparent);
+    0 10px 30px color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) 32%, transparent),
+    0 0 64px color-mix(in srgb, var(--ag-aura-2, rgb(var(--ag-rgb))) 22%, transparent);
 }
 
 .ag-fluid-stage.is-playing .ag-fluid-cover-card:not([data-tilting="1"]) {
@@ -325,7 +325,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 1px 1px rgba(255, 250, 244, 0.34), inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34), inset 0 -1px 1px rgba(0, 0, 0, 0.35);
   pointer-events: none;
   z-index: 3;
 }
@@ -339,8 +339,8 @@
   display: grid;
   place-items: center;
   background:
-    radial-gradient(85% 75% at 25% 20%, color-mix(in srgb, var(--ag-aura-1, #f5a263) 48%, #261626), transparent 68%),
-    radial-gradient(80% 75% at 80% 82%, color-mix(in srgb, var(--ag-aura-2, #e26274) 44%, #1a1026), transparent 70%),
+    radial-gradient(85% 75% at 25% 20%, color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) 48%, #261626), transparent 68%),
+    radial-gradient(80% 75% at 80% 82%, color-mix(in srgb, var(--ag-aura-2, rgb(var(--ag-rgb))) 44%, #1a1026), transparent 70%),
     linear-gradient(145deg, #1b1326 0%, #0f0b17 100%);
 }
 
@@ -355,22 +355,22 @@
   height: 66%;
   top: -12%;
   left: -10%;
-  background: var(--ag-aura-1, #f5a263);
+  background: var(--ag-aura-1, rgb(var(--ag-rgb)));
 }
 .ag-art-orb-b {
   width: 60%;
   height: 60%;
   bottom: -14%;
   right: -10%;
-  background: var(--ag-aura-2, #e26274);
+  background: var(--ag-aura-2, rgb(var(--ag-rgb)));
 }
 .ag-art-ring {
   position: absolute;
   width: 72%;
   height: 72%;
   border-radius: 50%;
-  border: 1px solid rgba(255, 240, 224, 0.22);
-  box-shadow: inset 0 0 36px rgba(245, 162, 99, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 36px rgba(var(--ag-rgb), 0.2);
 }
 .ag-art-emblem {
   position: relative;
@@ -393,7 +393,7 @@
   gap: 8px;
   font-size: 10px;
   letter-spacing: 0.16em;
-  color: rgba(255, 244, 232, 0.68);
+  color: rgba(240, 242, 246, 0.68);
   text-transform: uppercase;
 }
 .ag-art-caption small {
@@ -435,14 +435,14 @@
   width: 56%;
   height: 56%;
   border-radius: 22px;
-  border: 1px solid rgba(255, 242, 230, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   padding: 0;
   overflow: hidden;
   background: #14101c;
   cursor: pointer;
   box-shadow:
     0 20px 46px rgba(0, 0, 0, 0.58),
-    0 0 36px color-mix(in srgb, var(--ag-aura-1, #f5a263) 34%, transparent);
+    0 0 36px color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) 34%, transparent);
 }
 
 /* 9. Mode 3: Smoked-Glass Retro Cassette Deck */
@@ -456,15 +456,15 @@
   width: min(376px, 86vw);
   padding: 18px 20px 16px;
   border-radius: 22px;
-  border: 1px solid rgba(255, 236, 220, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   background:
     linear-gradient(155deg, rgba(34, 26, 44, 0.78) 0%, rgba(16, 13, 24, 0.88) 100%);
   backdrop-filter: blur(26px) saturate(140%);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
   box-shadow:
     0 28px 64px rgba(0, 0, 0, 0.64),
-    0 0 46px color-mix(in srgb, var(--ag-aura-1, #f5a263) 22%, transparent),
-    inset 0 1px 0 rgba(255, 244, 232, 0.18);
+    0 0 46px color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -475,7 +475,7 @@
 .ag-cassette-glass-glare {
   position: absolute;
   inset: 0;
-  background: linear-gradient(124deg, rgba(255, 255, 255, 0.12) 0%, transparent 36%, transparent 72%, rgba(245, 162, 99, 0.08) 100%);
+  background: linear-gradient(124deg, rgba(255, 255, 255, 0.12) 0%, transparent 36%, transparent 72%, rgba(var(--ag-rgb), 0.08) 100%);
   pointer-events: none;
 }
 
@@ -484,7 +484,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, rgba(255, 240, 226, 0.55), rgba(80, 68, 76, 0.8));
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.55), rgba(80, 68, 76, 0.8));
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.5);
 }
 .ag-cassette-screw.tl { top: 10px; left: 10px; }
@@ -499,12 +499,12 @@
   padding: 0 10px;
   font-size: 10px;
   letter-spacing: 0.14em;
-  color: rgba(255, 234, 214, 0.64);
+  color: rgba(240, 242, 246, 0.64);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .ag-cassette-badge {
-  color: var(--ag-aura-1, #f5a263);
+  color: var(--ag-aura-1, rgb(var(--ag-rgb)));
   font-weight: 600;
 }
 
@@ -517,7 +517,7 @@
   padding: 14px 12px;
   border-radius: 14px;
   background: rgba(8, 6, 13, 0.72);
-  border: 1px solid rgba(255, 236, 220, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.65);
 }
 
@@ -547,8 +547,8 @@
   min-width: 0;
   padding: 8px 10px;
   border-radius: 10px;
-  background: linear-gradient(180deg, rgba(255, 242, 226, 0.08), rgba(255, 242, 226, 0.02));
-  border: 1px solid rgba(255, 236, 220, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ag-cassette-thumb {
@@ -570,7 +570,7 @@
 .ag-cassette-meta strong {
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 248, 240, 0.94);
+  color: rgba(240, 242, 246, 0.94);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -578,7 +578,7 @@
 
 .ag-cassette-meta small {
   font-size: 11px;
-  color: rgba(235, 220, 210, 0.6);
+  color: rgba(240, 242, 246, 0.6);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -602,7 +602,7 @@
 .ag-vu-ch {
   font-size: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: rgba(255, 228, 200, 0.62);
+  color: rgba(240, 242, 246, 0.62);
   width: 10px;
 }
 
@@ -610,7 +610,7 @@
   flex: 1;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 236, 220, 0.08);
+  background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
   position: relative;
 }
@@ -619,8 +619,8 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #f5a263 0%, #ffb76b 65%, #ff6b6b 100%);
-  box-shadow: 0 0 12px rgba(245, 162, 99, 0.65);
+  background: linear-gradient(90deg, rgb(var(--ag-rgb)) 0%, rgb(var(--ag-rgb)) 65%, #ff6b6b 100%);
+  box-shadow: 0 0 12px rgba(var(--ag-rgb), 0.65);
   transform-origin: left center;
   transition: transform 0.08s linear;
 }
@@ -658,7 +658,7 @@
   gap: 12px;
   padding: 7px 16px 7px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 238, 224, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(16, 13, 24, 0.52);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
@@ -685,7 +685,7 @@
 .ag-lyrics-pill-meta strong {
   font-size: 13.5px;
   font-weight: 600;
-  color: rgba(255, 248, 240, 0.95);
+  color: rgba(240, 242, 246, 0.95);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -693,7 +693,7 @@
 
 .ag-lyrics-pill-meta small {
   font-size: 11.5px;
-  color: rgba(235, 222, 215, 0.62);
+  color: rgba(240, 242, 246, 0.62);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -717,7 +717,7 @@
   width: 2.5px;
   height: 100%;
   border-radius: 999px;
-  background: var(--ag-aura-1, #f5a263);
+  background: var(--ag-aura-1, rgb(var(--ag-rgb)));
   transform: scaleY(0.32);
   transform-origin: bottom;
 }
@@ -734,10 +734,10 @@
   aspect-ratio: 1;
   border-radius: 20px;
   overflow: hidden;
-  border: 1px solid rgba(255, 240, 226, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
     0 20px 44px rgba(0, 0, 0, 0.5),
-    0 0 36px color-mix(in srgb, var(--ag-aura-1, #f5a263) 26%, transparent);
+    0 0 36px color-mix(in srgb, var(--ag-aura-1, rgb(var(--ag-rgb))) 26%, transparent);
 }
 
 /* 12. Interactive Click-to-Seek Lyrics */
@@ -749,7 +749,7 @@
 }
 
 .lyric-sheet .verse:hover {
-  background: rgba(255, 242, 230, 0.06);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .lyric-sheet .verse:active {
@@ -759,11 +759,11 @@
 .verse-seek-time {
   font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: rgba(255, 226, 198, 0.62);
+  color: rgba(240, 242, 246, 0.62);
   padding: 2px 7px;
   border-radius: 999px;
   background: rgba(18, 14, 24, 0.58);
-  border: 1px solid rgba(255, 236, 220, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   opacity: 0;
   transition: opacity 0.18s ease;
   pointer-events: none;

@@ -1,0 +1,87 @@
+name: Android Test APK
+
+on:
+  push:
+    branches: ['v*-work']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-test-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  build-android:
+    name: Build debug APK
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMGR=$(find "$SDK_DIR/cmdline-tools" -name sdkmanager 2>/dev/null | head -n 1 || true)
+          if [ -n "$SDKMGR" ]; then
+            yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
+          fi
+      - name: Install dependencies
+        run: npm ci
+      - name: Build web client & sync Android
+        run: |
+          npm run build
+          cd client
+          npx cap sync android
+      - name: Assemble Android APK
+        run: |
+          cd client/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Verify and prepare APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=client/android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          SDK_DIR="$ANDROID_HOME"
+          AAPT=$(find "$SDK_DIR/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -n 1)
+          SIGNER=$(find "$SDK_DIR/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$AAPT"
+          test -n "$SIGNER"
+          BADGING=$("$AAPT" dump badging "$APK" | sed -n '1p')
+          echo "$BADGING"
+          echo "$BADGING" | grep -F "versionCode='19'"
+          echo "$BADGING" | grep -F "versionName='0.5.11'"
+          "$SIGNER" verify "$APK"
+          COMMIT=$(git rev-parse HEAD)
+          test "$COMMIT" = "$GITHUB_SHA"
+          mkdir -p artifacts/apk
+          cp "$APK" artifacts/apk/Afterglow-0.5.11-debug.apk
+          {
+            echo "commit=$COMMIT"
+            echo "$BADGING"
+          } > artifacts/apk/build-info.txt
+          sha256sum artifacts/apk/Afterglow-0.5.11-debug.apk >> artifacts/apk/build-info.txt
+          cat artifacts/apk/build-info.txt
+          cat artifacts/apk/build-info.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: afterglow-0.5.11-android-debug
+          path: artifacts/apk/
+          if-no-files-found: error
+          retention-days: 7

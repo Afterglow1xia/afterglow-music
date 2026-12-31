@@ -189,7 +189,7 @@ export function SoundJournal({ capsuleCount, onPlayShowcase }: SoundJournalProps
       hasData,
       dominantLabel: hasData ? dominantMeta.label : '暂无记录',
       dominantWindow: hasData ? dominantWindow : '尚未点亮节律',
-      dominantColor: hasData ? dominantMeta.color : '#f4a261',
+      dominantColor: hasData ? dominantMeta.color : '#5b7cd6',
       totalSessions: entries.length,
       totalMinutes,
       recent: entries.slice(0, 5),
@@ -280,7 +280,7 @@ export function SoundJournal({ capsuleCount, onPlayShowcase }: SoundJournalProps
             })}
 
             {/* Current hour marker dot */}
-            <circle cx={nowPos.x} cy={nowPos.y} r="3.4" fill="#f4a261" filter="url(#ag-clock-glow)" />
+            <circle cx={nowPos.x} cy={nowPos.y} r="3.4" fill="rgb(var(--ag-rgb))" filter="url(#ag-clock-glow)" />
 
             {/* Cardinal hour labels */}
             <text x={cx} y={20} textAnchor="middle" className="pf-clock-cardinal">00</text>

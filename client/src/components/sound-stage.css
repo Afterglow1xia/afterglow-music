@@ -1,12 +1,12 @@
 .ss-panel { display: flex; flex-direction: column; gap: 8px; color: var(--ag-card-ink, var(--ag-ink)); }
-.ss-panel.is-compact { padding: 14px; border-radius: 18px; border: 1px solid var(--ag-card-line, rgba(255,236,224,.12)); background: var(--ag-card-soft, rgba(255,244,236,.05)); }
+.ss-panel.is-compact { padding: 14px; border-radius: 18px; border: 1px solid var(--ag-card-line, rgba(255, 255, 255, .12)); background: var(--ag-card-soft, rgba(255, 255, 255, .05)); }
 .ss-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ss-head strong { font-size: 13.5px; }
 .ss-head small { font-size: 11px; color: var(--ag-card-ink-3, var(--ag-ink-3)); }
-.ss-head-gap { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--ag-card-line, rgba(255,236,224,.1)); }
+.ss-head-gap { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--ag-card-line, rgba(255, 255, 255, .1)); }
 .ss-scenes { display: flex; flex-wrap: wrap; gap: 6px; }
-.ss-scene { border: 1px solid var(--ag-card-line, rgba(255,236,224,.14)); background: transparent; color: var(--ag-card-ink-2, var(--ag-ink-2)); border-radius: 999px; padding: 6px 11px; font-size: 12px; cursor: pointer; }
-.ss-scene.on { background: var(--ag-accent-soft, rgba(245,162,99,.18)); border-color: var(--ag-card-accent, var(--ag-amber)); color: var(--ag-card-accent, var(--ag-amber)); font-weight: 600; }
+.ss-scene { border: 1px solid var(--ag-card-line, rgba(255, 255, 255, .14)); background: transparent; color: var(--ag-card-ink-2, var(--ag-ink-2)); border-radius: 999px; padding: 6px 11px; font-size: 12px; cursor: pointer; }
+.ss-scene.on { background: var(--ag-accent-soft, rgba(var(--ag-rgb), .18)); border-color: var(--ag-card-accent, var(--ag-amber)); color: var(--ag-card-accent, var(--ag-amber)); font-weight: 600; }
 .ss-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
 .ss-row strong { display: block; font-size: 13px; font-weight: 600; }
 .ss-row small { display: block; font-size: 11px; color: var(--ag-card-ink-2, var(--ag-ink-2)); margin-top: 2px; }
@@ -15,7 +15,7 @@
 .ss-switch i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ag-card-ink-2, #ccc); transition: transform .2s ease, background .2s ease; }
 .ss-switch.on { background: var(--ag-card-accent, var(--ag-amber)); }
 .ss-switch.on i { transform: translateX(18px); background: #fff; }
-.ss-night { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: 14px; padding: 10px 14px; cursor: pointer; border: 1px solid var(--ag-card-accent, var(--ag-amber)); background: var(--ag-accent-soft, rgba(245,162,99,.14)); color: var(--ag-card-ink, var(--ag-ink)); text-align: left; }
+.ss-night { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: 14px; padding: 10px 14px; cursor: pointer; border: 1px solid var(--ag-card-accent, var(--ag-amber)); background: var(--ag-accent-soft, rgba(var(--ag-rgb), .14)); color: var(--ag-card-ink, var(--ag-ink)); text-align: left; }
 .ss-night span { font-size: 13.5px; font-weight: 600; }
 .ss-night small { font-size: 11px; color: var(--ag-card-ink-2, var(--ag-ink-2)); }
 .ss-night.on { box-shadow: 0 0 0 2px var(--ag-card-accent, var(--ag-amber)) inset; }

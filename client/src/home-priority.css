@@ -46,7 +46,7 @@
 .ag-cont-kicker {
   font-size: 11.5px;
   letter-spacing: 0.02em;
-  color: color-mix(in srgb, var(--accent, #c8704a) 70%, #3a3f4b);
+  color: color-mix(in srgb, var(--accent, rgb(var(--ag-rgb))) 70%, #3a3f4b);
 }
 .ag-cont-meta strong {
   font-size: 16px;
@@ -84,7 +84,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: color-mix(in srgb, var(--accent, #c8704a) 65%, #1d2433);
+  color: color-mix(in srgb, var(--accent, rgb(var(--ag-rgb))) 65%, #1d2433);
   background: rgba(var(--accent-rgb, 120, 150, 170), 0.14);
   border: 1px solid rgba(255, 255, 255, 0.75);
   -webkit-backdrop-filter: blur(10px);
@@ -156,9 +156,9 @@
 }
 .ag-start-btn.is-primary {
   border-color: transparent;
-  background: rgba(var(--accent-rgb, 200, 112, 74), 0.88);
+  background: rgba(var(--accent-rgb, var(--ag-rgb)), 0.88);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(var(--accent-rgb, 200, 112, 74), 0.22);
+  box-shadow: 0 6px 16px rgba(var(--accent-rgb, var(--ag-rgb)), 0.22);
 }
 .ag-start.is-compact {
   margin: 12px 0 2px;
@@ -216,7 +216,7 @@ html[data-ag-color-mode='dark'] .ag-start {
 
 /* 深色模式：引导卡主按钮保持实色，文字清楚 */
 html[data-ag-color-mode='dark'] .ag-start-btn.is-primary {
-  background: rgba(var(--accent-rgb, 232, 140, 96), 0.9);
+  background: rgba(var(--accent-rgb, var(--ag-rgb)), 0.9);
   color: #fff;
   border-color: transparent;
 }
@@ -923,7 +923,7 @@ html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255
 .song-undo button {
   border: 0;
   background: transparent;
-  color: #ffc48f;
+  color: rgb(var(--ag-rgb));
   font: inherit;
   font-weight: 600;
   cursor: pointer;

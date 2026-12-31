@@ -413,7 +413,7 @@ export function UiCustomizer() {
             <div className="ag-room-grid" role="list" aria-label="私人房间列表">
               {allRooms.map((room) => {
                 const isActive = activeRoomId === room.id;
-                const [cBg, cAcc, cAura] = room.accentPreview.map((c, i) => c || ['#0b0a10', '#f5a263', '#e26274'][i]);
+                const [cBg, cAcc, cAura] = room.accentPreview.map((c, i) => c || ['#0b0a10', '#5b7cd6', '#7f8fe0'][i]);
                 return (
                   <div
                     key={room.id}

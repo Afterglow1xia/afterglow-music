@@ -277,8 +277,8 @@ function setSunsetSkyProgress(progress: number): void {
     }
     if (!sleepStartAura1 || !sleepStartAura2) {
       const styles = getComputedStyle(root);
-      const a1 = styles.getPropertyValue('--ag-aura-1').trim() || '#f4a261';
-      const a2 = styles.getPropertyValue('--ag-aura-2').trim() || '#e76f51';
+      const a1 = styles.getPropertyValue('--ag-aura-1').trim() || '#5b7cd6';
+      const a2 = styles.getPropertyValue('--ag-aura-2').trim() || '#7f8fe0';
       sleepStartAura1 = { raw: a1, rgb: parseCssColor(a1, [244, 162, 97]) };
       sleepStartAura2 = { raw: a2, rgb: parseCssColor(a2, [231, 111, 81]) };
     }

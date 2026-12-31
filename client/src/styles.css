@@ -291,8 +291,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-radius: 50%;
   overflow: hidden;
   background:
-    radial-gradient(circle at 32% 28%, #ffd0b0, #e15a2a 42%, #7a2610 78%);
-  box-shadow: 0 0 0 3px #e7c98a, inset 0 0 10px rgba(0, 0, 0, 0.28);
+    radial-gradient(circle at 32% 28%, color-mix(in srgb, rgb(var(--ag-rgb)) 12%, white), rgb(var(--ag-rgb)) 42%, #7a2610 78%);
+  box-shadow: 0 0 0 3px rgb(var(--ag-rgb)), inset 0 0 10px rgba(0, 0, 0, 0.28);
 }
 .vinyl-label img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.28s ease; }
 .vinyl-fallback { object-fit: contain !important; padding: 18%; background: transparent; }

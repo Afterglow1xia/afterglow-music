@@ -41,13 +41,13 @@ export function RhythmVisualizer({ mode, playing, variant }: Props) {
     let stars: StarParticle[] = [];
     let cachedW = 0;
     let cachedH = 0;
-    let accent = '#f4a261';
-    let rose = '#e76f51';
+    let accent = '#5b7cd6';
+    let rose = '#7f8fe0';
 
     const refreshColors = () => {
       const styles = getComputedStyle(document.documentElement);
-      accent = styles.getPropertyValue('--ag-aura-1').trim() || styles.getPropertyValue('--ag-amber').trim() || '#f4a261';
-      rose = styles.getPropertyValue('--ag-aura-2').trim() || styles.getPropertyValue('--ag-rose').trim() || '#e76f51';
+      accent = styles.getPropertyValue('--ag-aura-1').trim() || styles.getPropertyValue('--ag-amber').trim() || '#5b7cd6';
+      rose = styles.getPropertyValue('--ag-aura-2').trim() || styles.getPropertyValue('--ag-rose').trim() || '#7f8fe0';
     };
     refreshColors();
 
@@ -113,9 +113,9 @@ export function RhythmVisualizer({ mode, playing, variant }: Props) {
 
         const haloR = baseR + 18 + energy.bass * 26;
         const halo = ctx.createRadialGradient(cx, cy, baseR * 0.82, cx, cy, haloR + 28);
-        halo.addColorStop(0, 'rgba(244, 162, 97, 0)');
-        halo.addColorStop(0.55, isPlaying ? 'rgba(244, 162, 97, 0.12)' : 'rgba(244, 162, 97, 0.05)');
-        halo.addColorStop(1, 'rgba(231, 111, 81, 0)');
+        halo.addColorStop(0, 'rgba(91, 124, 214, 0)');
+        halo.addColorStop(0.55, isPlaying ? 'rgba(91, 124, 214, 0.12)' : 'rgba(91, 124, 214, 0.05)');
+        halo.addColorStop(1, 'rgba(127, 143, 224, 0)');
         ctx.fillStyle = halo;
         ctx.beginPath();
         ctx.arc(cx, cy, haloR + 28, 0, Math.PI * 2);
@@ -198,7 +198,7 @@ export function RhythmVisualizer({ mode, playing, variant }: Props) {
           const x = i * colW + colW * 0.5;
           const g = ctx.createLinearGradient(x, h, x, h - barH);
           g.addColorStop(0, i % 2 === 0 ? accent : rose);
-          g.addColorStop(0.55, 'rgba(244, 162, 97, 0.10)');
+          g.addColorStop(0.55, 'rgba(91, 124, 214, 0.10)');
           g.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.globalAlpha = isPlaying ? 0.32 : 0.14;
           ctx.fillStyle = g;

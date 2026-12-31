@@ -143,7 +143,7 @@ export function WaveSeek({
 
     const refreshColors = () => {
       const styles = getComputedStyle(document.documentElement);
-      const a1 = styles.getPropertyValue('--ag-accent').trim() || styles.getPropertyValue('--ag-album-primary').trim() || styles.getPropertyValue('--ag-aura-1').trim() || '#f4a261';
+      const a1 = styles.getPropertyValue('--ag-accent').trim() || styles.getPropertyValue('--ag-album-primary').trim() || styles.getPropertyValue('--ag-aura-1').trim() || '#5b7cd6';
       const a2 = styles.getPropertyValue('--ag-album-horizon-b').trim() || styles.getPropertyValue('--ag-aura-2').trim() || a1;
       amber = hexToRgb(a1);
       rose = hexToRgb(a2);

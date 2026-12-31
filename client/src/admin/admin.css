@@ -141,7 +141,7 @@
 .admin .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 0; }
 .admin .tag.warn { background: rgba(232, 242, 244, 0.86); color: #0e7490; }
 .admin .tag.solid { background: var(--glass-cyan); color: var(--muted); }
-.admin .tag.hot { background: #ffedd5; color: #c2410c; }
+.admin .tag.hot { background: color-mix(in srgb, rgb(var(--ag-rgb)) 12%, white); color: rgb(var(--ag-rgb)); }
 .admin .crumb { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 .admin .crumb b { color: var(--gold-ink); font-weight: 500; }
 .admin .ops { width: 168px; text-align: right; white-space: nowrap; }
@@ -155,7 +155,7 @@
 .admin .empty, .admin .errbox { margin-top: 48px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
 .admin .vinyl { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%, #0d9488 0 16px, #eef7f6 17px 18px, #c5d9d6 19px 20px, #f4fbfa 21px 30px, #c5d9d6 31px 32px, #f4fbfa 33px 42px, #d8ebe8 43px 44px, #eef7f6 45px); }
 .admin .vinyl img { width: 34px; height: 34px; border-radius: 50%; }
-.admin .art1 { background: linear-gradient(145deg, #ffb15a, #c2412d 55%, #3a2418); }
+.admin .art1 { background: linear-gradient(145deg, rgb(var(--ag-rgb)), rgb(var(--ag-rgb)) 55%, #3a2418); }
 .admin .art2 { background: linear-gradient(160deg, #7eb6ff, #243056); }
 .admin .art3 { background: linear-gradient(150deg, #14b8a6, #0f766e); }
 .admin .art4 { background: linear-gradient(160deg, #d46ad4, #2a1a3a); }

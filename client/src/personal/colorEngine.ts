@@ -45,11 +45,11 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     cardBg: '#ffffff',
     navBg: '#ffffff',
     playbarBg: '#ffffff',
-    accent: '#e63946',
+    accent: '#5b7cd6',
     rose: '#2f80ed',
     indigo: '#c9d6ea',
-    lyricColor: '#e63946',
-    swatch: ['#f6f7f9', '#e63946', '#2f80ed'],
+    lyricColor: '#5b7cd6',
+    swatch: ['#f6f7f9', '#5b7cd6', '#2f80ed'],
   },
   {
     id: 'afterglow',
@@ -62,11 +62,11 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     cardBg: '#1b1c21',
     navBg: '#16171b',
     playbarBg: '#1b1c21',
-    accent: '#e63946',
-    rose: '#ff6b6b',
+    accent: '#5b7cd6',
+    rose: '#7f8fe0',
     indigo: '#3a3d47',
-    lyricColor: '#ff6b72',
-    swatch: ['#111215', '#e63946', '#f2f3f5'],
+    lyricColor: '#8fa8eb',
+    swatch: ['#111215', '#5b7cd6', '#f2f3f5'],
   },
   {
     id: 'midnight',
@@ -390,8 +390,8 @@ function setZoneInk(root: HTMLElement, prefix: string, bg: string, textOverride:
   root.style.setProperty(`--ag-${prefix}-ink`, ink);
   root.style.setProperty(`--ag-${prefix}-ink-2`, ink2);
   root.style.setProperty(`--ag-${prefix}-ink-3`, ink3);
-  root.style.setProperty(`--ag-${prefix}-line`, auto.light ? 'rgba(20, 28, 40, 0.10)' : 'rgba(255, 236, 224, 0.12)');
-  root.style.setProperty(`--ag-${prefix}-soft`, auto.light ? 'rgba(20, 28, 40, 0.05)' : 'rgba(255, 244, 236, 0.06)');
+  root.style.setProperty(`--ag-${prefix}-line`, auto.light ? 'rgba(20, 28, 40, 0.10)' : 'rgba(255, 255, 255, 0.12)');
+  root.style.setProperty(`--ag-${prefix}-soft`, auto.light ? 'rgba(20, 28, 40, 0.05)' : 'rgba(255, 255, 255, 0.06)');
   return auto.light ? 'light' : 'dark';
 }
 
@@ -401,7 +401,9 @@ export function applyUnifiedPalette(
   albumOverlay?: AlbumThemePalette | null,
 ): ResolvedPalette {
   const p = resolvePalette(theme, zones);
-  const overlay = albumOverlay !== undefined ? albumOverlay : activeAlbumOverlay;
+  const requestedOverlay = albumOverlay !== undefined ? albumOverlay : activeAlbumOverlay;
+  // 未选中曲目时不使用固定的橙色色板，整机跟随当前主题。
+  const overlay: AlbumThemePalette | null = requestedOverlay?.source === 'default' ? null : requestedOverlay;
   const root = document.documentElement;
   const s = root.style;
   const light = p.mode === 'light';
@@ -424,9 +426,16 @@ export function applyUnifiedPalette(
 
   // Pure Mode & Whole-App Album Palette CSS vars
   const albumVis: AlbumThemePalette = overlay ?? {
-    ...DEFAULT_ALBUM_PALETTE,
+    primary: p.accent,
+    secondary: p.aura2,
+    coreOrb: mix(p.accent, p.aura2, 0.5),
+    glow: mix(p.accent, '#ffffff', 0.65),
+    horizonA: p.accent,
+    horizonB: p.aura2,
+    horizonC: mix(p.aura2, '#ffffff', 0.25),
     accentLight: p.accent,
     accentDark: p.accent,
+    source: 'default',
   };
   const [pr1, pg1, pb1] = hexToRgb(albumVis.primary);
   const [pr2, pg2, pb2] = hexToRgb(albumVis.secondary);
@@ -509,7 +518,7 @@ export function applyUnifiedPalette(
   } else {
     s.setProperty('--ag-ambient-wash', 'none');
     s.setProperty('--ag-playbar-tint', 'transparent');
-    s.setProperty('--ag-playbar-border-tint', light ? 'rgba(20, 28, 40, 0.10)' : 'rgba(255, 236, 224, 0.12)');
+    s.setProperty('--ag-playbar-border-tint', light ? 'rgba(20, 28, 40, 0.10)' : 'rgba(255, 255, 255, 0.12)');
     root.dataset.agAlbumSync = 'off';
   }
 
@@ -554,20 +563,20 @@ export function applyUnifiedPalette(
     s.setProperty('--surface', 'rgba(255, 255, 255, 0.6)');
     s.setProperty('--surface-2', 'rgba(255, 255, 255, 0.8)');
   } else {
-    s.setProperty('--ag-line', 'rgba(255, 236, 224, 0.10)');
-    s.setProperty('--line', 'rgba(255, 236, 224, 0.10)');
-    s.setProperty('--ag-glass', 'rgba(255, 244, 236, 0.045)');
+    s.setProperty('--ag-line', 'rgba(255, 255, 255, 0.10)');
+    s.setProperty('--line', 'rgba(255, 255, 255, 0.10)');
+    s.setProperty('--ag-glass', 'rgba(255, 255, 255, 0.045)');
     s.setProperty('--ag-glass-strong', rgba(p.cardBg, 0.72));
-    s.setProperty('--ag-glass-highlight', 'rgba(255, 242, 230, 0.16)');
-    s.setProperty('--ag-input-bg', 'rgba(255, 244, 236, 0.05)');
+    s.setProperty('--ag-glass-highlight', 'rgba(255, 255, 255, 0.16)');
+    s.setProperty('--ag-input-bg', 'rgba(255, 255, 255, 0.05)');
     s.setProperty('--ag-shadow', '0 24px 60px rgba(0, 0, 0, 0.34)');
-    s.setProperty('--ag-soft-fill', 'rgba(255, 244, 236, 0.045)');
-    s.setProperty('--ag-soft-fill-2', 'rgba(255, 244, 236, 0.08)');
+    s.setProperty('--ag-soft-fill', 'rgba(255, 255, 255, 0.045)');
+    s.setProperty('--ag-soft-fill-2', 'rgba(255, 255, 255, 0.08)');
     s.setProperty('--glass-bg', rgba(p.cardBg, 0.66));
     s.setProperty('--glass-strong', rgba(p.cardBg, 0.86));
-    s.setProperty('--glass-line', 'rgba(255, 236, 224, 0.12)');
-    s.setProperty('--surface', 'rgba(255, 244, 236, 0.045)');
-    s.setProperty('--surface-2', 'rgba(255, 244, 236, 0.075)');
+    s.setProperty('--glass-line', 'rgba(255, 255, 255, 0.12)');
+    s.setProperty('--surface', 'rgba(255, 255, 255, 0.045)');
+    s.setProperty('--surface-2', 'rgba(255, 255, 255, 0.075)');
   }
   s.setProperty(
     '--glass-btn',

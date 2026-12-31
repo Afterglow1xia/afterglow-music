@@ -536,7 +536,7 @@ function clamp(v: unknown, min: number, max: number, fallback: number): number {
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '').trim();
   const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) return [245, 162, 99];
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return [91, 124, 214];
   return [
     parseInt(full.slice(0, 2), 16),
     parseInt(full.slice(2, 4), 16),

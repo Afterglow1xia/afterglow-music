@@ -8,10 +8,10 @@ export interface CoverPalette {
 }
 
 export const DEFAULT_PALETTE: CoverPalette = {
-  accent: '#f4a261',
-  glow: '#e76f51',
+  accent: '#5b7cd6',
+  glow: '#7f8fe0',
   accent3: '#6d55b8',
-  soft: 'rgba(244, 162, 97, 0.32)',
+  soft: 'rgba(91, 124, 214, 0.32)',
 };
 
 function clamp(v: number, min: number, max: number): number {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePlayer } from '../player';
 import { usePersonal } from './themeStore';
 import { applyUiConfigToDocument, useUiConfig } from './uiConfigStore';
-import { DEFAULT_ALBUM_PALETTE, setAlbumThemeOverlay, ZONE_KEYS } from './colorEngine';
+import { setAlbumThemeOverlay, ZONE_KEYS } from './colorEngine';
 import {
   ALCHEMY_PERSONALITIES,
   albumPaletteForTrack,
@@ -203,7 +203,7 @@ export function CoverAlchemySync() {
 
     let stop = false;
     if (!item) {
-      setAlbumThemeOverlay(DEFAULT_ALBUM_PALETTE);
+      setAlbumThemeOverlay(null);
       applyUiConfigToDocument(configRef.current);
       return;
     }
