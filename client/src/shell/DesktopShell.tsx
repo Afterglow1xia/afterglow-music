@@ -518,7 +518,6 @@ export function DesktopShell() {
                 <header className="page-hero">
                   <div>
                     <h1>搜索</h1>
-                    <p>在已启用的音源和本地音乐里查找。</p>
                   </div>
                 </header>
                 <SearchView key={query} initialQuery={query} onPlay={library.playAggregated} onAdd={library.askAdd} onAddSource={() => { setSourceTab('list'); library.setPanel('sources'); }} onImportLocal={() => library.setPanel('local')} onOpenPlaylist={(id) => { void library.selectPlaylist(id).then(() => setCenter('playlist')); }} />

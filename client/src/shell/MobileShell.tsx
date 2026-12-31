@@ -624,8 +624,8 @@ function TrackStack({ tracks }: { tracks: AggregatedTrack[] }) {
                 </small>
               </span>
             </button>
-            <button type="button" className="m-add" onClick={() => library.askAdd(track)}>
-              加入
+            <button type="button" className="m-add m-search-add" aria-label={"加入歌单 " + track.title} title="加入歌单" disabled={!variant} onClick={(event) => { event.stopPropagation(); library.askAdd(track); }}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             </button>
           </li>
         );

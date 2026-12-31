@@ -5,6 +5,8 @@ import { CoverImage } from './CoverImage';
 import { formatDuration, preferredVariant } from '../format';
 import { usePlayer } from '../player';
 import { useLibrary } from '../shell/library';
+import { TrackRows } from '../shell/TrackRows';
+import type { QueueItem } from '../player';
 
 
 interface Props {
@@ -127,6 +129,9 @@ export function SearchView({ initialQuery = '', onPlay, onAdd, onAddSource, onIm
           {loading ? '搜索中' : '搜索'}
         </button>
       </form>
+      <p className="ag-search-input-hint">
+        在已启用的音源和本地音乐里查找。{searched && tracks.length > 0 ? '同一首歌的不同音源已经合并，播放时会选能播的那个。' : ''}
+      </p>
       {errors.length > 0 && (
         <ul className="source-errors">
           {errors.map((error) => (
@@ -184,11 +189,40 @@ export function SearchView({ initialQuery = '', onPlay, onAdd, onAddSource, onIm
       {searched && tracks.length > 0 && (
         <div className="ag-search-group-head">
           <p className="result-count ag-search-group-title">歌曲 · {tracks.length} 首</p>
-          <span className="ag-search-note">{tracks.length} 首结果。同一首歌的不同音源已经合并，播放时会选能播的那个。</span>
         </div>
       )}
+      {tracks.some((track) => preferredVariant(track)) && (() => {
+        const playable = tracks.filter((track) => preferredVariant(track));
+        const rows: QueueItem[] = playable.map((track) => {
+          const variant = preferredVariant(track)!;
+          return {
+            key: track.key,
+            title: track.title,
+            artist: track.artist,
+            album: track.album,
+            durationMs: track.durationMs,
+            source: variant.source,
+            sourceName: variant.sourceName,
+            sourceTrackId: variant.sourceTrackId,
+          };
+        });
+        return (
+          <div className="ag-search-results">
+            <TrackRows
+              home
+              search
+              tracks={rows}
+              onPlay={(index) => playable[index] && onPlay(playable[index], tracks)}
+              onAdd={(item) => {
+                const track = playable.find((t) => t.key === item.key);
+                if (track) onAdd(track);
+              }}
+            />
+          </div>
+        );
+      })()}
       <div className="track-list">
-        {tracks.map((track) => {
+        {tracks.filter((t) => !preferredVariant(t)).map((track) => {
           const variant = preferredVariant(track);
           const blocked = !variant;
           const current = Boolean(

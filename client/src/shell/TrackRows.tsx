@@ -18,6 +18,7 @@ export function TrackRows({
   onAddSource,
   empty = '这里还没有歌曲。',
   home = false,
+  search = false,
 }: {
   tracks: QueueItem[];
   onPlay: (index: number) => void;
@@ -30,6 +31,7 @@ export function TrackRows({
   empty?: string;
   /** BIB-45 r2 · 首页行：不显示分类筛选和分类列，副标题为「歌手 · 专辑」。 */
   home?: boolean;
+  search?: boolean;
 }) {
   const player = usePlayer();
   const { config: uiConfig } = useUiConfig();
@@ -67,6 +69,10 @@ export function TrackRows({
   const isCurrent = (track: QueueItem) =>
     Boolean(player.item && player.item.source === track.source && player.item.sourceTrackId === track.sourceTrackId);
   const playAt = (index: number) => {
+    if (search) {
+      onPlay(index);
+      return;
+    }
     // BIB-44 · 点当前正在播放的那一行：暂停 / 从原处继续，而不是从头重播。
     const clicked = tracks[index];
     if (clicked && isCurrent(clicked)) {
@@ -81,7 +87,7 @@ export function TrackRows({
     const at = visible.findIndex((entry) => entry.index === index);
     player.playQueue(list, Math.max(0, at));
   };
-  const isGrid = uiConfig.libraryView === 'grid' && !onRemove;
+  const isGrid = uiConfig.libraryView === 'grid' && !onRemove && !search;
   const [menuKey, setMenuKey] = useState<string | null>(null);
   const [undoItem, setUndoItem] = useState<QueueItem | null>(null);
   useEffect(() => {
@@ -216,18 +222,19 @@ export function TrackRows({
             <span className="song-time">{formatDuration(track.durationMs)}</span>
             <span
               className="song-add song-next"
-              title="下一首播放"
-              aria-label={`下一首播放 ${track.title}`}
+              title={search ? '加入歌单' : '下一首播放'}
+              aria-label={search ? `加入歌单 ${track.title}` : `下一首播放 ${track.title}`}
               onClick={(event) => {
                 event.stopPropagation();
-                player.playNext(track);
+                if (search) onAdd?.(track);
+                else player.playNext(track);
               }}
             >
-              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+              {search ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg> : <><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
                 <path d="M5 7h10M5 12h10M5 17h6M16 14v6M13 17h6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
+              </svg></>}
             </span>
-            {onAdd && (
+            {onAdd && !search && (
               <span
                 className="song-add"
                 title="加入歌单"

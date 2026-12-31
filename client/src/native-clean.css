@@ -4234,3 +4234,170 @@ html[data-ag-color-mode='light'] :is(.player-panel.open, .m-now) .lyric-sheet .v
 html[data-ag-color-mode='light'] :is(.player-panel.open, .m-now) .lyric-sheet .verse:hover {
   background: rgba(20, 24, 36, 0.04);
 }
+
+/* ===== v0.5.11 统一主题强调色 ===== */
+html[data-ag-color-mode] :is(.primary-button, .welcome-primary, .transport-play, .ag-mobile .m-search > button[type='submit'], .ag-search-view .search-row > button[type='submit']):not(.danger-button) {
+  background: rgb(var(--ag-rgb)) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(var(--ag-rgb), 0.22) !important;
+}
+html[data-ag-color-mode] :is(.primary-button, .welcome-primary, .transport-play) :is(svg, .play-morph) {
+  color: #ffffff !important;
+}
+html[data-ag-color-mode] :is(.primary-button, .welcome-primary, .transport-play):disabled {
+  opacity: 0.55;
+}
+html[data-ag-color-mode] :is(.player-panel.open, .m-now) .vinyl-stage.vinyl-picture {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 46px rgba(var(--ag-rgb), 0.22);
+}
+html[data-ag-color-mode='light'] :is(.player-panel.open, .m-now) .vinyl-stage.vinyl-picture {
+  box-shadow: 0 16px 40px rgba(20, 24, 36, 0.22), 0 0 0 1px rgba(20, 24, 36, 0.08), 0 0 40px rgba(var(--ag-rgb), 0.12);
+}
+
+/* ===== v0.5.11 搜索页 ===== */
+html[data-ag-color-mode]:has(:is(.ag-search-view, .ag-mobile-search)),
+html[data-ag-color-mode] :is(body, .ag-app, .ag-mobile, .m-shell):has(:is(.ag-search-view, .ag-mobile-search)) {
+  background-image: radial-gradient(120% 46% at 50% -6%, rgba(var(--ag-rgb), 0.10), transparent 100%) !important;
+}
+html[data-ag-color-mode] :is(body, .ag-app, .ag-mobile, .m-shell):has(:is(.ag-search-view, .ag-mobile-search))::before,
+html[data-ag-color-mode] :is(body, .ag-app, .ag-mobile, .m-shell):has(:is(.ag-search-view, .ag-mobile-search))::after {
+  background-image: none !important;
+}
+html[data-ag-color-mode] :is(.ag-search-view, .ag-mobile-search),
+html[data-ag-color-mode] .ag-stage .page-block:has(> .ag-search-view),
+html[data-ag-color-mode] .ag-stage .page-block:has(> .ag-search-view) > .page-hero {
+  background: transparent !important;
+}
+html[data-ag-color-mode] :is(.ag-search-view, .ag-mobile-search) :is(.ag-search-playlist-icon, .m-search-playlist-icon) {
+  background: rgba(var(--ag-rgb), 0.10) !important;
+  color: rgb(var(--ag-rgb)) !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .ag-search-input-hint {
+  margin: 8px 0 0 !important;
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ag-ink) !important;
+  opacity: 0.5;
+}
+@media (min-width: 761px) {
+  html[data-ag-color-mode] .ag-app .ag-stage .page-block:has(> .ag-search-view) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 760px !important;
+    margin-inline: auto !important;
+  }
+  html[data-ag-color-mode] .ag-app .ag-stage .panel.ag-search-view .search-row {
+    width: 100% !important;
+    max-width: none !important;
+  }
+  html[data-ag-color-mode] .ag-app .ag-stage .panel.ag-search-view .search-row .ag-search-field > input,
+  html[data-ag-color-mode] .ag-app .ag-stage .panel.ag-search-view .search-row > button[type='submit'] {
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+  }
+  html[data-ag-color-mode] .ag-stage .ag-search-results .song-table.is-home .song-row.is-home {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 62px;
+    min-height: 62px;
+    padding: 0 8px;
+    grid-template-columns: 28px 46px minmax(0, 3fr) minmax(0, 2fr) 44px 32px !important;
+    align-items: center;
+    column-gap: 14px;
+  }
+  html[data-ag-color-mode] .ag-stage .ag-search-results .song-table.is-home { width: 100%; max-width: none; }
+  html[data-ag-color-mode] .ag-stage .ag-search-results .song-row.is-home :is(img, .song-cover) {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+  }
+  html[data-ag-color-mode] .ag-stage .ag-search-results .song-row.is-home .song-album {
+    display: block !important;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    color: var(--ag-search-muted);
+  }
+  html[data-ag-color-mode] .ag-stage .ag-search-results .song-row.is-home .song-next {
+    display: grid !important;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    opacity: 0.65 !important;
+    color: var(--ag-search-primary);
+  }
+  html[data-ag-color-mode] .ag-stage .ag-search-results .song-row.is-home .song-next:hover {
+    opacity: 1 !important;
+    background: rgba(var(--ag-rgb), 0.12);
+  }
+}
+
+html[data-ag-color-mode] html[data-ag-color-mode] .ag-mobile .m-rows .m-add.m-search-add {
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 32px !important;
+  align-self: center;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding: 0 !important;
+  margin: auto 0 auto 8px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ag-search-muted, var(--ag-ink)) !important;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+}
+html[data-ag-color-mode] html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows .m-add.m-search-add:active,
+html[data-ag-color-mode] html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows .m-add.m-search-add:focus-visible {
+  background: rgba(var(--ag-rgb), 0.12) !important;
+  color: rgb(var(--ag-rgb)) !important;
+}
+
+/* 搜索结果添加按钮与轻量主题背景 */
+html[data-ag-color-mode] .ag-mobile .m-rows.m-search-songs > li > button.m-add.m-search-add {
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center !important;
+  justify-self: end !important;
+  align-self: center !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ag-ink) !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows.m-search-songs > li > button.m-add.m-search-add:active {
+  background: rgba(var(--ag-rgb), 0.12) !important;
+  color: rgb(var(--ag-rgb)) !important;
+}
+html[data-ag-color-mode] .ag-stage .ag-search-results .song-table .song-row.is-home .song-add.song-next {
+  color: var(--ag-ink) !important;
+  opacity: 0.65 !important;
+}
+html[data-ag-color-mode] :is(.play-dock, .play-bar, .m-mini) button.play-mini-toggle:not(:disabled) {
+  background: rgb(var(--ag-rgb)) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+html[data-ag-color-mode] .play-dock button.play-mini-toggle:not(:disabled) svg { color: #ffffff !important; }
