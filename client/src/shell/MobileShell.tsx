@@ -80,6 +80,12 @@ export function MobileShell() {
   const lastScroll = useRef(0);
 
   const enabledTabs = uiConfig.mobileTabItems.filter((item) => item.enabled);
+  // 歌单详情沿用打开它的导航标签
+  const navTab: Tab = tab === 'mine' && mine === 'playlists' && playlistOpen
+    ? playlistFrom === 'home' ? 'discover'
+      : playlistFrom === 'search' ? 'search'
+        : tab
+    : tab;
 
   useEffect(() => {
     if (enabledTabs.length > 0 && !enabledTabs.some((t) => t.id === tab)) {
@@ -195,7 +201,7 @@ export function MobileShell() {
               <button
                 key={item.id}
                 type="button"
-                aria-selected={tab === item.id}
+                aria-selected={navTab === item.id}
                 onClick={() => {
                   setTab(item.id);
                   if (item.id === 'mine') setMine('menu');
@@ -708,7 +714,7 @@ function MinePage({
 
   if (mine === 'playlists') {
     return (
-      <div className="m-page m-sub">
+      <div className={playlistOpen ? 'm-page m-sub m-playlist-page' : 'm-page m-sub'}>
         {!playlistOpen && (
           <button type="button" className="m-text-btn" onClick={() => { onPlaylistOpen(false); onMine('menu'); }}>
             返回
@@ -731,7 +737,8 @@ function MinePage({
           onRename={library.renameNamedPlaylist}
           onDelete={async (id) => {
             await library.deleteNamedPlaylist(id);
-            onPlaylistOpen(false);
+            if (playlistFrom === 'list') onPlaylistOpen(false);
+            else onLeavePlaylist();
           }}
           onRemoveTrack={library.removePlaylistTrack}
           onPlay={library.playPlaylist}
