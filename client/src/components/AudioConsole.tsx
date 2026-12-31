@@ -83,12 +83,12 @@ export function AudioConsole({
       ref={panelRef}
       className={compact ? 'ag-console ag-console-compact' : 'ag-console'}
       role="dialog"
-      aria-label="听感调音台"
+      aria-label="音效"
     >
       <header className="ag-console-head">
         <div className="ag-console-title">
           <span className="ag-console-dot" aria-hidden="true" />
-          <strong>听感调音台</strong>
+          <strong>音效</strong>
           <small>Afterglow DSP</small>
         </div>
         <div className="ag-console-head-actions">
@@ -127,14 +127,14 @@ export function AudioConsole({
             type="button"
             className="ag-console-close"
             onClick={onClose}
-            aria-label="关闭调音台"
+            aria-label="关闭音效"
           >
             ×
           </button>
         </div>
       </header>
 
-      <div className="ag-console-tabs" role="tablist" aria-label="调音台功能分区">
+      <div className="ag-console-tabs" role="tablist" aria-label="音效功能分区">
         <button
           type="button"
           role="tab"
@@ -161,7 +161,7 @@ export function AudioConsole({
           className={tab === 'ambience' ? 'ag-console-tab on' : 'ag-console-tab'}
           onClick={() => setTab('ambience')}
         >
-          氛围音景
+          环境音
           {ambienceActive && <i className="ag-tab-pip" aria-hidden="true" />}
         </button>
         <button
@@ -171,7 +171,7 @@ export function AudioConsole({
           className={tab === 'sleep' ? 'ag-console-tab on' : 'ag-console-tab'}
           onClick={() => setTab('sleep')}
         >
-          日落定时
+          睡眠定时
           {sleep.mode !== 'off' && <i className="ag-tab-pip" aria-hidden="true" />}
         </button>
       </div>
@@ -370,7 +370,7 @@ export function AudioConsole({
       {tab === 'sleep' && (
         <div className="ag-sleep-panel">
           <p className="ag-panel-note">
-            最后 60 秒将以水下低通滤波柔化高频并渐暗暗房画面，结束时自动暂停音乐与氛围音景，绝不突兀截断。
+            最后 60 秒将以水下低通滤波柔化高频并渐暗暗房画面，结束时自动暂停音乐与环境音，绝不突兀截断。
           </p>
           <div className="ag-sleep-grid" role="radiogroup" aria-label="日落渐暗睡眠定时">
             {SLEEP_OPTIONS.map((opt) => (

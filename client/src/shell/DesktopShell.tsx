@@ -27,6 +27,8 @@ import '../afterglow.css';
 
 import { SmartPlaylistSection } from '../library/SmartPlaylistSection';
 import { ShowcaseList } from './ShowcaseList';
+import { ContinueCard, effectiveHomeOrder, HomePlaylists, excludeContinue, useContinueTarget } from './HomePriority';
+import '../home-priority.css';
 
 type Center = 'home' | 'profile' | 'search' | 'playlist' | 'smart' | 'recent' | 'liked' | 'local';
 
@@ -138,6 +140,7 @@ export function DesktopShell() {
 
   const recent = useMemo(() => readRecent().map(toQueue), [historyTick, player.item]);
   const liked = useMemo(() => readLikedTracks().map(toQueue), [historyTick]);
+  const continueTarget = useContinueTarget(recent);
   const libraryEmpty = library.playlists.length === 0 && library.sources.filter((source) => source.id.startsWith('c-')).length === 0 && locals.length === 0;
 
   function search(event: FormEvent) {
@@ -400,7 +403,7 @@ export function DesktopShell() {
               <button
                 type="button"
                 className={workbenchOpen ? 'ag-util-btn on' : 'ag-util-btn'}
-                title="工作台（布局 / 封面补图 / 示例曲 / 后台）"
+                title="更多设置（布局 / 封面补图 / 示例曲 / 后台）"
                 aria-expanded={workbenchOpen}
                 onClick={() => { setPlaylistsOpen(false); setWorkbenchOpen((v) => !v); }}
               >
@@ -410,12 +413,12 @@ export function DesktopShell() {
                   <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
                   <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
                 </svg>
-                <span>工作台</span>
+                <span>更多设置</span>
               </button>
               {workbenchOpen && (
-                <div className="ag-popover ag-workbench-popover" role="dialog" aria-label="工作台工具">
+                <div className="ag-popover ag-workbench-popover" role="dialog" aria-label="更多设置">
                   <div className="ag-popover-head">
-                    <span>工作台</span>
+                    <span>更多设置</span>
                     <small>布局与工具</small>
                   </div>
                   <div className="ag-wb-section">
@@ -507,7 +510,7 @@ export function DesktopShell() {
                     <p>在已启用的音源和本地音乐里查找。</p>
                   </div>
                 </header>
-                <SearchView key={query} initialQuery={query} onPlay={library.playAggregated} onAdd={library.askAdd} onAddSource={() => { setSourceTab('list'); library.setPanel('sources'); }} onImportLocal={() => library.setPanel('local')} />
+                <SearchView key={query} initialQuery={query} onPlay={library.playAggregated} onAdd={library.askAdd} onAddSource={() => { setSourceTab('list'); library.setPanel('sources'); }} onImportLocal={() => library.setPanel('local')} onOpenPlaylist={(id) => { void library.selectPlaylist(id).then(() => setCenter('playlist')); }} />
               </section>
             </FreeDraggable>
           ) : center === 'playlist' ? (
@@ -568,11 +571,14 @@ export function DesktopShell() {
               onQuery={setQuery}
               onSearch={search}
               onShowcaseAt={(startAt, moodId) => {
-                player.playShowcase(moodId);
-                if (startAt > 0) window.setTimeout(() => player.seek(startAt), 450);
+                player.playShowcase(moodId, startAt);
               }}
               onAdd={() => { setSourceTab('edit'); library.setPanel('sources'); }}
               onLocal={() => library.setPanel('local')}
+              recent={recent}
+              covers={covers}
+              onOpenPlaylist={(id) => { void library.selectPlaylist(id).then(() => setCenter('playlist')); }}
+              onAllRecent={() => { library.setPanel('none'); setCenter('recent'); }}
               onEq={() => {
                 library.setPanel('none');
                 setCenter('profile');
@@ -581,10 +587,12 @@ export function DesktopShell() {
             >
               {!libraryEmpty && (
                 <>
-                  {uiConfig.homeOrder
+                  {effectiveHomeOrder(uiConfig.homeOrder)
                     .filter((modId) => !uiConfig.homeHidden.includes(modId))
                     .map((modId) => {
                       if (modId === 'categories') {
+                        // BIB-45 r2 · 歌曲分类移出首页，保留在本地音乐页
+                        return null;
                         return (
                           <div key="home-categories" data-home-module="categories">
                             <CategoryBar tracks={homeTracks} value={homeCategory} onChange={setHomeCategory} />
@@ -599,19 +607,25 @@ export function DesktopShell() {
                         );
                       }
                       if (modId === 'recent') {
-                        if (recent.length === 0) return null;
-                        const topRecent = recent.slice(0, 6);
+                        const topRecent = excludeContinue(recent.filter((t) => t.source !== 'showcase'), continueTarget).slice(0, 5);
+                        if (topRecent.length === 0) return null;
                         return (
                           <div key="home-recent" data-home-module="recent">
-                            <h2 className="section-title">最近常听</h2>
-                            <TrackRows tracks={topRecent} onPlay={(index) => player.playQueue(topRecent, index)} />
+                            <div className="ag-home-head">
+                              <h2 className="section-title">最近播放</h2>
+                              <button type="button" className="ag-home-more" onClick={() => { library.setPanel('none'); setCenter('recent'); }}>全部 ›</button>
+                            </div>
+                            <TrackRows home tracks={topRecent} onPlay={(index) => player.playQueue(topRecent, index)} />
                           </div>
                         );
                       }
                       if (modId === 'playlists') {
+                        // BIB-45 r2 · 我的歌单已移到顶部继续播放右侧
+                        return null;
+                        if (library.playlists.length === 0) return null;
                         return (
                           <div key="home-playlists" data-home-module="playlists">
-                            <h2 className="section-title">歌单</h2>
+                            <h2 className="section-title">我的歌单</h2>
                             <PlaylistGrid
                               playlists={library.playlists}
                               covers={covers}
@@ -622,9 +636,10 @@ export function DesktopShell() {
                       }
                       return null;
                     })}
-                  <h2 className="section-title">歌曲</h2>
+                  <h2 className="section-title">{locals.length > 0 && homeTracks.every((t) => t.source === 'local') ? '本地音乐' : '全部歌曲'}</h2>
                   <SplitStage enabled={isSplit}>
                     <TrackRows
+                      home
                       tracks={homeCategory === ALL_CATEGORY ? homeTracks : homeTracks.filter((t) => categoryOf(t) === homeCategory)}
                       onPlay={(index) => {
                         const list = homeCategory === ALL_CATEGORY ? homeTracks : homeTracks.filter((t) => categoryOf(t) === homeCategory);
@@ -634,11 +649,7 @@ export function DesktopShell() {
                   </SplitStage>
                 </>
               )}
-              {libraryEmpty && (
-                <div className="ag-dd-categories" data-home-module="categories">
-                  <CategoryBar tracks={[]} value={ALL_CATEGORY} onChange={() => undefined} overview />
-                </div>
-              )}
+              {/* BIB-45 r2 · 空库首页不再显示歌曲分类 */}
             </DesktopDiscover>
           )}
           </div>
@@ -738,6 +749,10 @@ function DesktopDiscover({
   onAdd,
   onLocal,
   onEq,
+  recent = [],
+  covers = {},
+  onOpenPlaylist,
+  onAllRecent,
   children,
 }: {
   empty: boolean;
@@ -748,13 +763,36 @@ function DesktopDiscover({
   onAdd: () => void;
   onLocal: () => void;
   onEq: () => void;
+  recent?: QueueItem[];
+  covers?: Record<string, { source: string; trackId: string; title: string; artist: string } | undefined>;
+  onOpenPlaylist?: (id: string) => void;
+  onAllRecent?: () => void;
   children?: import("react").ReactNode;
 }) {
+  useEffect(() => {
+    const stage = document.querySelector<HTMLElement>('.ag-stage');
+    if (!stage) return;
+    const update = () => {
+      const end = stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 4;
+      stage.classList.toggle('is-home-end', end);
+    };
+    update();
+    stage.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(stage);
+    const page = stage.querySelector('.ag-dd');
+    if (page) ro.observe(page);
+    return () => {
+      stage.removeEventListener('scroll', update);
+      ro.disconnect();
+      stage.classList.remove('is-home-end');
+    };
+  }, []);
   return (
     <section className="page-block ag-view-wrap ag-dd">
       <header className="ag-dd-head">
         <div className="ag-dd-title">
-          <h1>{empty ? '发现' : '资料库'}</h1>
+          <h1>资料库</h1>
         </div>
         <form className="ag-dd-search" onSubmit={onSearch} role="search">
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
@@ -769,22 +807,41 @@ function DesktopDiscover({
             maxLength={80}
           />
         </form>
-        <div className="ag-dd-actions">
+        {/* BIB-45 · 空库时导入 / 添加音源由下方引导卡承担，这里不重复 */}
+        <div className="ag-dd-actions" style={empty ? { display: 'none' } : undefined}>
           <button type="button" className="ag-dd-btn is-primary" onClick={onLocal}>导入本地音乐</button>
           <button type="button" className="ag-dd-btn" onClick={onAdd}>添加音源</button>
           <button type="button" className="ag-dd-btn" onClick={onEq}>音效</button>
         </div>
       </header>
 
-      {empty && (
-        <div className="ag-dd-hint" role="status">
-          <span>还没有导入本地歌曲，可以先听听下面的示例曲。</span>
+      {empty ? (
+        <div className="ag-start" data-home-module="start">
+          <div className="ag-start-text">
+            <strong>导入本地音乐，开始听你自己的歌</strong>
+            <small>支持 mp3、flac、m4a、ogg、wav。也可以先添加音源，或试听下面的示例曲。</small>
+          </div>
+          <div className="ag-start-actions">
+            <button type="button" className="ag-start-btn is-primary" onClick={onLocal}>导入本地音乐</button>
+            <button type="button" className="ag-start-btn" onClick={onAdd}>添加音源</button>
+          </div>
+        </div>
+      ) : (
+        <div className="ag-top-row">
+          <ContinueCard recent={recent} />
+          <HomePlaylists covers={covers} onOpen={(id) => onOpenPlaylist?.(id)} />
         </div>
       )}
 
-      <ShowcaseList moods={DESKTOP_SHOWCASE_MOODS} onPlayAt={onShowcaseAt} desktop />
+      {empty && <ShowcaseList moods={DESKTOP_SHOWCASE_MOODS} onPlayAt={onShowcaseAt} desktop />}
 
       {children}
+
+      {!empty && (
+        <div className="ag-taste-late">
+          <ShowcaseList moods={DESKTOP_SHOWCASE_MOODS} onPlayAt={onShowcaseAt} desktop />
+        </div>
+      )}
     </section>
   );
 }

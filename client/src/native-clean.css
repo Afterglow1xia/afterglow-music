@@ -3107,3 +3107,549 @@ html[data-ag-color-mode='dark'] .ag-app .play-bar .play-center .wave-seek.glass 
     background: rgba(255, 255, 255, 0.94) !important;
   }
 }
+
+/* BIB-44 · 手机搜索结果：与发现页歌曲列表一致的轻量列表行 */
+html .ag-mobile .m-rows {
+  gap: 0;
+}
+html .ag-mobile .m-rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding-right: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+html .ag-mobile .m-rows > li + li {
+  border-top: 1px solid var(--ag-taste-divider, rgba(90, 70, 60, 0.09));
+  border-radius: 0;
+}
+html[data-ag-color-mode='dark'] .ag-mobile .m-rows > li + li {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+html .ag-mobile .m-rows > li > .m-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 60px;
+  padding: 7px 4px;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 12px;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--ag-ink) !important;
+  -webkit-text-fill-color: currentColor;
+  font-family: inherit;
+  text-align: left;
+}
+html .ag-mobile .m-rows > li > .m-row:not(:disabled):hover,
+html .ag-mobile .m-rows > li > .m-row:not(:disabled):active {
+  background: rgba(var(--ag-accent-rgb, 200, 120, 80), 0.08) !important;
+}
+html .ag-mobile .m-rows > li > .m-row:focus-visible {
+  outline: 2px solid var(--ag-accent, #d98a5b);
+  outline-offset: -2px;
+}
+html .ag-mobile .m-rows > li > .m-row:disabled {
+  opacity: 0.5;
+}
+html .ag-mobile .m-rows .m-row img,
+html .ag-mobile .m-rows .m-row .m-search-playlist-icon {
+  display: block;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+html .ag-mobile .m-rows .m-row .m-search-playlist-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--ag-accent-rgb, 200, 120, 80), 0.12);
+  color: var(--ag-ink);
+  box-shadow: none;
+}
+html .ag-mobile .m-rows .m-row > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+html .ag-mobile .m-rows .m-row strong,
+html .ag-mobile .m-rows .m-row small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+html .ag-mobile .m-rows .m-row strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ag-ink);
+}
+html .ag-mobile .m-rows .m-row small {
+  font-size: 12px;
+  color: var(--ag-ink-3);
+}
+html[data-ag-color-mode='light'] .ag-mobile .m-rows .m-row strong {
+  color: var(--ag-ink, #2d303b);
+}
+html[data-ag-color-mode='light'] .ag-mobile .m-rows .m-row small,
+html[data-ag-color-mode='light'] .ag-mobile .m-search-playlists > .m-empty {
+  color: rgba(58, 44, 38, 0.72);
+}
+html[data-ag-color-mode='dark'] .ag-mobile .m-rows .m-row small,
+html[data-ag-color-mode='dark'] .ag-mobile .m-search-playlists > .m-empty {
+  color: rgba(245, 239, 231, 0.68);
+}
+html[data-ag-color-mode='dark'] .ag-mobile .m-rows .m-row img {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+html .ag-mobile .m-search-playlists {
+  margin-bottom: 12px;
+}
+html .ag-mobile .m-search-playlists > .m-empty {
+  margin: 6px 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+html .ag-mobile .m-search-playlists .m-rows > li {
+  grid-template-columns: minmax(0, 1fr);
+}
+html .ag-mobile .m-rows .m-add {
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px;
+  font-weight: 500 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--ag-soft-fill, rgba(22, 30, 46, 0.045)) !important;
+  color: var(--ag-ink) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- BIB-44 r2 · 搜索结果：统一为轻量列表 ---------- */
+html .ag-stage .page-block:has(> .ag-search-view) > .page-hero,
+html .ag-stage .page-block > .page-hero:has(+ .ag-search-view) {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 16px !important;
+}
+html .ag-stage .page-block > .page-hero:has(+ .ag-search-view)::before,
+html .ag-stage .page-block > .page-hero:has(+ .ag-search-view)::after {
+  display: none !important;
+  content: none !important;
+}
+html[data-ag-color-mode] .ag-stage .page-block:has(> .ag-search-view) {
+  gap: 0 !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view {
+  gap: 0 !important;
+  padding-top: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  --ag-search-primary: rgba(20, 24, 36, .92);
+  --ag-search-muted: rgba(20, 24, 36, .55);
+  --ag-search-note: rgba(20, 24, 36, .45);
+}
+html[data-ag-color-mode='dark'] .ag-stage .panel.ag-search-view,
+html[data-ag-color-mode='dark'] .ag-mobile .ag-mobile-search {
+  --ag-search-primary: rgba(255, 255, 255, .92);
+  --ag-search-muted: rgba(255, 255, 255, .55);
+  --ag-search-note: rgba(255, 255, 255, .45);
+}
+html[data-ag-color-mode='light'] .ag-mobile .ag-mobile-search {
+  --ag-search-primary: rgba(20, 24, 36, .92);
+  --ag-search-muted: rgba(20, 24, 36, .55);
+  --ag-search-note: rgba(20, 24, 36, .45);
+}
+
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .search-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-search {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-ag-color-mode] :is(.ag-search-view, .ag-mobile-search) .ag-search-field {
+  position: relative !important;
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-ag-color-mode] :is(.ag-search-view, .ag-mobile-search) .ag-search-field > input {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding-right: 40px !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .search-row .ag-search-field > input,
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .search-row > button[type='submit'] {
+  box-sizing: border-box !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  margin: 0 !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-search .ag-search-field > input,
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-search > button[type='submit'] {
+  box-sizing: border-box !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  margin: 0 !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-search > button[type='submit'] {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  padding: 0 18px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+html[data-ag-color-mode] :is(.ag-search-view, .ag-mobile-search) .ag-search-field > button.search-clear {
+  position: absolute !important;
+  inset: auto 12px auto auto !important;
+  top: 50% !important;
+  right: 12px !important;
+  bottom: auto !important;
+  left: auto !important;
+  transform: translateY(-50%) !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 20px !important;
+  min-width: 20px !important;
+  max-width: 20px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  max-height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgba(30, 34, 45, .45) !important;
+  -webkit-text-fill-color: currentColor !important;
+  opacity: 1 !important;
+  z-index: 2 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+html[data-ag-color-mode='dark'] :is(.ag-search-view, .ag-mobile-search) .ag-search-field > button.search-clear {
+  color: rgba(255, 255, 255, .55) !important;
+}
+html[data-ag-color-mode] :is(.ag-search-view, .ag-mobile-search) .ag-search-field > button.search-clear:focus-visible {
+  outline: 2px solid rgba(var(--ag-rgb), .5) !important;
+  outline-offset: 1px !important;
+}
+html[data-ag-color-mode] :is(.ag-search-view, .ag-mobile-search) .ag-search-field > input::-webkit-search-cancel-button {
+  display: none;
+}
+
+html[data-ag-color-mode] :is(.ag-search-view, .ag-mobile-search) .ag-search-group-title {
+  margin: 20px 0 8px !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 18px !important;
+  color: var(--ag-search-muted) !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-align: left !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .ag-search-group-head {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .ag-search-group-head .ag-search-group-title {
+  flex: 0 0 auto !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .ag-search-note {
+  min-width: 0 !important;
+  margin-left: auto !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+  color: var(--ag-search-note) !important;
+  text-align: right !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view :is(.search-playlists, .track-list) {
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list {
+  display: flex !important;
+  flex-direction: column !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  max-height: 56px !important;
+  margin: 0 !important;
+  padding: 6px 8px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+  color: var(--ag-search-primary) !important;
+  cursor: pointer !important;
+  transition: background-color .15s ease !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track::before,
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track::after {
+  display: none !important;
+  content: none !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track:hover,
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track:focus-within {
+  background: rgba(var(--ag-rgb), .06) !important;
+  border-radius: 10px !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track:focus-visible {
+  outline: 2px solid rgba(var(--ag-rgb), .5) !important;
+  outline-offset: -2px !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track > :is(img, .ag-search-playlist-icon) {
+  box-sizing: border-box !important;
+  grid-column: 1 !important;
+  display: block !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  object-fit: cover !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track > .ag-search-playlist-icon {
+  display: grid !important;
+  place-items: center !important;
+  background: rgba(var(--ag-rgb), .10) !important;
+  color: var(--ag-search-primary) !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track .track-text {
+  grid-column: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track .track-text :is(h3, p) {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  line-height: 19px !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track .track-text h3 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--ag-search-primary) !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track.is-playing .track-text h3 {
+  color: var(--ag-accent) !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track .track-text p {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: var(--ag-search-muted) !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track .track-actions {
+  grid-column: 3 !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity .15s ease !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track:hover .track-actions,
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track:focus-within .track-actions {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track .track-actions > button.add-dot {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: rgba(var(--ag-rgb), .10) !important;
+  box-shadow: none !important;
+  color: var(--ag-search-primary) !important;
+  -webkit-text-fill-color: currentColor !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+@media (hover: none) {
+  html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track .track-actions {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+}
+@media (hover: none) and (min-width: 0px) {
+  html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track:hover .track-actions { opacity: 1 !important; }
+}
+
+html[data-ag-color-mode] .ag-mobile .m-page.ag-mobile-search {
+  gap: 0 !important;
+}
+html[data-ag-color-mode] .ag-mobile .m-page.ag-mobile-search .m-search-playlists,
+html[data-ag-color-mode] .ag-mobile .m-page.ag-mobile-search .m-rows {
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows > li {
+  position: relative !important;
+  box-sizing: border-box !important;
+  min-height: 56px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows > li + li::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 72px !important;
+  right: 0 !important;
+  height: 1px !important;
+  background: rgba(0, 0, 0, .05) !important;
+  pointer-events: none !important;
+}
+html[data-ag-color-mode='dark'] .ag-mobile .ag-mobile-search .m-rows > li + li::before {
+  background: rgba(255, 255, 255, .06) !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows > li > .m-row {
+  grid-template-columns: 44px minmax(0, 1fr) !important;
+  column-gap: 12px !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  padding: 6px 0 6px 16px !important;
+  box-sizing: border-box !important;
+  border-radius: 10px !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows .m-row :is(img, .m-search-playlist-icon) {
+  box-sizing: border-box !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows .m-row .m-search-playlist-icon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(var(--ag-rgb), .10) !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows .m-row strong {
+  color: var(--ag-search-primary) !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows .m-row small {
+  font-size: 13px !important;
+  color: var(--ag-search-muted) !important;
+}
+
+/* BIB-44 r3 · 搜索页细节 */
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows > li > .m-row {
+  padding-left: 0 !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-mobile-search .m-rows > li + li::before {
+  left: 56px !important;
+}
+html[data-ag-color-mode='dark'] .ag-mobile .ag-mobile-search .m-search .ag-search-field > button.search-clear {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(255, 255, 255, .55) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, .55) !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track:focus-within .track-actions {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.track:focus-within .track-actions > button.add-dot {
+  opacity: 1 !important;
+  visibility: visible !important;
+}

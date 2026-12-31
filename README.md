@@ -1,19 +1,23 @@
-# 飞猫音乐
+# Afterglow
 
-一个干净的本地音乐播放器，Windows 和 Android 都能用。不内置任何在线曲库，也不登录任何音乐平台：你可以导入自己电脑和手机里的歌，也可以接入你自己有权使用的音乐接口。
+一个干净的本地音乐播放器，Windows、Linux、Android 和 iPhone 都能用。不内置任何在线曲库，也不登录任何音乐平台：你可以导入自己电脑和手机里的歌，也可以接入你自己有权使用的音乐接口。
 
-![纯享模式](docs/screenshots/v0.5.7/pure-desktop.png)
+![纯享模式](docs/screenshots/v0.5.9/player-pure-desktop.png)
 
-## 下载（v0.5.9）
+本项目源自飞猫音乐（feimao-music），在其基础上继续开发。
+
+## 下载
+
+最新安装包都在 [最新发布页](https://github.com/Afterglow1xia/afterglow-music/releases/latest)：
 
 | 系统 | 文件 | 说明 |
 | --- | --- | --- |
-| Windows | [feimao-music-windows-0.5.9.zip](https://github.com/happy839/feimao-music/releases/download/v0.5.9/feimao-music-windows-0.5.9.zip) | 解压后双击里面的 exe，不用安装 |
-| Windows | [feimao-music-setup-0.5.9.exe](https://github.com/happy839/feimao-music/releases/download/v0.5.9/feimao-music-setup-0.5.9.exe) | 安装版 |
-| Windows | [feimao-music-portable-0.5.9.exe](https://github.com/happy839/feimao-music/releases/download/v0.5.9/feimao-music-portable-0.5.9.exe) | 免安装版，单个 exe |
-| Android | [feimao-music-0.5.9.apk](https://github.com/happy839/feimao-music/releases/download/v0.5.9/feimao-music-0.5.9.apk) | 手机安装包 |
+| Windows | `Afterglow-Setup-*.exe` | 安装版 |
+| Linux | `Afterglow-*-amd64.deb` | Debian / Ubuntu 安装包 |
+| Android | `Afterglow-*-android.apk` | 手机安装包 |
+| iPhone / iPad | `Afterglow-*-ios-unsigned.ipa` | 未签名，需要用 AltStore、SideStore 或 Sideloadly 自行签名安装 |
 
-历史版本在 [Releases](https://github.com/happy839/feimao-music/releases)。国内下载很慢或下不动时，把 VPN 切到全局模式，或者在链接前面加 `https://ghfast.top/`。
+历史版本在 [Releases](https://github.com/Afterglow1xia/afterglow-music/releases)。国内下载很慢或下不动时，把 VPN 切到全局模式，或者在链接前面加 `https://ghfast.top/`。
 
 ## 能做什么
 
@@ -25,13 +29,13 @@
 - **自定义音源**：填写你自己有权使用的接口地址和字段位置，点「测试连接」即可，配置可以导入和导出 JSON。说明见 `docs/06-自定义音源.md`。
 - **封面补全**：本地歌曲没有封面时，可以按歌名从 iTunes 公开接口补一张图（只取封面，可以在设置里关闭）。
 
-| 手机纯享·歌词 | 手机纯享·封面 |
+| 手机纯享 | 手机首页 |
 | --- | --- |
-| <img src="docs/screenshots/v0.5.7/pure-mobile-lyrics.png" width="260"> | <img src="docs/screenshots/v0.5.7/pure-mobile-cover.png" width="260"> |
+| <img src="docs/screenshots/v0.5.9/player-pure-mobile.png" width="260"> | <img src="docs/screenshots/v0.5.9/player-home-mobile.png" width="260"> |
 
 ## 版权说明
 
-飞猫音乐只是一个播放器，仅供个人学习和自用。它不提供任何音乐内容，不包含解锁或灰色音源，不破解会员和付费限制，不解密 DRM 或 ncm 文件。请只播放你有权使用的音乐，尊重音乐人的权利。
+Afterglow 只是一个播放器，仅供个人学习和自用。它不提供任何音乐内容，不包含解锁或灰色音源，不破解会员和付费限制，不解密 DRM 或 ncm 文件。请只播放你有权使用的音乐，尊重音乐人的权利。
 
 ## 从源码运行
 

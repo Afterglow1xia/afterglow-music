@@ -199,10 +199,10 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
   const audioFeatureTooltip = useMemo(() => {
     const parts: string[] = [];
     if (dsp.eqEnabled && dsp.preset !== 'flat') parts.push('EQ 已调音');
-    if (dsp.reverbMode !== 'off') parts.push('声场实验室已开启');
-    if (ambienceActive) parts.push('氛围音景运行中');
-    if (sleep.mode !== 'off') parts.push('日落定时已开启');
-    return parts.length ? `听感调音台 · ${parts.join(' / ')}` : '听感调音台 (EQ / 声场 / 氛围音景 / 日落定时)';
+    if (dsp.reverbMode !== 'off') parts.push('空间音效已开启');
+    if (ambienceActive) parts.push('环境音运行中');
+    if (sleep.mode !== 'off') parts.push('睡眠定时已开启');
+    return parts.length ? `音效 · ${parts.join(' / ')}` : '音效 (EQ / 空间音效 / 环境音 / 睡眠定时)';
   }, [dsp.eqEnabled, dsp.preset, dsp.reverbMode, ambienceActive, sleep.mode]);
 
   const [islandOn, setIslandOn] = useState(false);
@@ -499,7 +499,7 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
               className={eqOpen ? 'play-icon play-eq-btn spring-press on' : 'play-icon play-eq-btn spring-press'}
               onClick={() => { setQueueOpen(false); setEqOpen((value) => !value); }}
               title={audioFeatureTooltip}
-              aria-label="听感调音台"
+              aria-label="音效"
               aria-pressed={eqOpen}
             >
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">

@@ -32,35 +32,22 @@ export function ShowcaseList({
   return (
     <section className={`ag-shelf ag-taste${desktop ? ' ag-dd-shelf' : ''}`} aria-label="推荐试听">
       <div className="ag-taste-arc" aria-hidden="true">
-        <svg viewBox="0 0 1200 140" preserveAspectRatio="none" focusable="false">
+        <svg viewBox={desktop ? '0 0 1200 56' : '0 0 1200 42'} preserveAspectRatio="none" focusable="false">
           <defs>
             <linearGradient id={fillId} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.5" />
-              <stop offset="8%" stopColor="currentColor" stopOpacity="0.78" />
-              <stop offset="25%" stopColor="currentColor" stopOpacity="0.95" />
-              <stop offset="50%" stopColor="currentColor" stopOpacity="1" />
-              <stop offset="75%" stopColor="currentColor" stopOpacity="0.95" />
-              <stop offset="92%" stopColor="currentColor" stopOpacity="0.78" />
-              <stop offset="100%" stopColor="currentColor" stopOpacity="0.5" />
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
+              <stop offset="20%" stopColor="currentColor" stopOpacity="0.45" />
+              <stop offset="80%" stopColor="currentColor" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
-          {/* 柔光：弧线周围一圈很淡的光 */}
-          <path
-            className="ag-taste-arc-glow"
-            d="M0 132 C 300 4, 900 4, 1200 132"
-            fill="none"
-            stroke={`url(#${fillId})`}
-            strokeWidth="22"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-          {/* 弧带：一条粗细均匀的弯曲色带 */}
+          {/* BIB-45 r2 · 细雾弧线：2px，两端淡出 */}
           <path
             className="ag-taste-arc-band"
-            d="M0 132 C 300 4, 900 4, 1200 132"
+            d={desktop ? 'M0 50 Q 600 -30 1200 50' : 'M0 36 Q 600 -20 1200 36'}
             fill="none"
             stroke={`url(#${fillId})`}
-            strokeWidth="9"
+            strokeWidth="2"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
@@ -85,9 +72,16 @@ export function ShowcaseList({
               <button
                 type="button"
                 className={`ag-taste-row${active ? ' is-active' : ''}`}
-                onClick={() => onPlayAt(mood.startAt, mood.id)}
+                onClick={() => {
+                  // BIB-44 · 当前这首：播放中点一下暂停（保留进度），暂停中点一下从原处继续。
+                  if (active) {
+                    player.toggle();
+                    return;
+                  }
+                  onPlayAt(mood.startAt, mood.id);
+                }}
                 aria-current={active ? 'true' : undefined}
-                aria-label={`播放 ${mood.title}`}
+                aria-label={active && playing ? `暂停 ${mood.title}` : active ? `继续播放 ${mood.title}` : `播放 ${mood.title}`}
               >
                 <span className="ag-taste-index ag-tabular" aria-hidden="true">
                   {active ? (

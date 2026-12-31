@@ -20,6 +20,8 @@ import { ALL_CATEGORY } from '../library/categories';
 import { readLikedTracks, readRecent, toQueue } from './history';
 import { SmartPlaylistSection } from '../library/SmartPlaylistSection';
 import { ShowcaseList } from './ShowcaseList';
+import { ContinueCard, HomePlaylists, excludeContinue, useContinueTarget, useRecentTracks } from './HomePriority';
+import '../home-priority.css';
 import '../mobile.css';
 import '../chrome.css';
 import '../liquid.css';
@@ -105,12 +107,13 @@ export function MobileShell() {
               onAddSource={() => { setTab('mine'); setMine('custom'); }}
               onLocal={() => { setTab('mine'); setMine('local'); }}
               onLiked={() => { setTab('mine'); setMine('liked'); }}
+              onRecent={() => { setTab('mine'); setMine('recent'); }}
               onSearch={() => setTab('search')}
               onSettings={() => window.dispatchEvent(new CustomEvent('afterglow:open-settings', { detail: 'theme' }))}
               onEq={() => window.dispatchEvent(new CustomEvent('afterglow:open-settings', { detail: 'playback' }))}
             />
           )}
-          {tab === 'search' && <MobileSearch onAddSource={() => { setTab('mine'); setMine('custom'); }} onImportLocal={() => { setTab('mine'); setMine('local'); }} />}
+          {tab === 'search' && <MobileSearch onAddSource={() => { setTab('mine'); setMine('custom'); }} onImportLocal={() => { setTab('mine'); setMine('local'); }} onOpenPlaylist={(id) => { void library.selectPlaylist(id).then(() => { setTab('mine'); setMine('playlists'); setPlaylistOpen(true); }); }} />}
           {tab === 'mine' && (
             <MinePage
               mine={mine}
@@ -197,6 +200,7 @@ function Discover({
   onAddSource,
   onLocal,
   onLiked,
+  onRecent,
   onSearch,
   onSettings,
   onEq,
@@ -205,6 +209,7 @@ function Discover({
   onAddSource: () => void;
   onLocal: () => void;
   onLiked: () => void;
+  onRecent: () => void;
   onSearch: () => void;
   onSettings: () => void;
   onEq: () => void;
@@ -227,6 +232,7 @@ function Discover({
       for (const row of rows) {
         if (row.first) next[row.playlist.id] = { source: row.first.source, trackId: row.first.sourceTrackId, title: row.first.title, artist: row.first.artist };
         for (const track of row.tracks) {
+          if (collected.some((item) => item.source === track.source && item.sourceTrackId === track.sourceTrackId)) continue;
           collected.push({
             key: track.id,
             title: track.title,
@@ -260,12 +266,15 @@ function Discover({
   }, [library.playlists]);
 
   const empty = library.playlists.length === 0 && songs.length === 0;
+  const recent = useRecentTracks();
+  const continueTarget = useContinueTarget(recent);
+  const recentTop = excludeContinue(recent.filter((t) => t.source !== 'showcase'), continueTarget).slice(0, 3);
+  const localSongs = songs.filter((t) => t.source === 'local');
   const playShowcaseAt = (startAt: number, moodId: 'horizon' | 'darkroom' | 'stardust' = 'horizon') => {
-    player.playShowcase(moodId);
-    if (startAt > 0) window.setTimeout(() => player.seek(startAt), 450);
+    player.playShowcase(moodId, startAt);
   };
 
-  const quick: { id: string; label: string; onClick: () => void; icon: ReactNode }[] = [
+  const quickAll: { id: string; label: string; onClick: () => void; icon: ReactNode }[] = [
     {
       id: 'local', label: '本地音乐', onClick: onLocal,
       icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.2l9-1.8v11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="6.8" cy="17.6" r="2.3" fill="none" stroke="currentColor" strokeWidth="1.8"/><circle cx="15.8" cy="15.6" r="2.3" fill="none" stroke="currentColor" strokeWidth="1.8"/></svg>,
@@ -288,12 +297,15 @@ function Discover({
     },
   ];
 
+  // BIB-45 · 空库时「本地音乐」「音源」由下方引导卡承担，快捷入口里不再重复出现。
+  const quick = empty ? quickAll.filter((q) => q.id !== 'local' && q.id !== 'sources') : quickAll;
+
   return (
     <div className="m-page ag-discover">
-      <header className="ag-disc-top">
-        <button type="button" className="ag-disc-search" onClick={onSearch} aria-label="搜索歌曲、歌手、歌单">
+      <header className="ag-disc-top ag-disc-top-merged">
+        <h1 className="ag-m-page-title">资料库</h1>
+        <button type="button" className="ag-disc-search" onClick={onSearch} aria-label="搜索歌曲、歌手、歌单" title="搜索">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M15.6 15.6L20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
-          <span>搜索歌曲、歌手、歌单</span>
         </button>
         <button type="button" className="ag-disc-gear" onClick={onSettings} aria-label="设置" title="设置">
           <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
@@ -303,7 +315,7 @@ function Discover({
         </button>
       </header>
 
-      <nav className="ag-quick5" aria-label="快捷入口">
+      <nav className={empty ? 'ag-quick5 is-empty' : 'ag-quick5'} aria-label="快捷入口">
         {quick.map((q) => (
           <button key={q.id} type="button" className="ag-quick5-item" onClick={q.onClick}>
             <i aria-hidden="true">{q.icon}</i>
@@ -312,21 +324,37 @@ function Discover({
         ))}
       </nav>
 
-      {empty && (
-        <div className="ag-empty-bar" role="status">
-          <span>还没有导入本地歌曲</span>
-          <button type="button" className="ag-empty-btn is-primary" onClick={onLocal}>导入</button>
-          <button type="button" className="ag-empty-btn" onClick={onAddSource}>音源</button>
+      {empty ? (
+        <div className="ag-start is-compact" data-home-module="start">
+          <div className="ag-start-text">
+            <strong>导入本地音乐</strong>
+            <small>支持 mp3、flac、m4a 等格式</small>
+          </div>
+          <div className="ag-start-actions">
+            <button type="button" className="ag-start-btn is-primary" onClick={onLocal}>导入</button>
+            <button type="button" className="ag-start-btn" onClick={onAddSource}>添加音源</button>
+          </div>
         </div>
+      ) : (
+        <>
+          <ContinueCard recent={recent} compact />
+          <HomePlaylists compact covers={covers} onOpen={(id) => { void library.selectPlaylist(id).then(onOpenPlaylist); }} />
+        </>
       )}
 
-      <ShowcaseList moods={SHOWCASE_MOODS} onPlayAt={playShowcaseAt} />
+      {empty && <ShowcaseList moods={SHOWCASE_MOODS} onPlayAt={playShowcaseAt} />}
 
       {!empty && (
         <>
-          {library.playlists.length > 0 && (
-            <section className="ag-shelf">
-              <div className="ag-shelf-head"><h2>歌单</h2></div>
+          {recentTop.length > 0 && (
+            <section className="ag-shelf" data-home-module="recent">
+              <div className="ag-shelf-head"><h2>最近播放</h2><button type="button" className="ag-home-more" onClick={onRecent}>全部 ›</button></div>
+              <TrackRows home tracks={recentTop} onPlay={(index) => player.playQueue(recentTop, index)} />
+            </section>
+          )}
+          {false && library.playlists.length > 0 && (
+            <section className="ag-shelf" data-home-module="playlists">
+              <div className="ag-shelf-head"><h2>我的歌单</h2></div>
               <PlaylistGrid
                 playlists={library.playlists}
                 covers={covers}
@@ -334,40 +362,73 @@ function Discover({
               />
             </section>
           )}
+          {localSongs.length > 0 && localSongs.length < songs.length && (
+            <section className="ag-shelf" data-home-module="local">
+              <div className="ag-shelf-head"><h2>本地音乐</h2><small className="ag-tabular">{localSongs.length} 首</small></div>
+              <TrackRows home tracks={localSongs} onPlay={(index) => player.playQueue(localSongs, index)} />
+            </section>
+          )}
           {songs.length > 0 && (
-            <section className="ag-shelf">
-              <div className="ag-shelf-head"><h2>歌曲</h2><small className="ag-tabular">{songs.length} 首</small></div>
-              <TrackRows tracks={songs} onPlay={(index) => player.playQueue(songs, index)} />
+            <section className="ag-shelf" data-home-module="songs">
+              <div className="ag-shelf-head"><h2>{localSongs.length === songs.length ? '本地音乐' : '全部歌曲'}</h2><small className="ag-tabular">{songs.length} 首</small></div>
+              <TrackRows home tracks={songs} onPlay={(index) => player.playQueue(songs, index)} />
             </section>
           )}
         </>
+      )}
+
+      {!empty && (
+        <div className="ag-taste-late">
+          <ShowcaseList moods={SHOWCASE_MOODS} onPlayAt={playShowcaseAt} />
+        </div>
       )}
     </div>
   );
 }
 
-function MobileSearch({ onAddSource, onImportLocal }: { onAddSource: () => void; onImportLocal: () => void }) {
+const MOBILE_SEARCH_HINT = '先添加音源，或播放本地音乐和歌单。';
+
+function MobileSearch({ onAddSource, onImportLocal, onOpenPlaylist }: { onAddSource: () => void; onImportLocal: () => void; onOpenPlaylist: (id: string) => void }) {
   const library = useLibrary();
   const player = usePlayer();
   const [query, setQuery] = useState('');
   const [tracks, setTracks] = useState<AggregatedTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [noResult, setNoResult] = useState(false);
-  const [message, setMessage] = useState('先添加音源，或播放本地音乐和歌单。');
+  const [message, setMessage] = useState(MOBILE_SEARCH_HINT);
+  const [playlistHits, setPlaylistHits] = useState<{ id: string; name: string; trackCount: number }[]>([]);
   const seq = useRef(0);
+
+  // BIB-44 · 清空：回到初始状态，并让还在路上的旧请求作废（seq 不一致时结果会被丢弃）。
+  function reset() {
+    seq.current += 1;
+    setQuery('');
+    setTracks([]);
+    setPlaylistHits([]);
+    setNoResult(false);
+    setLoading(false);
+    setMessage(MOBILE_SEARCH_HINT);
+  }
 
   async function run(text: string) {
     const q = text.trim();
-    if (!q) return;
+    if (!q) {
+      reset();
+      return;
+    }
     setQuery(q);
     const id = ++seq.current;
+    const needle = q.toLocaleLowerCase();
+    const hits = library.playlists.filter((pl) => pl.name.toLocaleLowerCase().includes(needle));
+    setPlaylistHits(hits);
     setLoading(true);
     try {
       const result = await searchTracks(q);
       if (id !== seq.current) return;
       setTracks(result.tracks);
-      setNoResult(!result.tracks.length);
-      setMessage(result.tracks.length ? '' : '在已启用的音源里没有找到“' + q + '”');
+      const found = result.tracks.length > 0 || hits.length > 0;
+      setNoResult(!found);
+      setMessage(found ? '' : '在已启用的音源和歌单里没有找到“' + q + '”');
     } catch (error) {
       if (id !== seq.current) return;
       setNoResult(false);
@@ -379,7 +440,7 @@ function MobileSearch({ onAddSource, onImportLocal }: { onAddSource: () => void;
   }
 
   return (
-    <div className="m-page">
+    <div className="m-page ag-mobile-search">
       <h1 className="m-discover-title">搜索</h1>
       <form
         className="m-search"
@@ -389,26 +450,55 @@ function MobileSearch({ onAddSource, onImportLocal }: { onAddSource: () => void;
           void run(query);
         }}
       >
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="歌名、歌手" aria-label="搜索" maxLength={80} enterKeyHint="search" />
-        {query && (
-          <button
-            type="button"
-            className="search-clear"
-            aria-label="清空搜索"
-            onClick={(event) => {
-              setQuery('');
-              (event.currentTarget.parentElement?.querySelector('input') as HTMLInputElement | null)?.focus();
+        <div className="ag-search-field">
+          <input
+            value={query}
+            onChange={(event) => {
+              if (!event.target.value.trim() && (tracks.length || playlistHits.length || noResult || loading || message !== MOBILE_SEARCH_HINT)) reset();
+              else setQuery(event.target.value);
             }}
-          >
-            ×
-          </button>
-        )}
+            placeholder="搜索歌曲、歌手、歌单"
+            aria-label="搜索歌曲、歌手、歌单" maxLength={80} enterKeyHint="search" />
+          {query && (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label="清空搜索"
+              onClick={(event) => {
+                reset();
+                (event.currentTarget.parentElement?.querySelector('input') as HTMLInputElement | null)?.focus();
+              }}
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+            </button>
+          )}
+        </div>
         <button type="submit" disabled={loading}>
           {loading ? '…' : '搜索'}
         </button>
       </form>
       {message && <p className="m-empty">{message}</p>}
-      {!tracks.length && !loading && (
+      {playlistHits.length > 0 && (
+        <section className="m-search-playlists" aria-label="歌单结果">
+          <p className="m-empty ag-search-group-title">歌单 · {playlistHits.length} 个</p>
+          <ul className="m-rows">
+            {playlistHits.map((pl) => (
+              <li key={pl.id}>
+                <button type="button" className="m-row" onClick={() => onOpenPlaylist(pl.id)} aria-label={`打开歌单 ${pl.name}`}>
+                  <span className="m-search-playlist-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24"><path d="M4.5 7h15M4.5 12h10M4.5 17h7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><path d="M17.5 14.2v5.2m-2.6-2.6h5.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                  </span>
+                  <span>
+                    <strong>{pl.name}</strong>
+                    <small>歌单 · {pl.trackCount} 首</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!tracks.length && !playlistHits.length && !loading && (
         noResult ? (
         <div className="m-search-actions">
           <button type="button" className="primary-button spring-press" onClick={onAddSource}>
@@ -429,6 +519,7 @@ function MobileSearch({ onAddSource, onImportLocal }: { onAddSource: () => void;
         </div>
         )
       )}
+      {tracks.length > 0 && <p className="ag-search-group-title">歌曲 · {tracks.length} 首</p>}
       <TrackStack tracks={tracks} />
     </div>
   );
@@ -437,7 +528,7 @@ function MobileSearch({ onAddSource, onImportLocal }: { onAddSource: () => void;
 function TrackStack({ tracks }: { tracks: AggregatedTrack[] }) {
   const library = useLibrary();
   return (
-    <ul className="m-rows">
+    <ul className="m-rows m-search-songs">
       {tracks.map((track) => {
         const variant = preferredVariant(track);
         return (

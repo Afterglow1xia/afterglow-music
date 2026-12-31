@@ -230,7 +230,7 @@ function makeInitialState(): { state: PlayerState; restoredTime: number } {
 
 interface PlayerApi extends PlayerState {
   playQueue: (items: QueueItem[], index: number) => void;
-  playShowcase: (moodId?: ShowcaseMoodId) => void;
+  playShowcase: (moodId?: ShowcaseMoodId, startAtSec?: number) => void;
   playNext: (item: QueueItem) => void;
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
@@ -273,6 +273,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const queueRef = useRef<QueueItem[]>(init.current.state.queue);
   const indexRef = useRef(init.current.state.index);
   const pendingResumeTimeRef = useRef<number>(init.current.restoredTime);
+  type WebResumeSeek = { id: string; gen: number; time: number; audio: HTMLAudioElement; cleanup: () => void };
+  const webResumeSeekRef = useRef<WebResumeSeek | null>(null);
+  const webResumeBlobsRef = useRef(new Map<HTMLAudioElement, string>());
+  const releaseWebResumeBlobs = useCallback((force = false) => {
+    for (const [audio, blob] of webResumeBlobsRef.current) {
+      if (!force && audio.getAttribute('src') === blob) continue;
+      URL.revokeObjectURL(blob);
+      webResumeBlobsRef.current.delete(audio);
+    }
+  }, []);
   const needsInitialLoadRef = useRef<boolean>(Boolean(init.current.state.item));
   const generation = useRef(0);
   const playingGen = useRef(0);
@@ -377,9 +387,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return nextIndex;
   }, []);
 
-  const playIndex = useCallback(async (index: number, fadeInSec = 0.03, startAtSec = 0, overlapSec = 0) => {
+  const playIndex = useCallback(async (index: number, fadeInSec = 0.03, startAtSec = 0, overlapSec = 0, restoreWebPosition = false) => {
     const item = queueRef.current[index];
     if (!item) return;
+    webResumeSeekRef.current?.cleanup();
+    releaseWebResumeBlobs();
     if (pauseTimerRef.current) {
       window.clearTimeout(pauseTimerRef.current);
       pauseTimerRef.current = 0;
@@ -574,15 +586,153 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         bindAudioElement(audio);
         audio.src = playback.streamUrl;
         audio.volume = volumeRef.current;
-        if (startAtSec > 0.5) {
+        let resumeFallback: Promise<void> | null = null;
+        if (restoreWebPosition && Capacitor.getPlatform() === 'web' && startAtSec > 0) {
+          // 刷新后恢复的曲目：等音频元数据就绪再定位，只执行一次。
+          applyAudioPlaybackRate(audio, playbackRateRef.current);
+          const id = item.source + ':' + item.sourceTrackId;
+          const source = audio.src;
+          const abort = new AbortController();
+          let expectedSource = source;
+          const valid = () => {
+            const current = queueRef.current[indexRef.current];
+            return webResumeSeekRef.current === pending &&
+              generation.current === gen &&
+              Boolean(current && current.source + ':' + current.sourceTrackId === id) &&
+              getActiveAudio() === audio &&
+              audio.getAttribute('src') !== null &&
+              audio.src === expectedSource;
+          };
+          const pending: WebResumeSeek = {
+            id,
+            gen,
+            time: startAtSec,
+            audio,
+            cleanup: () => {
+              audio.removeEventListener('loadedmetadata', apply);
+              audio.removeEventListener('canplay', apply);
+              audio.removeEventListener('error', onFail);
+              abort.abort();
+              if (webResumeSeekRef.current === pending) webResumeSeekRef.current = null;
+            },
+          };
+          const onFail = () => {
+            pending.cleanup();
+          };
+          const commit = (allowClamp = true) => {
+            if (!valid()) {
+              if (webResumeSeekRef.current === pending) pending.cleanup();
+              return;
+            }
+            const time = pending.time;
+            pending.cleanup();
+            const target = allowClamp && Number.isFinite(audio.duration) && audio.duration > 0
+              ? Math.min(time, Math.max(0, audio.duration - 0.1))
+              : time;
+            audio.currentTime = target;
+            setState((current) => ({ ...current, currentTime: target }));
+          };
+          const isSeekable = (time: number) => {
+            for (let i = 0; i < audio.seekable.length; i += 1) {
+              if (time >= audio.seekable.start(i) - 0.1 && time <= audio.seekable.end(i) + 0.1) return true;
+            }
+            return false;
+          };
+          const apply = (event?: Event) => {
+            if (!valid()) {
+              if (webResumeSeekRef.current === pending) pending.cleanup();
+              return;
+            }
+            if (audio.readyState < HTMLMediaElement.HAVE_METADATA) return;
+            if (resumeFallback && expectedSource === source) return;
+            const time = Number.isFinite(audio.duration) && audio.duration > 0
+              ? Math.min(pending.time, Math.max(0, audio.duration - 0.1))
+              : pending.time;
+            if (isSeekable(time) || expectedSource !== source) {
+              commit();
+              return;
+            }
+            // 某些音频流不支持 HTTP Range；先等 canplay，仍不可跳转时转成本地 Blob 再定位。
+            if (event?.type !== 'canplay' && audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return;
+            audio.pause();
+            resumeFallback = (async () => {
+              try {
+                const response = await fetch(source, { signal: abort.signal });
+                if (!response.ok) throw new Error('音频读取失败');
+                const blob = await response.blob();
+                if (!valid()) return;
+                const previous = webResumeBlobsRef.current.get(audio);
+                if (previous) URL.revokeObjectURL(previous);
+                const url = URL.createObjectURL(blob);
+                webResumeBlobsRef.current.set(audio, url);
+                expectedSource = url;
+                audio.src = url;
+                audio.load();
+                await new Promise<void>((resolve) => {
+                  const done = () => {
+                    audio.removeEventListener('loadedmetadata', done);
+                    audio.removeEventListener('canplay', done);
+                    audio.removeEventListener('error', done);
+                    abort.signal.removeEventListener('abort', done);
+                    resolve();
+                  };
+                  audio.addEventListener('loadedmetadata', done, { once: true });
+                  audio.addEventListener('canplay', done, { once: true });
+                  audio.addEventListener('error', done, { once: true });
+                  abort.signal.addEventListener('abort', done, { once: true });
+                });
+                const current = queueRef.current[indexRef.current];
+                if (generation.current !== gen || !current ||
+                    current.source + ':' + current.sourceTrackId !== id ||
+                    getActiveAudio() !== audio || audio.src !== expectedSource) return;
+                if (webResumeSeekRef.current === pending) commit();
+                bindAudioElement(audio);
+                unlockAudioGraph(audio);
+                await audio.play();
+              } catch (error) {
+                if (generation.current !== gen) return;
+                if (webResumeSeekRef.current === pending) {
+                  // Blob 不可用时保留原来的媒体流。
+                  pending.cleanup();
+                  try {
+                    audio.currentTime = startAtSec;
+                  } catch {
+                    /* ignore */
+                  }
+                  await audio.play().catch(() => undefined);
+                  return;
+                }
+                if (error instanceof DOMException && error.name === 'AbortError') return;
+                throw error;
+              }
+            })();
+            // 由下面统一等待并接收错误；先挂上处理，避免未处理的 rejection。
+            void resumeFallback.catch(() => undefined);
+          };
+          webResumeSeekRef.current = pending;
+          audio.addEventListener('loadedmetadata', apply);
+          audio.addEventListener('canplay', apply);
+          audio.addEventListener('error', onFail, { once: true });
+        } else if (startAtSec > 0.5) {
           audio.currentTime = startAtSec;
           applyAudioPlaybackRate(audio, playbackRateRef.current);
         }
+        releaseWebResumeBlobs();
         unlockAudioGraph(audio);
         if (isDspHooked()) {
           microFadeIn(fadeInSec);
         }
-        await audio.play();
+        if (restoreWebPosition && Capacitor.getPlatform() === 'web' && startAtSec > 0) {
+          try {
+            await audio.play();
+          } catch (error) {
+            if (generation.current !== gen) return;
+            if (!resumeFallback) throw error;
+          }
+          if (resumeFallback) await resumeFallback;
+        } else {
+          await audio.play();
+        }
         restoreMicroGain(fadeInSec);
       }
     } catch (error) {
@@ -615,7 +765,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         lyricWarning: error instanceof Error ? error.message : '歌词获取失败',
       }));
     }
-  }, [cancelCrossfade, flushJournalDuration, getActiveAudio, getDeck, persistResume, startJournal, stopAllDecks]);
+  }, [cancelCrossfade, flushJournalDuration, getActiveAudio, getDeck, persistResume, releaseWebResumeBlobs, startJournal, stopAllDecks]);
 
   const playQueue = useCallback(
     (items: QueueItem[], index: number) => {
@@ -625,12 +775,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [playIndex],
   );
 
-  const playShowcase = useCallback((moodId: ShowcaseMoodId = 'horizon') => {
+  const playShowcase = useCallback((moodId: ShowcaseMoodId = 'horizon', startAtSec = 0) => {
     const list = [SHOWCASE_TRACKS.horizon, SHOWCASE_TRACKS.darkroom, SHOWCASE_TRACKS.stardust];
     const target = SHOWCASE_TRACKS[moodId] ?? SHOWCASE_TRACK;
     const idx = Math.max(0, list.findIndex((t) => t.key === target.key));
     queueRef.current = list;
-    void playIndex(idx, 0.06, 0, 0);
+    // BIB-44 · 起点直接交给本次播放，不再用延迟 seek，快速切歌时不会被上一次的定时器跳错位置。
+    void playIndex(idx, 0.06, Math.max(0, startAtSec), 0);
   }, [playIndex]);
 
   const playNext = useCallback(
@@ -704,6 +855,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const clearQueue = useCallback(() => {
     generation.current += 1;
+    webResumeSeekRef.current?.cleanup();
     flushJournalDuration();
     if (showcaseOn.current) {
       showcaseEngine.stop();
@@ -775,7 +927,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback(() => {
     if (needsInitialLoadRef.current && queueRef.current[indexRef.current]) {
       const resumeAt = pendingResumeTimeRef.current;
-      void playIndex(indexRef.current, 0.04, resumeAt, 0);
+      if (Capacitor.getPlatform() === 'web') {
+        pendingResumeTimeRef.current = 0;
+        needsInitialLoadRef.current = false;
+        void playIndex(indexRef.current, 0.04, resumeAt, 0, true);
+      } else {
+        void playIndex(indexRef.current, 0.04, resumeAt, 0);
+      }
       return;
     }
     if (showcaseOn.current) {
@@ -903,6 +1061,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     const audio = getActiveAudio();
     if (!audio || !Number.isFinite(audio.duration)) return;
+    const restoring = webResumeSeekRef.current;
+    if (restoring && restoring.audio === audio) {
+      // 用户在恢复完成前主动拖动进度，以用户选择为准。
+      restoring.time = Math.min(Math.max(0, time), audio.duration);
+      setState((current) => ({ ...current, currentTime: restoring.time }));
+      return;
+    }
     const clamped = Math.min(Math.max(0, time), audio.duration);
     if (isDspHooked() && !audio.paused) {
       microFadeOut(0.018);
@@ -944,10 +1109,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     bindAudioElement(deckARef.current);
     return () => {
+      webResumeSeekRef.current?.cleanup();
+      releaseWebResumeBlobs(true);
       cancelCrossfade(true);
       bindAudioElement(null);
     };
-  }, [cancelCrossfade]);
+  }, [cancelCrossfade, releaseWebResumeBlobs]);
 
   // Sunset Sleep Timer auto-pause hook
   useEffect(() => {
@@ -1180,6 +1347,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     onTimeUpdate: (event: SyntheticEvent<HTMLAudioElement>) => {
       if (activeDeckRef.current !== deckId) return;
       const el = event.currentTarget;
+      if (webResumeSeekRef.current?.audio === el) return;
       const time = el.currentTime;
       const dur = el.duration;
 

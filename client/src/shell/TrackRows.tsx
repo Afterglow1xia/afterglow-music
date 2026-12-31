@@ -1,4 +1,5 @@
 import { CoverImage } from '../components/CoverImage';
+import { ArtCover } from './HomePriority';
 import { FreeDraggable } from '../components/FreeDraggable';
 import { formatDuration } from '../format';
 import { usePlayer, type QueueItem } from '../player';
@@ -14,6 +15,7 @@ export function TrackRows({
   onImportLocal,
   onAddSource,
   empty = '这里还没有歌曲。',
+  home = false,
 }: {
   tracks: QueueItem[];
   onPlay: (index: number) => void;
@@ -22,6 +24,8 @@ export function TrackRows({
   onImportLocal?: () => void;
   onAddSource?: () => void;
   empty?: string;
+  /** BIB-45 r2 · 首页行：不显示分类筛选和分类列，副标题为「歌手 · 专辑」。 */
+  home?: boolean;
 }) {
   const player = usePlayer();
   const { config: uiConfig } = useUiConfig();
@@ -56,7 +60,15 @@ export function TrackRows({
     );
   }
   const visible = filter.entries;
+  const isCurrent = (track: QueueItem) =>
+    Boolean(player.item && player.item.source === track.source && player.item.sourceTrackId === track.sourceTrackId);
   const playAt = (index: number) => {
+    // BIB-44 · 点当前正在播放的那一行：暂停 / 从原处继续，而不是从头重播。
+    const clicked = tracks[index];
+    if (clicked && isCurrent(clicked)) {
+      player.toggle();
+      return;
+    }
     if (!filter.filtered) {
       onPlay(index);
       return;
@@ -69,7 +81,7 @@ export function TrackRows({
 
   return (
     <>
-    <CategoryBar tracks={tracks} value={filter.selected} onChange={filter.setSelected} />
+    {!home && <CategoryBar tracks={tracks} value={filter.selected} onChange={filter.setSelected} />}
     {visible.length === 0 ? (
       <p className="cat-empty-filter">「{filter.selected}」分类下还没有歌曲。点歌曲右侧的分类标签，就能把歌归到这里。</p>
     ) : isGrid ? (
@@ -135,7 +147,7 @@ export function TrackRows({
         })}
       </div>
     ) : (
-    <div className="song-table">
+    <div className={home ? 'song-table is-home' : 'song-table'}>
       {visible.map(({ track, index }, order) => {
         const active =
           player.item &&
@@ -145,7 +157,7 @@ export function TrackRows({
           <button
             type="button"
             key={`${track.key}-${index}`}
-            className={active ? 'song-row has-cat-pill is-playing' : 'song-row has-cat-pill'}
+            className={(active ? 'song-row has-cat-pill is-playing' : 'song-row has-cat-pill') + (home ? ' is-home' : '')}
             onClick={() => playAt(index)}
           >
             <span className="song-index">
@@ -159,13 +171,17 @@ export function TrackRows({
                 order + 1
               )}
             </span>
-            <CoverImage source={track.source} trackId={track.sourceTrackId} title={track.title} artist={track.artist} alt="" />
+            {home ? (
+              <ArtCover className="song-cover" source={track.source} trackId={track.sourceTrackId} title={track.title} artist={track.artist} />
+            ) : (
+              <CoverImage source={track.source} trackId={track.sourceTrackId} title={track.title} artist={track.artist} alt="" />
+            )}
             <span className="song-title">
               <strong>{track.title}</strong>
-              <small>{track.artist}</small>
+              <small>{home ? [track.artist, track.album].filter(Boolean).join(' · ') : track.artist}</small>
             </span>
-            <span className="song-album">{track.album || track.sourceName}</span>
-            <CategoryTag track={track} />
+            {!home && <span className="song-album">{track.album || track.sourceName}</span>}
+            {!home && <CategoryTag track={track} />}
             <span className="song-time">{formatDuration(track.durationMs)}</span>
             <span
               className="song-add song-next"
