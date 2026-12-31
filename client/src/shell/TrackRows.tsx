@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { CoverImage } from '../components/CoverImage';
 import { ArtCover } from './HomePriority';
 import { FreeDraggable } from '../components/FreeDraggable';
@@ -12,6 +13,7 @@ export function TrackRows({
   onPlay,
   onAdd,
   onRemove,
+  onUndoRemove,
   onImportLocal,
   onAddSource,
   empty = '这里还没有歌曲。',
@@ -21,6 +23,8 @@ export function TrackRows({
   onPlay: (index: number) => void;
   onAdd?: (track: QueueItem) => void;
   onRemove?: (track: QueueItem) => void;
+  /** BIB-50 · 撤销移除：把这首歌放回歌单 */
+  onUndoRemove?: (track: QueueItem) => void;
   onImportLocal?: () => void;
   onAddSource?: () => void;
   empty?: string;
@@ -77,7 +81,29 @@ export function TrackRows({
     const at = visible.findIndex((entry) => entry.index === index);
     player.playQueue(list, Math.max(0, at));
   };
-  const isGrid = uiConfig.libraryView === 'grid';
+  const isGrid = uiConfig.libraryView === 'grid' && !onRemove;
+  const [menuKey, setMenuKey] = useState<string | null>(null);
+  const [undoItem, setUndoItem] = useState<QueueItem | null>(null);
+  useEffect(() => {
+    if (!menuKey) return;
+    const close = (event: Event) => {
+      const t = event.target as HTMLElement | null;
+      if (t && t.closest('.song-more-wrap')) return;
+      setMenuKey(null);
+    };
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuKey(null); };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', key);
+    };
+  }, [menuKey]);
+  useEffect(() => {
+    if (!undoItem) return;
+    const t = window.setTimeout(() => setUndoItem(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [undoItem]);
 
   return (
     <>
@@ -154,11 +180,11 @@ export function TrackRows({
           player.item.source === track.source &&
           player.item.sourceTrackId === track.sourceTrackId;
         return (
-          <button
-            type="button"
-            key={`${track.key}-${index}`}
-            className={(active ? 'song-row has-cat-pill is-playing' : 'song-row has-cat-pill') + (home ? ' is-home' : '')}
-            onClick={() => playAt(index)}
+          <div className={onRemove ? 'song-line has-more' : 'song-line'} key={`${track.key}-${index}`}>
+          <RowShell
+            split={Boolean(onRemove)}
+            className={(active ? 'song-row has-cat-pill is-playing' : 'song-row has-cat-pill') + (home ? ' is-home' : '') + (onRemove ? ' has-more' : '')}
+            onPlay={() => playAt(index)}
           >
             <span className="song-index">
               {active ? (
@@ -178,9 +204,14 @@ export function TrackRows({
             )}
             <span className="song-title">
               <strong>{track.title}</strong>
-              <small>{home ? [track.artist, track.album].filter(Boolean).join(' · ') : track.artist}</small>
+              {home ? (
+                <small>{track.artist}{track.album ? <span className="ag-home-album-inline"> · {track.album}</span> : null}</small>
+              ) : (
+                <small>{track.artist}</small>
+              )}
             </span>
-            {!home && <span className="song-album">{track.album || track.sourceName}</span>}
+            {(!home || track.album) && <span className="song-album">{track.album || (home ? '' : track.sourceName)}</span>}
+            {home && !track.album && <span className="song-album" aria-hidden="true" />}
             {!home && <CategoryTag track={track} />}
             <span className="song-time">{formatDuration(track.durationMs)}</span>
             <span
@@ -208,24 +239,76 @@ export function TrackRows({
                 +
               </span>
             )}
-            {onRemove && (
-              <span
-                className="song-add"
-                title="移除"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onRemove(track);
-                }}
+          </RowShell>
+          {onRemove && (
+            <span className="song-more-wrap">
+              <button
+                type="button"
+                className="song-more"
+                aria-label={`更多操作 ${track.title}`}
+                aria-haspopup="menu"
+                aria-expanded={menuKey === `${track.key}-${index}`}
+                onClick={() => setMenuKey((k) => (k === `${track.key}-${index}` ? null : `${track.key}-${index}`))}
               >
-                –
-              </span>
-            )}
-          </button>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" /><circle cx="12" cy="12" r="1.7" fill="currentColor" /><circle cx="18.5" cy="12" r="1.7" fill="currentColor" /></svg>
+              </button>
+              {menuKey === `${track.key}-${index}` && (
+                <span className="song-more-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuKey(null);
+                      onRemove(track);
+                      if (onUndoRemove) setUndoItem(track);
+                    }}
+                  >
+                    从歌单移除
+                  </button>
+                </span>
+              )}
+            </span>
+          )}
+          </div>
         );
       })}
     </div>
     )}
+    {undoItem && onUndoRemove && (
+      <div className="song-undo" role="status">
+        <span>已从歌单移除「{undoItem.title}」</span>
+        <button
+          type="button"
+          onClick={() => {
+            onUndoRemove(undoItem);
+            setUndoItem(null);
+          }}
+        >
+          撤销
+        </button>
+      </div>
+    )}
     </>
+  );
+}
+
+/** 普通列表行是整行按钮；歌单详情里播放区与「更多」是同级元素，播放区用 role=button 承载。 */
+function RowShell({
+  split,
+  className,
+  onPlay,
+  children,
+}: {
+  split: boolean;
+  className: string;
+  onPlay: () => void;
+  children: React.ReactNode;
+}) {
+  void split;
+  return (
+    <button type="button" className={className} onClick={onPlay}>
+      {children}
+    </button>
   );
 }
 

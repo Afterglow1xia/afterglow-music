@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AggregatedTrack, PlaylistDetail, PlaylistSummary, PlaylistTrack, SourceMeta } from '../../../shared/types';
 import {
   addTrack,
@@ -47,6 +47,7 @@ interface LibraryValue {
   renameNamedPlaylist: (id: string, name: string) => Promise<void>;
   deleteNamedPlaylist: (id: string) => Promise<void>;
   removePlaylistTrack: (playlistId: string, itemId: string) => Promise<void>;
+  restorePlaylistTrack: (playlistId: string, track: PlaylistTrack, index?: number, order?: string[]) => Promise<void>;
   toggleSource: (id: string, enabled: boolean) => Promise<void>;
 }
 
@@ -188,8 +189,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  // BIB-50 · 快速切换歌单时，慢返回的旧请求不能覆盖新选择。
+  const selectToken = useRef(0);
   async function selectPlaylist(id: string) {
+    const token = ++selectToken.current;
     const detail = await getPlaylist(id);
+    if (token !== selectToken.current) return;
     setActive(detail.playlist);
   }
 
@@ -215,6 +220,34 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   async function removePlaylistTrack(playlistId: string, itemId: string) {
     await removeTrack(playlistId, itemId);
     await refreshLibrary(playlistId);
+  }
+
+  /** BIB-50 · 撤销「从歌单移除」：把这首歌重新加回歌单。 */
+  async function restorePlaylistTrack(playlistId: string, track: PlaylistTrack, index?: number, order?: string[]) {
+    const saved = await addTrack(playlistId, {
+      source: track.source,
+      sourceTrackId: track.sourceTrackId,
+      title: track.title,
+      artist: track.artist,
+      album: track.album,
+      durationMs: track.durationMs,
+    });
+    // 放回原来的位置：按移除前的顺序重排，新加回的这首插到原位置
+    if (typeof index === 'number' && order && saved?.track?.id) {
+      const ids = order.filter((id) => id !== track.id);
+      ids.splice(Math.min(index, ids.length), 0, saved.track.id);
+      try {
+        await fetch(`/api/playlists/${encodeURIComponent(playlistId)}/tracks/reorder`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids }),
+        });
+      } catch {
+        /* 排序失败时歌曲仍已放回歌单末尾 */
+      }
+    }
+    await refreshLibrary(playlistId);
+    notify(`已把「${track.title}」放回歌单`);
   }
 
   async function toggleSource(id: string, enabled: boolean) {
@@ -247,6 +280,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     renameNamedPlaylist,
     deleteNamedPlaylist,
     removePlaylistTrack,
+    restorePlaylistTrack,
     toggleSource,
   };
 

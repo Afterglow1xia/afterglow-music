@@ -752,3 +752,228 @@ html[data-ag-color-mode] .ag-cont-card .ag-cont-go,
     opacity: 1 !important;
   }
 }
+
+/* ===== BIB-50 ===== */
+/* 继续播放卡：整卡打开播放页，右侧按钮独立播放 / 暂停 */
+.ag-cont-card .ag-cont-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+}
+.ag-cont.is-compact .ag-cont-card .ag-cont-open { gap: 12px; }
+.ag-cont-card .ag-cont-open:focus-visible,
+.ag-cont-card .ag-cont-go:focus-visible {
+  outline: 2px solid rgba(var(--ag-rgb), 0.55);
+  outline-offset: 2px;
+}
+.ag-cont-card .ag-cont-go {
+  padding: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* 我的歌单：标题右侧固定「+」 */
+.ag-hpl-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ag-hpl-head .ag-hpl-count { margin-left: auto; }
+.ag-hpl-add {
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--ag-rgb), 0.28);
+  background: rgba(var(--ag-rgb), 0.08);
+  color: rgb(var(--ag-rgb));
+  cursor: pointer;
+  appearance: none;
+}
+.ag-hpl-head .ag-hpl-count + .ag-hpl-add { margin-left: 4px; }
+.ag-hpl-add:hover { background: rgba(var(--ag-rgb), 0.14); }
+.ag-hpl-create {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.ag-hpl-create input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--ag-rgb), 0.28);
+  background: rgba(255, 255, 255, 0.6);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255, 255, 0.06); }
+.ag-hpl-create button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--ag-rgb));
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ag-hpl-create button:disabled { opacity: 0.4; }
+.ag-hpl.is-compact .ag-hpl-head h2 { margin-bottom: 8px !important; }
+
+/* 首页提示 */
+.ag-home-note { margin: 12px 2px 0; font-size: 13px; opacity: 0.6; }
+
+/* 桌面首页：最近播放列表限制宽度，时长不再离歌名太远 */
+@media (min-width: 980px) {
+  .ag-dd .song-table.is-home { max-width: 680px; }
+  .ag-dd .sp-title,
+  .ag-dd .sp-head .sp-title {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+  }
+}
+
+/* 歌单详情：播放与「更多」同级 */
+.song-line { display: block; }
+.song-line.has-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: center;
+  position: relative;
+}
+.song-line.has-more .song-row { width: 100%; }
+.song-more-wrap { position: relative; display: grid; place-items: center; }
+.song-more {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ag-ink-2, rgba(30, 34, 45, 0.6));
+  cursor: pointer;
+  appearance: none;
+}
+.song-more:hover, .song-more[aria-expanded='true'] { background: rgba(var(--ag-rgb), 0.08); }
+.song-more-menu {
+  position: absolute;
+  right: 4px;
+  top: 38px;
+  z-index: 30;
+  min-width: 132px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ag-card-surface-strong, #fff);
+  border: 1px solid rgba(20, 28, 40, 0.08);
+  box-shadow: 0 10px 28px rgba(20, 24, 36, 0.14);
+}
+.song-more-menu button {
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #b4453a;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.song-more-menu button:hover { background: rgba(180, 69, 58, 0.08); }
+.song-undo {
+  position: fixed;
+  left: 50%;
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px;
+  border-radius: 14px;
+  background: rgba(28, 30, 38, 0.92);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+}
+.song-undo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song-undo button {
+  border: 0;
+  background: transparent;
+  color: #ffc48f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+/* 设置：主题卡选中勾 */
+.pf-theme-card { position: relative; }
+.pf-theme-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--ag-rgb));
+  color: #fff;
+}
+.pf-theme-card.on { box-shadow: inset 0 0 0 1.5px rgba(var(--ag-rgb), 0.7); }
+.ca-restore {
+  margin-top: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--ag-rgb), 0.35);
+  background: transparent;
+  color: rgb(var(--ag-rgb));
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+
+/* BIB-50 · 桌面首页歌曲行：中间加专辑列，时长不再离歌名太远 */
+@media (min-width: 761px) {
+  .song-table.is-home .song-row.is-home {
+    grid-template-columns: 32px 44px minmax(0, 1.5fr) minmax(0, 1fr) 48px 28px !important;
+  }
+  .song-table.is-home .song-row.is-home .song-album {
+    display: block !important;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: rgba(30, 34, 45, 0.55);
+  }
+  html[data-ag-color-mode='dark'] .song-table.is-home .song-row.is-home .song-album { color: rgba(255, 255, 255, 0.55); }
+  .song-table.is-home .ag-home-album-inline { display: none; }
+}
+@media (max-width: 760px) {
+  .song-table.is-home .song-row.is-home > .song-album { display: none !important; }
+}

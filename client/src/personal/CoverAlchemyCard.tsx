@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePlayer } from '../player';
 import { usePersonal } from './themeStore';
 import { applyUiConfigToDocument, useUiConfig } from './uiConfigStore';
-import { DEFAULT_ALBUM_PALETTE, setAlbumThemeOverlay } from './colorEngine';
+import { DEFAULT_ALBUM_PALETTE, setAlbumThemeOverlay, ZONE_KEYS } from './colorEngine';
 import {
   ALCHEMY_PERSONALITIES,
   albumPaletteForTrack,
@@ -36,15 +36,49 @@ export function CoverAlchemyCard({ compact = false }: { compact?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string>('');
   const [preview, setPreview] = useState<AlchemyZones | null>(null);
+  const { theme, updateTheme } = usePersonal();
+  const [canRestore, setCanRestore] = useState(() => {
+    try { return Boolean(localStorage.getItem(BEFORE_EXTRACT_KEY)); } catch { return false; }
+  });
   const lastSw = useRef<CoverSwatches | null>(null);
 
   const item = player.item;
   const personality = config.alchemyPersonality;
 
+  const rememberBefore = () => {
+    try {
+      if (!localStorage.getItem(BEFORE_EXTRACT_KEY)) {
+        const zones: Record<string, string> = {};
+        for (const k of ZONE_KEYS) zones[k] = (config as unknown as Record<string, string>)[k] ?? '';
+        localStorage.setItem(BEFORE_EXTRACT_KEY, JSON.stringify({ zones, customAccent: theme.customAccent }));
+      }
+      setCanRestore(true);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const restoreBefore = () => {
+    try {
+      const raw = localStorage.getItem(BEFORE_EXTRACT_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { zones?: Record<string, string>; customAccent?: string | null };
+      if (saved.zones) updateConfig(saved.zones);
+      updateTheme({ customAccent: saved.customAccent ?? null });
+      localStorage.removeItem(BEFORE_EXTRACT_KEY);
+      setCanRestore(false);
+      setPreview(null);
+      setStatus('已恢复提取配色之前的手动配色');
+    } catch {
+      /* ignore */
+    }
+  };
+
   const extract = useCallback(
     async (p: AlchemyPersonality, animate: boolean) => {
       setBusy(true);
       try {
+        rememberBefore();
         const sw = await swatchesForTrack(
           item ? { source: item.source, trackId: item.sourceTrackId, title: item.title, artist: item.artist } : null,
         );
@@ -100,11 +134,12 @@ export function CoverAlchemyCard({ compact = false }: { compact?: boolean }) {
       </div>
 
       <IslandSettingRow />
+      <VinylSettingRow />
 
       <div className="ca-head">
         <div>
-          <strong>封面炼金 · 写入手动配色</strong>
-          <small>将当前歌曲封面提取为固定 8 区域皮肤</small>
+          <strong>从封面提取配色</strong>
+          <small>用当前歌曲的封面生成整套颜色，会覆盖你手动设置的整体颜色和各区域颜色</small>
         </div>
         {preview && (
           <span className="ca-preview" aria-hidden="true">
@@ -134,6 +169,11 @@ export function CoverAlchemyCard({ compact = false }: { compact?: boolean }) {
       <button type="button" className="ca-extract" disabled={busy} onClick={() => void extract(personality, true)}>
         {busy ? '正在提取…' : '从当前封面提取整套配色'}
       </button>
+      {canRestore && (
+        <button type="button" className="ca-restore" onClick={restoreBefore}>
+          恢复提取前的配色
+        </button>
+      )}
       {status && <p className="ca-status" role="status">{status}</p>}
     </div>
   );
@@ -249,6 +289,32 @@ function IslandSettingRow() {
           <i />
         </button>
       </span>
+    </div>
+  );
+}
+
+const BEFORE_EXTRACT_KEY = 'afterglow.colors.beforeCoverExtract';
+
+/** BIB-50 · 黑胶旋转效果独立开关（与播放栏「旋转圆封面」同一设置，持久保存） */
+function VinylSettingRow() {
+  const { config, updateConfig } = useUiConfig();
+  const on = config.spinCoverDisc;
+  return (
+    <div className="ca-auto-row ca-vinyl-row" data-vinyl-setting="true">
+      <span>
+        <strong>黑胶旋转效果</strong>
+        <small>播放时，播放栏上的封面会像唱片一样旋转</small>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label="黑胶旋转效果"
+        className={on ? 'ca-switch on' : 'ca-switch'}
+        onClick={() => updateConfig({ spinCoverDisc: !on })}
+      >
+        <i />
+      </button>
     </div>
   );
 }

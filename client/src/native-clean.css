@@ -3653,3 +3653,70 @@ html[data-ag-color-mode] .ag-stage .panel.ag-search-view .track-list > article.t
   opacity: 1 !important;
   visibility: visible !important;
 }
+
+/* ===== BIB-50 · 纯享 / 黑胶舞台与手机播放页：舞台始终是深色，文字按舞台背景取浅色 ===== */
+html[data-ag-color-mode='light'] .pure,
+html[data-ag-color-mode='light'] .pure :is(h1, h2, h3, p, small, time),
+html[data-ag-color-mode='light'] .pure .pure-cover-block h2 {
+  color: rgba(255, 248, 240, 0.96) !important;
+}
+html[data-ag-color-mode='light'] .pure :is(.pure-artist, .pure-album, .verse:not(.on) .verse-text-original, .verse-text-translation, .verse-text-romanization, .pure-time, .time) {
+  color: rgba(235, 222, 215, 0.72) !important;
+}
+html[data-ag-color-mode='light'] .ag-mobile .m-now,
+html[data-ag-color-mode='light'] .ag-mobile .m-now .now-meta h2 {
+  color: rgba(255, 248, 240, 0.96) !important;
+}
+html[data-ag-color-mode='light'] .ag-mobile .m-now .now-meta p {
+  color: rgba(235, 222, 215, 0.72) !important;
+}
+html[data-ag-color-mode='light'] .ag-mobile .m-now :is(.transport-side, .chevron, .seek-label, .time) {
+  color: rgba(255, 248, 240, 0.86) !important;
+}
+
+/* BIB-50 · 桌面展开的播放面板是深色舞台，浅色主题下文字与控件改为浅色 */
+html[data-ag-color-mode='light'] .player-panel.open,
+html[data-ag-color-mode='light'] .player-panel.open :is(.now-meta h2, .player-lyrics, .lyric-sheet) {
+  color: rgba(255, 248, 240, 0.96) !important;
+}
+html[data-ag-color-mode='light'] .player-panel.open :is(.now-meta p, .time, .transport-side, .volume-slim, .empty, .lyric-chip:not(.on)) {
+  color: rgba(235, 222, 215, 0.76) !important;
+}
+html[data-ag-color-mode='light'] .player-panel.open .add-dot {
+  color: rgba(255, 248, 240, 0.9) !important;
+  border-color: rgba(255, 248, 240, 0.3) !important;
+}
+html[data-ag-color-mode='light'] .player-panel.open .lyric-chip:not(.on) {
+  background: rgba(255, 248, 240, 0.08) !important;
+  border-color: rgba(255, 248, 240, 0.18) !important;
+}
+html[data-ag-color-mode='light'] .player-panel.open .transport-side:disabled {
+  opacity: 0.45 !important;
+}
+html[data-ag-color-mode='light'] .player-panel.open .transport-side {
+  color: rgba(255, 248, 240, 0.92) !important;
+}
+html[data-ag-color-mode='light'] .player-panel.open .lyric-chip:not(.on) {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: rgba(255, 248, 240, 0.9) !important;
+}
+
+/* BIB-50 · 深色主题下桌面展开播放面板：歌名与加号原本是深色字，落在深色舞台上看不见 */
+html[data-ag-color-mode='dark'] .player-panel.open .now-meta h2 {
+  color: rgba(255, 248, 240, 0.96) !important;
+  -webkit-text-fill-color: rgba(255, 248, 240, 0.96) !important;
+}
+html[data-ag-color-mode='dark'] .player-panel.open .add-dot {
+  color: rgba(255, 248, 240, 0.9) !important;
+  border-color: rgba(255, 248, 240, 0.3) !important;
+}
+html[data-ag-color-mode='dark'] .player-panel.open .lyric-chip:not(.on) {
+  color: rgba(255, 248, 240, 0.88) !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+}
+html[data-ag-color-mode='dark'] .player-panel.open .transport-side:not(:disabled) {
+  color: rgba(255, 248, 240, 0.92) !important;
+}
+html[data-ag-color-mode] .player-panel.open .transport-side:disabled {
+  opacity: 0.5 !important;
+}

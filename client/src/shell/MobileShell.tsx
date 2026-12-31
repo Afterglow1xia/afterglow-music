@@ -14,7 +14,7 @@ import { usePlayer, type QueueItem } from '../player';
 import { StatusBanners, useLibrary } from './library';
 import { NowPlaying } from './NowPlaying';
 import { PlayBar } from './PlayBar';
-import { PlaylistGrid, TrackRows } from './TrackRows';
+import { TrackRows } from './TrackRows';
 import { CategoryBar } from '../components/CategoryBar';
 import { ALL_CATEGORY } from '../library/categories';
 import { readLikedTracks, readRecent, toQueue } from './history';
@@ -35,6 +35,7 @@ const SHOWCASE_MOODS = [
 
 type Tab = MobileTabId;
 type Mine = 'menu' | 'playlists' | 'local' | 'custom' | 'recent' | 'liked';
+type PlaylistFrom = 'home' | 'search' | 'list' | 'menu';
 
 interface LocalTrack {
   id: string;
@@ -70,6 +71,11 @@ export function MobileShell() {
   const [tab, setTab] = useState<Tab>('discover');
   const [mine, setMine] = useState<Mine>('menu');
   const [playlistOpen, setPlaylistOpen] = useState(false);
+  // BIB-50 · 歌单详情只留一个返回，回到打开它的页面
+  const [playlistFrom, setPlaylistFrom] = useState<PlaylistFrom>('list');
+  const [smartFocus, setSmartFocus] = useState(0);
+  // BIB-49 · 本地音乐页的返回，回到打开它的页面（搜索 / 我的 / 首页）
+  const [localFrom, setLocalFrom] = useState<'search' | 'mine' | 'home'>('mine');
   const [docked, setDocked] = useState(false);
   const lastScroll = useRef(0);
 
@@ -103,9 +109,10 @@ export function MobileShell() {
           <div key={`${tab}-${mine}`} className="ag-view-enter">
           {tab === 'discover' && (
             <Discover
-              onOpenPlaylist={() => { setTab('mine'); setMine('playlists'); setPlaylistOpen(true); }}
+              onOpenPlaylist={() => { setPlaylistFrom('home'); setTab('mine'); setMine('playlists'); setPlaylistOpen(true); }}
+              onSmart={() => { setTab('mine'); setMine('playlists'); setPlaylistOpen(false); setSmartFocus((n) => n + 1); }}
               onAddSource={() => { setTab('mine'); setMine('custom'); }}
-              onLocal={() => { setTab('mine'); setMine('local'); }}
+              onLocal={() => { setLocalFrom('home'); setTab('mine'); setMine('local'); }}
               onLiked={() => { setTab('mine'); setMine('liked'); }}
               onRecent={() => { setTab('mine'); setMine('recent'); }}
               onSearch={() => setTab('search')}
@@ -113,13 +120,27 @@ export function MobileShell() {
               onEq={() => window.dispatchEvent(new CustomEvent('afterglow:open-settings', { detail: 'playback' }))}
             />
           )}
-          {tab === 'search' && <MobileSearch onAddSource={() => { setTab('mine'); setMine('custom'); }} onImportLocal={() => { setTab('mine'); setMine('local'); }} onOpenPlaylist={(id) => { void library.selectPlaylist(id).then(() => { setTab('mine'); setMine('playlists'); setPlaylistOpen(true); }); }} />}
+          {tab === 'search' && <MobileSearch onAddSource={() => { setTab('mine'); setMine('custom'); }} onImportLocal={() => { setLocalFrom('search'); setTab('mine'); setMine('local'); }} onOpenPlaylist={(id) => { void library.selectPlaylist(id).then(() => { setPlaylistFrom('search'); setTab('mine'); setMine('playlists'); setPlaylistOpen(true); }); }} />}
           {tab === 'mine' && (
             <MinePage
               mine={mine}
               playlistOpen={playlistOpen}
-              onMine={setMine}
+              playlistFrom={playlistFrom}
+              smartFocus={smartFocus}
+              onMine={(next) => { if (next === 'local') setLocalFrom('mine'); setMine(next); }}
               onPlaylistOpen={setPlaylistOpen}
+              onPlaylistFrom={setPlaylistFrom}
+              onLeaveLocal={() => {
+                if (localFrom === 'search') { setMine('menu'); setTab('search'); }
+                else if (localFrom === 'home') { setMine('menu'); setTab('discover'); }
+                else setMine('menu');
+              }}
+              onLeavePlaylist={() => {
+                setPlaylistOpen(false);
+                if (playlistFrom === 'home') setTab('discover');
+                else if (playlistFrom === 'search') setTab('search');
+                else if (playlistFrom === 'menu') setMine('menu');
+              }}
             />
           )}
           {tab === 'recent' && (
@@ -197,6 +218,7 @@ export function MobileShell() {
 
 function Discover({
   onOpenPlaylist,
+  onSmart,
   onAddSource,
   onLocal,
   onLiked,
@@ -206,6 +228,7 @@ function Discover({
   onEq,
 }: {
   onOpenPlaylist: () => void;
+  onSmart: () => void;
   onAddSource: () => void;
   onLocal: () => void;
   onLiked: () => void;
@@ -219,21 +242,54 @@ function Discover({
   const [covers, setCovers] = useState<Record<string, { source: string; trackId: string; title: string; artist: string }>>({});
   const [songs, setSongs] = useState<QueueItem[]>([]);
 
+  const [localList, setLocalList] = useState<QueueItem[]>([]);
+  const [loadNote, setLoadNote] = useState('');
+
+  // BIB-50 · 本地曲库独立加载：歌单失败不影响本地歌曲显示。
   useEffect(() => {
     let stop = false;
-    void Promise.all(library.playlists.map(async (playlist) => {
+    void localTracks()
+      .then((local) => {
+        if (stop) return;
+        setLocalList((local.tracks ?? []).map((track) => ({
+          key: track.id,
+          title: track.title,
+          artist: track.artist,
+          album: track.album,
+          durationMs: track.durationMs,
+          source: 'local',
+          sourceName: '本地',
+          sourceTrackId: track.id,
+        })));
+      })
+      .catch(() => { if (!stop) setLocalList([]); });
+    return () => { stop = true; };
+  }, [library.playlists]);
+
+  // BIB-50 · 逐个歌单处理错误；提交前再次确认请求未过期；按 来源+ID 去重。
+  useEffect(() => {
+    let stop = false;
+    const playlists = library.playlists;
+    void Promise.allSettled(playlists.map(async (playlist) => {
       const detail = await getPlaylist(playlist.id);
-      const first = detail.playlist.tracks[0];
-      return { playlist, first, tracks: detail.playlist.tracks };
-    })).then(async (rows) => {
+      return { playlist, tracks: detail.playlist.tracks };
+    })).then((results) => {
       if (stop) return;
       const next: Record<string, { source: string; trackId: string; title: string; artist: string }> = {};
-      const collected: QueueItem[] = [];
-      for (const row of rows) {
-        if (row.first) next[row.playlist.id] = { source: row.first.source, trackId: row.first.sourceTrackId, title: row.first.title, artist: row.first.artist };
-        for (const track of row.tracks) {
-          if (collected.some((item) => item.source === track.source && item.sourceTrackId === track.sourceTrackId)) continue;
-          collected.push({
+      const collected = new Map<string, QueueItem>();
+      let failed = 0;
+      results.forEach((result, i) => {
+        if (result.status !== 'fulfilled') {
+          failed += 1;
+          return;
+        }
+        const { playlist, tracks } = result.value;
+        const first = tracks[0];
+        if (first) next[playlist.id] = { source: first.source, trackId: first.sourceTrackId, title: first.title, artist: first.artist };
+        for (const track of tracks) {
+          const key = `${track.source}:${track.sourceTrackId}`;
+          if (collected.has(key)) continue;
+          collected.set(key, {
             key: track.id,
             title: track.title,
             artist: track.artist,
@@ -244,32 +300,31 @@ function Discover({
             sourceTrackId: track.sourceTrackId,
           });
         }
-      }
-      const local = await localTracks().catch(() => ({ tracks: [] as LocalTrack[] }));
-      for (const track of local.tracks ?? []) {
-        if (collected.some((item) => item.sourceTrackId === track.id)) continue;
-        collected.push({
-          key: track.id,
-          title: track.title,
-          artist: track.artist,
-          album: track.album,
-          durationMs: track.durationMs,
-          source: 'local',
-          sourceName: '本地',
-          sourceTrackId: track.id,
-        });
-      }
+      });
+      void playlists;
+      if (stop) return;
       setCovers(next);
-      setSongs(collected);
-    }).catch(() => undefined);
+      setSongs([...collected.values()]);
+      setLoadNote(failed > 0 ? `有 ${failed} 个歌单暂时读取失败，其他内容不受影响。` : '');
+    });
     return () => { stop = true; };
   }, [library.playlists]);
 
-  const empty = library.playlists.length === 0 && songs.length === 0;
+  const empty = library.playlists.length === 0 && songs.length === 0 && localList.length === 0;
   const recent = useRecentTracks();
   const continueTarget = useContinueTarget(recent);
   const recentTop = excludeContinue(recent.filter((t) => t.source !== 'showcase'), continueTarget).slice(0, 3);
-  const localSongs = songs.filter((t) => t.source === 'local');
+  // 本地音乐预览：本地曲库 + 歌单里的本地歌，按 来源+ID 去重
+  const localSongs = (() => {
+    const map = new Map<string, QueueItem>();
+    for (const t of [...localList, ...songs.filter((t) => t.source === 'local')]) {
+      const key = `${t.source}:${t.sourceTrackId}`;
+      if (!map.has(key)) map.set(key, t);
+    }
+    return [...map.values()];
+  })();
+  const playlistOnly = songs.filter((t) => t.source !== 'local');
+  const preview = localSongs.length > 0 ? localSongs : playlistOnly;
   const playShowcaseAt = (startAt: number, moodId: 'horizon' | 'darkroom' | 'stardust' = 'horizon') => {
     player.playShowcase(moodId, startAt);
   };
@@ -284,7 +339,7 @@ function Discover({
       icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.2s-6.6-3.9-6.6-8.6A3.5 3.5 0 0 1 12 8.3a3.5 3.5 0 0 1 6.6 2.3c0 4.7-6.6 8.6-6.6 8.6z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>,
     },
     {
-      id: 'smart', label: '动态歌单', onClick: onOpenPlaylist,
+      id: 'smart', label: '动态歌单', onClick: onSmart,
       icon: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M4.5 12h10M4.5 17h7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M17.5 14.2v5.2m-2.6-2.6h5.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>,
     },
     {
@@ -352,38 +407,35 @@ function Discover({
               <TrackRows home tracks={recentTop} onPlay={(index) => player.playQueue(recentTop, index)} />
             </section>
           )}
-          {false && library.playlists.length > 0 && (
-            <section className="ag-shelf" data-home-module="playlists">
-              <div className="ag-shelf-head"><h2>我的歌单</h2></div>
-              <PlaylistGrid
-                playlists={library.playlists}
-                covers={covers}
-                onOpen={(id) => { void library.selectPlaylist(id).then(onOpenPlaylist); }}
-              />
-            </section>
-          )}
-          {localSongs.length > 0 && localSongs.length < songs.length && (
+          {preview.length > 0 && (
             <section className="ag-shelf" data-home-module="local">
-              <div className="ag-shelf-head"><h2>本地音乐</h2><small className="ag-tabular">{localSongs.length} 首</small></div>
-              <TrackRows home tracks={localSongs} onPlay={(index) => player.playQueue(localSongs, index)} />
+              <div className="ag-shelf-head">
+                <h2>{localSongs.length > 0 ? '本地音乐' : '歌单歌曲'}</h2>
+                {localSongs.length > 0
+                  ? <button type="button" className="ag-home-more" onClick={onLocal}>查看全部 ›</button>
+                  : <small className="ag-tabular">{preview.length} 首</small>}
+              </div>
+              <TrackRows home tracks={preview.slice(0, 4)} onPlay={(index) => player.playQueue(preview, index)} />
             </section>
           )}
-          {songs.length > 0 && (
-            <section className="ag-shelf" data-home-module="songs">
-              <div className="ag-shelf-head"><h2>{localSongs.length === songs.length ? '本地音乐' : '全部歌曲'}</h2><small className="ag-tabular">{songs.length} 首</small></div>
-              <TrackRows home tracks={songs} onPlay={(index) => player.playQueue(songs, index)} />
-            </section>
-          )}
+          {loadNote && <p className="ag-home-note" role="status">{loadNote}</p>}
         </>
       )}
 
-      {!empty && (
-        <div className="ag-taste-late">
-          <ShowcaseList moods={SHOWCASE_MOODS} onPlayAt={playShowcaseAt} />
-        </div>
-      )}
     </div>
   );
+}
+
+/** BIB-50 · 从「动态歌单」入口进入后，滚动到动态歌单区块。 */
+function SmartScroll({ focus }: { focus: number }) {
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>('.m-page .sp-section');
+      el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 160);
+    return () => window.clearTimeout(t);
+  }, [focus]);
+  return null;
 }
 
 const MOBILE_SEARCH_HINT = '先添加音源，或播放本地音乐和歌单。';
@@ -565,13 +617,23 @@ function TrackStack({ tracks }: { tracks: AggregatedTrack[] }) {
 function MinePage({
   mine,
   playlistOpen,
+  playlistFrom,
+  smartFocus,
   onMine,
   onPlaylistOpen,
+  onPlaylistFrom,
+  onLeavePlaylist,
+  onLeaveLocal,
 }: {
   mine: Mine;
   playlistOpen: boolean;
+  playlistFrom: PlaylistFrom;
+  smartFocus: number;
   onMine: (mine: Mine) => void;
   onPlaylistOpen: (open: boolean) => void;
+  onPlaylistFrom: (from: PlaylistFrom) => void;
+  onLeavePlaylist: () => void;
+  onLeaveLocal: () => void;
 }) {
   const library = useLibrary();
   const player = usePlayer();
@@ -613,7 +675,7 @@ function MinePage({
     );
   }
 
-  if (mine === 'local') return <div className="m-page m-sub m-local-full"><LocalMusic onClose={() => onMine('menu')} /></div>;
+  if (mine === 'local') return <div className="m-page m-sub m-local-full"><LocalMusic onClose={onLeaveLocal} /></div>;
   if (mine === 'custom') {
     return (
       <div className="m-page m-sub">
@@ -633,18 +695,22 @@ function MinePage({
   if (mine === 'playlists') {
     return (
       <div className="m-page m-sub">
-        <button type="button" className="m-text-btn" onClick={() => { onPlaylistOpen(false); onMine('menu'); }}>
-          返回
-        </button>
+        {!playlistOpen && (
+          <button type="button" className="m-text-btn" onClick={() => { onPlaylistOpen(false); onMine('menu'); }}>
+            返回
+          </button>
+        )}
         <PlaylistBrowser
           playlists={library.playlists}
           active={library.active}
           mode={playlistOpen ? 'detail' : 'both'}
           onCreate={async (name) => {
             await library.createNamedPlaylist(name);
+            onPlaylistFrom('list');
             onPlaylistOpen(true);
           }}
           onSelect={async (id) => {
+            onPlaylistFrom('list');
             await library.selectPlaylist(id);
             onPlaylistOpen(true);
           }}
@@ -655,10 +721,14 @@ function MinePage({
           }}
           onRemoveTrack={library.removePlaylistTrack}
           onPlay={library.playPlaylist}
-          onBack={playlistOpen ? () => onPlaylistOpen(false) : undefined}
-          backLabel="返回歌单"
+          onBack={playlistOpen ? () => {
+            if (playlistFrom === 'list') onPlaylistOpen(false);
+            else onLeavePlaylist();
+          } : undefined}
+          backLabel="返回"
         />
         {!playlistOpen && <SmartPlaylistSection compact />}
+        {!playlistOpen && smartFocus > 0 && <SmartScroll focus={smartFocus} />}
       </div>
     );
   }
@@ -672,7 +742,10 @@ function MinePage({
         onAddSource={() => onMine('custom')}
         onNavigate={(kind) => {
           if (kind === 'sources') onMine('custom');
-          else onMine(kind === 'smart' ? 'playlists' : kind);
+          else {
+            if (kind === 'smart') onPlaylistOpen(false);
+            onMine(kind === 'smart' ? 'playlists' : kind);
+          }
         }}
       />
     </div>

@@ -408,10 +408,10 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
           className={dir ? `play-now spring-press slide-${dir}` : 'play-now spring-press'}
           onClick={() => {
             if (!player.item) return;
-            if (compact) openPure();
-            else player.setExpanded(true);
+            // BIB-50 · 手机点迷你播放条进入普通播放页，纯享模式从播放页里进入
+            player.setExpanded(true);
           }}
-          title={compact ? '进入纯享模式' : undefined}
+          title={compact ? '打开播放页' : undefined}
           disabled={!player.item}
         >
           {player.item ? (

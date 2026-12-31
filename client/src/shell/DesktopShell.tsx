@@ -110,33 +110,44 @@ export function DesktopShell() {
     void localTracks().then((body) => setLocals(body.tracks ?? [])).catch(() => setLocals([]));
   }, [library.panel]);
 
+  const [playlistSongs, setPlaylistSongs] = useState<QueueItem[]>([]);
+  const [loadNote, setLoadNote] = useState('');
+
+  // BIB-50 · 逐个歌单处理错误，失败的歌单不影响其他内容；按 来源+ID 去重。
   useEffect(() => {
     let stop = false;
-    void Promise.all(library.playlists.map(async (playlist) => {
+    void Promise.allSettled(library.playlists.map(async (playlist) => {
       const detail = await getPlaylist(playlist.id);
-      const first = detail.playlist.tracks[0];
-      return [playlist.id, first ? { source: first.source, trackId: first.sourceTrackId, title: first.title, artist: first.artist } : null] as const;
-    })).then((rows) => {
+      return { playlist, tracks: detail.playlist.tracks };
+    })).then((results) => {
       if (stop) return;
       const next: Record<string, { source: string; trackId: string; title: string; artist: string }> = {};
-      for (const [id, cover] of rows) if (cover) next[id] = cover;
+      const collected = new Map<string, QueueItem>();
+      let failed = 0;
+      for (const result of results) {
+        if (result.status !== 'fulfilled') {
+          failed += 1;
+          continue;
+        }
+        const { playlist, tracks } = result.value;
+        const first = tracks[0];
+        if (first) next[playlist.id] = { source: first.source, trackId: first.sourceTrackId, title: first.title, artist: first.artist };
+        for (const track of tracks) {
+          const key = `${track.source}:${track.sourceTrackId}`;
+          if (!collected.has(key)) collected.set(key, playlistItem(track));
+        }
+      }
+      if (stop) return;
       setCovers(next);
-    }).catch(() => undefined);
+      setPlaylistSongs([...collected.values()]);
+      setLoadNote(failed > 0 ? `有 ${failed} 个歌单暂时读取失败，其他内容不受影响。` : '');
+    });
     return () => { stop = true; };
   }, [library.playlists]);
 
   useEffect(() => {
-    const featured = library.playlists.find((item) => item.trackCount > 0) || library.playlists[0];
-    if (!featured) {
-      setHomeTracks(locals.map(fromLocal));
-      return;
-    }
-    void getPlaylist(featured.id).then((detail) => {
-      const fromPlaylist = detail.playlist.tracks.map(playlistItem);
-      const extra = locals.filter((track) => !fromPlaylist.some((item) => item.sourceTrackId === track.id)).map(fromLocal);
-      setHomeTracks([...fromPlaylist, ...extra]);
-    }).catch(() => setHomeTracks(locals.map(fromLocal)));
-  }, [library.playlists, locals]);
+    setHomeTracks(locals.map(fromLocal));
+  }, [locals]);
 
   const recent = useMemo(() => readRecent().map(toQueue), [historyTick, player.item]);
   const liked = useMemo(() => readLikedTracks().map(toQueue), [historyTick]);
@@ -636,17 +647,35 @@ export function DesktopShell() {
                       }
                       return null;
                     })}
-                  <h2 className="section-title">{locals.length > 0 && homeTracks.every((t) => t.source === 'local') ? '本地音乐' : '全部歌曲'}</h2>
-                  <SplitStage enabled={isSplit}>
-                    <TrackRows
-                      home
-                      tracks={homeCategory === ALL_CATEGORY ? homeTracks : homeTracks.filter((t) => categoryOf(t) === homeCategory)}
-                      onPlay={(index) => {
-                        const list = homeCategory === ALL_CATEGORY ? homeTracks : homeTracks.filter((t) => categoryOf(t) === homeCategory);
-                        player.playQueue(list, index);
-                      }}
-                    />
-                  </SplitStage>
+                  {(() => {
+                    const localPreview = (() => {
+                      const map = new Map<string, QueueItem>();
+                      for (const t of [...locals.map(fromLocal), ...playlistSongs.filter((t) => t.source === 'local')]) {
+                        const key = `${t.source}:${t.sourceTrackId}`;
+                        if (!map.has(key)) map.set(key, t);
+                      }
+                      return [...map.values()];
+                    })();
+                    const other = playlistSongs.filter((t) => t.source !== 'local');
+                    const preview = localPreview.length > 0 ? localPreview : other;
+                    if (preview.length === 0) return loadNote ? <p className="ag-home-note" role="status">{loadNote}</p> : null;
+                    return (
+                      <div data-home-module="local-preview">
+                        <div className="ag-home-head">
+                          <h2 className="section-title">{localPreview.length > 0 ? '本地音乐' : '歌单歌曲'}</h2>
+                          {localPreview.length > 0 ? (
+                            <button type="button" className="ag-home-more" onClick={() => { library.setPanel('local'); setCenter('local'); }}>查看全部 ›</button>
+                          ) : (
+                            <small className="ag-tabular">{preview.length} 首</small>
+                          )}
+                        </div>
+                        <SplitStage enabled={isSplit}>
+                          <TrackRows home tracks={preview.slice(0, 5)} onPlay={(index) => player.playQueue(preview, index)} />
+                        </SplitStage>
+                        {loadNote && <p className="ag-home-note" role="status">{loadNote}</p>}
+                      </div>
+                    );
+                  })()}
                 </>
               )}
               {/* BIB-45 r2 · 空库首页不再显示歌曲分类 */}
@@ -794,23 +823,10 @@ function DesktopDiscover({
         <div className="ag-dd-title">
           <h1>资料库</h1>
         </div>
-        <form className="ag-dd-search" onSubmit={onSearch} role="search">
-          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-            <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M15.6 15.6L20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-          <input
-            value={query}
-            onChange={(event) => onQuery(event.target.value)}
-            placeholder="搜索歌曲、歌手、歌单"
-            aria-label="搜索歌曲、歌手、歌单"
-            maxLength={80}
-          />
-        </form>
+        {/* BIB-50 · 搜索只保留顶部导航的一个入口 */}
         {/* BIB-45 · 空库时导入 / 添加音源由下方引导卡承担，这里不重复 */}
         <div className="ag-dd-actions" style={empty ? { display: 'none' } : undefined}>
           <button type="button" className="ag-dd-btn is-primary" onClick={onLocal}>导入本地音乐</button>
-          <button type="button" className="ag-dd-btn" onClick={onAdd}>添加音源</button>
           <button type="button" className="ag-dd-btn" onClick={onEq}>音效</button>
         </div>
       </header>
@@ -837,11 +853,7 @@ function DesktopDiscover({
 
       {children}
 
-      {!empty && (
-        <div className="ag-taste-late">
-          <ShowcaseList moods={DESKTOP_SHOWCASE_MOODS} onPlayAt={onShowcaseAt} desktop />
-        </div>
-      )}
+
     </section>
   );
 }

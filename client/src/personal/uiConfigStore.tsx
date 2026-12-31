@@ -190,7 +190,7 @@ export const DESKTOP_NAV_META: Record<DesktopNavId, { label: string }> = {
 };
 
 export const MOBILE_TAB_META: Record<MobileTabId, { label: string }> = {
-  discover: { label: '发现' },
+  discover: { label: '资料库' },
   search: { label: '搜索' },
   mine: { label: '我的' },
   recent: { label: '最近' },

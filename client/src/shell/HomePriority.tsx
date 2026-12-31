@@ -50,26 +50,37 @@ export function ContinueCard({ recent, compact = false }: { recent: QueueItem[];
   const durationSec = isCurrent && player.duration > 0 ? player.duration : target.durationMs / 1000;
   const progress = durationSec > 0 ? Math.min(1, resumeAt / durationSec) : 0;
 
-  const resume = () => {
-    if (isCurrent) {
-      if (player.status !== 'playing') player.toggle();
-      return;
-    }
+  const startTarget = () => {
     const index = recent.findIndex((t) => sameTrack(t, target));
     if (index >= 0) player.playQueue(recent, index);
     else player.playQueue([target], 0);
+  };
+
+  // BIB-50 · 整卡进入播放页；右侧独立按钮负责播放 / 暂停，与底部播放栏一致。
+  const openPlayer = () => {
+    if (!isCurrent) startTarget();
+    player.setExpanded(true);
+  };
+
+  const togglePlay = () => {
+    if (isCurrent) {
+      player.toggle();
+      return;
+    }
+    startTarget();
   };
 
   const sub = [target.artist, resumeAt > 1 ? `听到 ${formatClock(resumeAt)}` : ''].filter(Boolean).join(' · ');
 
   return (
     <section className={`ag-cont${compact ? ' is-compact' : ''}`} aria-label="继续播放" data-home-module="continue">
-      <button
-        type="button"
-        className="ag-cont-card"
-        onClick={resume}
-        aria-label={`${playing ? '正在播放' : '继续播放'} ${target.title}${target.artist ? ' - ' + target.artist : ''}`}
-      >
+      <div className="ag-cont-card">
+        <button
+          type="button"
+          className="ag-cont-open"
+          onClick={openPlayer}
+          aria-label={`打开播放页：${target.title}${target.artist ? ' - ' + target.artist : ''}`}
+        >
         <ArtCover
           className="ag-cont-cover"
           source={target.source}
@@ -87,10 +98,21 @@ export function ContinueCard({ recent, compact = false }: { recent: QueueItem[];
             </span>
           )}
         </span>
-        <span className="ag-cont-go" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M8.5 5.8v12.4l10.2-6.2L8.5 5.8z" fill="currentColor" /></svg>
-        </span>
-      </button>
+        </button>
+        <button
+          type="button"
+          className="ag-cont-go"
+          onClick={togglePlay}
+          aria-label={`${playing ? '暂停' : isCurrent ? '继续播放' : '播放'} ${target.title}`}
+          aria-pressed={playing}
+        >
+          {playing ? (
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5h3v13H8zM13 5.5h3v13h-3z" fill="currentColor" /></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8.5 5.8v12.4l10.2-6.2L8.5 5.8z" fill="currentColor" /></svg>
+          )}
+        </button>
+      </div>
     </section>
   );
 }
@@ -234,7 +256,33 @@ export function HomePlaylists({
       <div className="ag-hpl-head">
         <h2>我的歌单</h2>
         {list.length > 0 && <small className="ag-hpl-count ag-tabular">{list.length} 个</small>}
+        {/* BIB-50 · 新建入口固定在标题右侧，不再作为横排末尾被截断的卡片 */}
+        <button
+          type="button"
+          className="ag-hpl-add"
+          onClick={() => setCreating((v) => !v)}
+          aria-label="新建歌单"
+          aria-expanded={creating}
+          title="新建歌单"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        </button>
       </div>
+      {creating && (
+        <form className="ag-hpl-create" onSubmit={submit}>
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setName(''); setCreating(false); } }}
+            placeholder="歌单名称"
+            aria-label="新建歌单名称"
+            maxLength={40}
+          />
+          <button type="submit" disabled={!name.trim()}>创建</button>
+          <button type="button" onClick={() => { setName(''); setCreating(false); }}>取消</button>
+        </form>
+      )}
       <div className="ag-hpl-row" ref={rowRef}>
         {list.slice(0, compact ? 8 : 4).map((pl) => {
           const c = covers[pl.id];
@@ -246,30 +294,6 @@ export function HomePlaylists({
             </button>
           );
         })}
-        {creating ? (
-          <form className="ag-hpl-tile ag-hpl-new is-editing" onSubmit={submit}>
-            <span className="ag-hpl-cover ag-hpl-newcover">
-              <input
-                autoFocus
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onBlur={() => { if (!name.trim()) setCreating(false); }}
-                onKeyDown={(e) => { if (e.key === 'Escape') { setName(''); setCreating(false); } }}
-                placeholder="歌单名称"
-                aria-label="新建歌单名称"
-                maxLength={40}
-              />
-            </span>
-            <span className="ag-hpl-name">回车创建</span>
-          </form>
-        ) : (
-          <button type="button" className="ag-hpl-tile ag-hpl-new" onClick={() => setCreating(true)} aria-label="新建歌单">
-            <span className="ag-hpl-cover ag-hpl-newcover" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-            </span>
-            <span className="ag-hpl-name">新建歌单</span>
-          </button>
-        )}
       </div>
     </section>
   );

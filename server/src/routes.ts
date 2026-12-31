@@ -250,6 +250,12 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
     return reply.code(saved.duplicate ? 200 : 201).send(saved);
   });
 
+  // BIB-50 · 撤销「从歌单移除」后把歌曲放回原来的位置
+  app.post('/api/playlists/:id/tracks/reorder', async (request) => {
+    const ids = ((request.body as { ids?: string[] })?.ids ?? []).filter((item) => typeof item === 'string');
+    return { playlist: deps.store.reorderTracks(paramValue(request.params, 'id'), ids) };
+  });
+
   app.delete('/api/playlists/:id/tracks/:itemId', async (request) => {
     deps.store.removeTrack(paramValue(request.params, 'id'), paramValue(request.params, 'itemId'));
     return { ok: true };

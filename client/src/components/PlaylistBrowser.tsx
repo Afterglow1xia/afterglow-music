@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+
+import { useLibrary } from '../shell/library';
 import type { PlaylistDetail, PlaylistSummary, PlaylistTrack } from '../../../shared/types';
 import { CoverImage } from './CoverImage';
 import { TrackRows } from '../shell/TrackRows';
@@ -40,6 +42,9 @@ export function PlaylistBrowser({
   const [draft, setDraft] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const library = useLibrary();
+  // 撤销用：移除前先记下这首歌
+  const removedRef = useRef(new Map<string, PlaylistTrack & { undoIndex?: number; undoOrder?: string[] }>());
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -204,7 +209,15 @@ export function PlaylistBrowser({
                   sourceTrackId: track.sourceTrackId,
                 }))}
                 onPlay={(index) => onPlay(active.tracks, index)}
-                onRemove={(item) => void onRemoveTrack(active.id, item.key)}
+                onRemove={(item) => {
+                  const original = active.tracks.find((t) => t.id === item.key);
+                  if (original) removedRef.current.set(item.key, { ...original, undoIndex: active.tracks.indexOf(original), undoOrder: active.tracks.map((t) => t.id) });
+                  return onRemoveTrack(active.id, item.key);
+                }}
+                onUndoRemove={(item) => {
+                  const original = removedRef.current.get(item.key);
+                  if (original) void library.restorePlaylistTrack(active.id, original, original.undoIndex, original.undoOrder);
+                }}
               />
             </>
           )}

@@ -9,7 +9,7 @@ function read(relative: string): string {
   return fs.readFileSync(path.join(root, relative), 'utf8');
 }
 
-describe('飞猫音乐名称', () => {
+describe('Afterglow 名称', () => {
   it('界面、清单和包名使用约定的名字', () => {
     const html = read('client/index.html');
     const manifest = JSON.parse(read('client/public/manifest.webmanifest')) as {
@@ -19,9 +19,9 @@ describe('飞猫音乐名称', () => {
     const rootPackage = JSON.parse(read('package.json')) as { name: string };
     const serverPackage = JSON.parse(read('server/package.json')) as { name: string };
     const clientPackage = JSON.parse(read('client/package.json')) as { name: string };
-    assert.match(html, /<title>飞猫音乐<\/title>/);
-    assert.equal(manifest.name, '飞猫音乐');
-    assert.equal(manifest.short_name, '飞猫音乐');
+    assert.match(html, /<title>Afterglow<\/title>/);
+    assert.equal(manifest.name, 'Afterglow');
+    assert.equal(manifest.short_name, 'Afterglow');
     assert.equal(rootPackage.name, 'feimao');
     assert.equal(serverPackage.name, 'feimao-server');
     assert.equal(clientPackage.name, 'feimao-client');
