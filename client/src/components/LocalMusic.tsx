@@ -75,10 +75,12 @@ export function LocalMusic({ onClose }: { onClose: () => void }) {
   return (
     <section className="custom-page">
       <div className="detail-head">
-        <h2>本地音乐</h2>
-        <button type="button" className="ghost-button" onClick={onClose}>返回</button>
+        <div>
+          <h2>本地音乐</h2>
+          <p className="local-desc">选择本机文件夹，自动扫描曲目、封面与歌词。</p>
+        </div>
       </div>
-      <p className="empty">{message}</p>
+      {tracks.length > 0 && <p className="empty local-message">{message}</p>}
       {isPhoneApp() && (
         <label className="ghost-button file-button">
           从手机选择音频
@@ -111,22 +113,48 @@ export function LocalMusic({ onClose }: { onClose: () => void }) {
           />
         </label>
       )}
-      <div className="create-row">
-        <input
-          aria-label="音乐文件夹"
-          value={folder}
-          onChange={(event) => setFolder(event.target.value)}
-          placeholder={window.feimaoDesktop ? '点右侧按钮选择文件夹' : '选择本机音乐文件夹，自动扫描曲库'}
-        />
+      {(folder || tracks.length > 0 || !window.feimaoDesktop) && <div className="create-row local-pick-row">
         <button type="button" className="primary-button" onClick={() => void choose()} disabled={busy}>
-          {window.feimaoDesktop ? '选择文件夹' : '扫描'}
+          {busy ? '扫描中…' : folder ? '更换文件夹' : '选择文件夹'}
         </button>
-        <button type="button" className="ghost-button" onClick={() => void scan(folder)} disabled={busy || !folder}>
-          重新扫描
-        </button>
-      </div>
-      <CategoryBar tracks={tracks} value={filter.selected} onChange={filter.setSelected} overview={tracks.length === 0} />
-      {tracks.length === 0 && <p className="empty">本地曲库还是空的，导入后会自动归类到上面的分类里。</p>}
+        {!window.feimaoDesktop && (
+          <input
+            aria-label="音乐文件夹"
+            value={folder}
+            onChange={(event) => setFolder(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter') void choose(); }}
+            placeholder="或输入本机文件夹路径，回车扫描"
+          />
+        )}
+        {folder && <span className="local-path" title={folder}>{folder}</span>}
+        {folder && (
+          <button type="button" className="ghost-button" onClick={() => void scan(folder)} disabled={busy}>
+            重新扫描
+          </button>
+        )}
+      </div>}
+      {tracks.length > 0 && <CategoryBar tracks={tracks} value={filter.selected} onChange={filter.setSelected} />}
+      {tracks.length === 0 && (
+        <div className="ag-empty-clean ag-empty-inline">
+          <span className="ag-empty-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+          </span>
+          <p className="empty">本地曲库还是空的，选好文件夹后会自动扫描曲目与封面。</p>
+          {window.feimaoDesktop && <div className="empty-rows-actions">
+            <button type="button" className="primary-button" onClick={() => {
+                if (!window.feimaoDesktop) {
+                  const field = document.querySelector<HTMLInputElement>('.local-pick-row input');
+                  if (field) { field.focus(); return; }
+                }
+                void choose();
+              }} disabled={busy}>
+              选择文件夹
+            </button>
+          </div>}
+        </div>
+      )}
       {tracks.length > 0 && shown.length === 0 && (
         <p className="cat-empty-filter">「{filter.selected}」分类下还没有歌曲。点歌曲右侧的分类标签，就能把歌归到这里。</p>
       )}

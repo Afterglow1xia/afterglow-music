@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePersonal } from './themeStore';
 import { useUiConfig } from './uiConfigStore';
 import { THEME_PRESETS, resolvePalette, type ZoneKey } from './colorEngine';
@@ -21,6 +21,113 @@ const ZONES: readonly ZoneMeta[] = [
   { key: 'textColor', label: '文字颜色', desc: '默认按背景自动选择清晰的文字色', dots: ['#1b1f2a', '#134e4a', '#4a2c2a', '#fff8f0', '#e0f2fe'] },
   { key: 'lyricColor', label: '歌词高亮色', desc: '默认跟随主色', dots: ['#ffd7ad', '#2563eb', '#0f766e', '#d6553a', '#be185d'] },
 ];
+
+
+function hexToRgbParts(hex: string): [number, number, number] {
+  const raw = hex.replace('#', '').trim();
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const n = Number.parseInt(full.slice(0, 6), 16);
+  if (!Number.isFinite(n)) return [0, 0, 0];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const c = (v: number) => Math.min(255, Math.max(0, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+function parseHexInput(text: string): string | null {
+  const raw = text.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{6}$/.test(raw)) return `#${raw.toLowerCase()}`;
+  if (/^[0-9a-fA-F]{3}$/.test(raw)) return `#${raw.split('').map((c) => c + c).join('').toLowerCase()}`;
+  return null;
+}
+
+/** BIB-43 · 整体颜色：取色器 + R/G/B 数值 + HEX，实时预览，随主题一起保存。 */
+function RgbAccentRow() {
+  const { theme, updateTheme } = usePersonal();
+  const { config, updateConfig } = useUiConfig();
+  const resolved = useMemo(() => resolvePalette(theme, config), [theme, config]);
+  const manual = Boolean(theme.customAccent) || Boolean(config.accentColor);
+  const current = (config.accentColor || theme.customAccent || resolved.accent).toLowerCase();
+  const [r, g, b] = hexToRgbParts(current);
+  const [hexText, setHexText] = useState(current.toUpperCase());
+  const [rgbText, setRgbText] = useState<[string, string, string]>([String(r), String(g), String(b)]);
+
+  useEffect(() => {
+    setHexText(current.toUpperCase());
+    setRgbText([String(r), String(g), String(b)]);
+  }, [current, r, g, b]);
+
+  const apply = (hex: string) => {
+    updateTheme({ customAccent: hex });
+    if (config.accentColor) updateConfig({ accentColor: '' });
+  };
+  const reset = () => {
+    updateTheme({ customAccent: null });
+    if (config.accentColor) updateConfig({ accentColor: '' });
+  };
+
+  const commitRgb = (index: 0 | 1 | 2, text: string) => {
+    const next: [string, string, string] = [...rgbText] as [string, string, string];
+    next[index] = text;
+    setRgbText(next);
+    if (text.trim() === '' || !/^\d{1,3}$/.test(text.trim())) return;
+    const parts = next.map((v, i) => {
+      const n = Number.parseInt(v, 10);
+      return Number.isFinite(n) ? Math.min(255, Math.max(0, n)) : [r, g, b][i];
+    });
+    apply(rgbToHex(parts[0], parts[1], parts[2]));
+  };
+
+  return (
+    <div className={manual ? 'zc-rgb is-manual' : 'zc-rgb'} data-rgb-accent="true">
+      <div className="zc-rgb-label">
+        <strong>整体颜色</strong>
+        <small>{manual ? `自定义 RGB ${r}, ${g}, ${b}` : '随主题 / 专辑封面'}</small>
+      </div>
+      <label className="zc-rgb-picker" style={{ background: current }} title="选择整体颜色">
+        <input type="color" value={current} aria-label="整体颜色取色器" onChange={(e) => apply(e.target.value.toLowerCase())} />
+      </label>
+      <div className="zc-rgb-fields">
+        {(['R', 'G', 'B'] as const).map((ch, i) => (
+          <label key={ch} className="zc-rgb-num">
+            <span>{ch}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={255}
+              value={rgbText[i]}
+              aria-label={`整体颜色 ${ch}`}
+              onChange={(e) => commitRgb(i as 0 | 1 | 2, e.target.value)}
+              onBlur={() => setRgbText([String(r), String(g), String(b)])}
+            />
+          </label>
+        ))}
+        <label className="zc-rgb-hex">
+          <span>HEX</span>
+          <input
+            type="text"
+            value={hexText}
+            spellCheck={false}
+            maxLength={7}
+            aria-label="整体颜色 HEX"
+            onChange={(e) => {
+              setHexText(e.target.value);
+              const parsed = parseHexInput(e.target.value);
+              if (parsed) apply(parsed);
+            }}
+            onBlur={() => setHexText(current.toUpperCase())}
+          />
+        </label>
+      </div>
+      <button type="button" className="zc-auto" disabled={!manual} onClick={reset}>
+        重置
+      </button>
+    </div>
+  );
+}
 
 export function ZoneColorPanel({ compact = false }: { compact?: boolean }) {
   const { theme, updateTheme, setThemePreset } = usePersonal();
@@ -97,6 +204,8 @@ export function ZoneColorPanel({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
       )}
+
+      <RgbAccentRow />
 
       <ul className="zc-list">
         {ZONES.map((z) => {

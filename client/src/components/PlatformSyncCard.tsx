@@ -145,7 +145,6 @@ export function PlatformSyncCard({ compact = false, onHelp }: { compact?: boolea
     <section className={compact ? 'psync-card compact' : 'psync-card'} aria-label="自建网易云 / 酷狗接口与账号歌单同步">
       <header className="psync-head">
         <div>
-          <p className="psync-eyebrow">SELF-HOSTED · ACCOUNT SYNC</p>
           <h2>自建平台一键接入</h2>
           <p className="psync-sub">接入你自己部署的网易云 / 酷狗接口，并同步账号歌单。只请求你填写的地址。</p>
         </div>
@@ -175,11 +174,11 @@ export function PlatformSyncCard({ compact = false, onHelp }: { compact?: boolea
       </div>
 
       <div className="psync-actions">
-        <button type="button" className="ghost-button" disabled={busy !== null || !apiBase.trim()} onClick={() => void saveSource()}>
-          {busy === 'save' ? '保存中…' : '一键保存为音源'}
-        </button>
         <button type="button" className="primary-button" disabled={busy !== null || !apiBase.trim()} onClick={() => void preview()}>
           {busy === 'preview' ? '读取中…' : '读取账号与歌单'}
+        </button>
+        <button type="button" className="ghost-button" disabled={busy !== null || !apiBase.trim()} onClick={() => void saveSource()}>
+          {busy === 'save' ? '保存中…' : '一键保存为音源'}
         </button>
       </div>
 

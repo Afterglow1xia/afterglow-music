@@ -110,7 +110,7 @@ export function MobileShell() {
               onEq={() => window.dispatchEvent(new CustomEvent('afterglow:open-settings', { detail: 'playback' }))}
             />
           )}
-          {tab === 'search' && <MobileSearch onAddSource={() => { setTab('mine'); setMine('custom'); }} />}
+          {tab === 'search' && <MobileSearch onAddSource={() => { setTab('mine'); setMine('custom'); }} onImportLocal={() => { setTab('mine'); setMine('local'); }} />}
           {tab === 'mine' && (
             <MinePage
               mine={mine}
@@ -346,12 +346,13 @@ function Discover({
   );
 }
 
-function MobileSearch({ onAddSource }: { onAddSource: () => void }) {
+function MobileSearch({ onAddSource, onImportLocal }: { onAddSource: () => void; onImportLocal: () => void }) {
   const library = useLibrary();
   const player = usePlayer();
   const [query, setQuery] = useState('');
   const [tracks, setTracks] = useState<AggregatedTrack[]>([]);
   const [loading, setLoading] = useState(false);
+  const [noResult, setNoResult] = useState(false);
   const [message, setMessage] = useState('先添加音源，或播放本地音乐和歌单。');
   const seq = useRef(0);
 
@@ -365,9 +366,11 @@ function MobileSearch({ onAddSource }: { onAddSource: () => void }) {
       const result = await searchTracks(q);
       if (id !== seq.current) return;
       setTracks(result.tracks);
-      setMessage(result.tracks.length ? '' : '没有找到歌曲。');
+      setNoResult(!result.tracks.length);
+      setMessage(result.tracks.length ? '' : '在已启用的音源里没有找到“' + q + '”');
     } catch (error) {
       if (id !== seq.current) return;
+      setNoResult(false);
       setTracks([]);
       setMessage(error instanceof Error ? error.message : '搜索失败');
     } finally {
@@ -377,7 +380,6 @@ function MobileSearch({ onAddSource }: { onAddSource: () => void }) {
 
   return (
     <div className="m-page">
-      <p className="ag-eyebrow m-ag-eyebrow">SEARCH · 检索</p>
       <h1 className="m-discover-title">搜索</h1>
       <form
         className="m-search"
@@ -407,6 +409,16 @@ function MobileSearch({ onAddSource }: { onAddSource: () => void }) {
       </form>
       {message && <p className="m-empty">{message}</p>}
       {!tracks.length && !loading && (
+        noResult ? (
+        <div className="m-search-actions">
+          <button type="button" className="primary-button spring-press" onClick={onAddSource}>
+            添加音源
+          </button>
+          <button type="button" className="ag-empty-link spring-press" onClick={onImportLocal}>
+            导入本地音乐
+          </button>
+        </div>
+        ) : (
         <div className="m-search-actions">
           <button type="button" className="welcome-primary spring-press" onClick={() => player.playShowcase()}>
             试听示例曲
@@ -415,6 +427,7 @@ function MobileSearch({ onAddSource }: { onAddSource: () => void }) {
             添加音源
           </button>
         </div>
+        )
       )}
       <TrackStack tracks={tracks} />
     </div>

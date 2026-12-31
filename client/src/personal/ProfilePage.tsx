@@ -419,12 +419,14 @@ export function ProfilePage({ onImportLocal, onAddSource, compact = false, onNav
         </button>
       </header>
 
+      {!(compact && profile.tracksPlayed === 0 && listenMinutes === 0 && likedList.length === 0 && capsules.length === 0) && (
       <div className="pfc-stats ag-tabular">
         <div><strong>{profile.tracksPlayed}</strong><span>已听曲目</span></div>
         <div><strong>{listenMinutes}</strong><span>聆听分钟</span></div>
         <div><strong>{likedList.length}</strong><span>喜欢</span></div>
         <div><strong>{capsules.length}</strong><span>歌词胶囊</span></div>
       </div>
+      )}
 
       {/* ── 快捷入口 ── */}
       <nav className="pfc-quick" aria-label="音乐快捷入口">
@@ -432,7 +434,7 @@ export function ProfilePage({ onImportLocal, onAddSource, compact = false, onNav
           <button key={q.kind} type="button" className="pfc-quick-item" onClick={() => go(q.kind)}>
             <i aria-hidden="true">{q.icon}</i>
             <span>{q.label}</span>
-            <em className="ag-tabular">{q.count}</em>
+            {!compact && <em className="ag-tabular">{q.count}</em>}
           </button>
         ))}
       </nav>
@@ -441,7 +443,14 @@ export function ProfilePage({ onImportLocal, onAddSource, compact = false, onNav
       <section className="pfc-block">
         <div className="pfc-block-head">
           <h2>我的歌单</h2>
-          <button type="button" className="pfc-link" onClick={() => go('playlists')}>全部 {library.playlists.length} ›</button>
+          <span className="pfc-block-actions">
+            {!(compact && library.playlists.length === 0) && (
+              <button type="button" className="pfc-link" onClick={() => go('playlists')}>全部 {library.playlists.length} ›</button>
+            )}
+            {compact && (
+              <button type="button" className="pfc-new-pl" onClick={() => go('playlists')} aria-label="新建歌单" title="新建歌单"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
+            )}
+          </span>
         </div>
         {library.playlists.length === 0 ? (
           <button type="button" className="pfc-empty" onClick={() => go('playlists')}>还没有歌单，去新建一个 ›</button>

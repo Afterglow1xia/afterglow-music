@@ -28,27 +28,31 @@ export function TrackRows({
   const filter = useCategoryFilter(tracks);
   if (tracks.length === 0) {
     return (
-      <>
-      <CategoryBar tracks={tracks} value={filter.selected} onChange={filter.setSelected} overview />
-      <div className="empty-rows-card">
+      <div className="empty-rows-card ag-empty-clean">
+        <span className="ag-empty-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </span>
         <p className="empty-rows">{empty}</p>
         <div className="empty-rows-actions">
           <button type="button" className="primary-button spring-press" onClick={() => player.playShowcase()}>
             试听示例曲
           </button>
           {onImportLocal && (
-            <button type="button" className="ghost-button spring-press" onClick={onImportLocal}>
+            <button type="button" className="ag-empty-link spring-press" onClick={onImportLocal}>
               导入本地音乐
             </button>
           )}
           {onAddSource && (
-            <button type="button" className="ghost-button spring-press" onClick={onAddSource}>
+            <button type="button" className="ag-empty-link spring-press" onClick={onAddSource}>
               添加音源
             </button>
           )}
         </div>
       </div>
-      </>
     );
   }
   const visible = filter.entries;

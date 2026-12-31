@@ -10,9 +10,11 @@ interface Props {
   initialQuery?: string;
   onPlay: (track: AggregatedTrack, list: AggregatedTrack[]) => void;
   onAdd: (track: AggregatedTrack) => void;
+  onAddSource?: () => void;
+  onImportLocal?: () => void;
 }
 
-export function SearchView({ initialQuery = '', onPlay, onAdd }: Props) {
+export function SearchView({ initialQuery = '', onPlay, onAdd, onAddSource, onImportLocal }: Props) {
   const player = usePlayer();
   const [query, setQuery] = useState('');
   const [tracks, setTracks] = useState<AggregatedTrack[]>([]);
@@ -20,6 +22,7 @@ export function SearchView({ initialQuery = '', onPlay, onAdd }: Props) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('先在「自定义音源」里添加音源，或播放本地音乐和歌单。');
   const [searched, setSearched] = useState(false);
+  const [noResultQuery, setNoResultQuery] = useState<string | null>(null);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -35,13 +38,17 @@ export function SearchView({ initialQuery = '', onPlay, onAdd }: Props) {
     const id = ++seq.current;
     setLoading(true);
     setMessage('');
+    setNoResultQuery(null);
     try {
       const result = await searchTracks(q);
       if (id !== seq.current) return;
       setTracks(result.tracks);
       setErrors(result.sourceErrors);
       setSearched(true);
-      if (!result.tracks.length) setMessage(result.sourceErrors.length ? '这次没有可用结果。' : '没有找到歌曲。');
+      if (!result.tracks.length) {
+          setNoResultQuery(q);
+          setMessage('在已启用的音源里没有找到“' + q + '”');
+        }
       else setMessage('');
     } catch (error) {
       if (id !== seq.current) return;
@@ -99,12 +106,29 @@ export function SearchView({ initialQuery = '', onPlay, onAdd }: Props) {
         </ul>
       )}
       {message && (
-        <div className="empty-rows-card">
+        <div className="empty-rows-card ag-empty-clean">
+          <span className="ag-empty-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </span>
           <p className="empty">{message}</p>
           <div className="empty-rows-actions">
-            <button type="button" className="primary-button spring-press" onClick={() => player.playShowcase()}>
-              试听示例曲
-            </button>
+            {noResultQuery !== null ? (
+              <>
+                <button type="button" className="primary-button spring-press" onClick={onAddSource}>
+                  添加音源
+                </button>
+                <button type="button" className="ag-empty-link spring-press" onClick={onImportLocal}>
+                  导入本地音乐
+                </button>
+              </>
+            ) : (
+              <button type="button" className="primary-button spring-press" onClick={() => player.playShowcase()}>
+                试听示例曲
+              </button>
+            )}
           </div>
         </div>
       )}

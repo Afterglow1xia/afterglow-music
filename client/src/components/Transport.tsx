@@ -10,9 +10,10 @@ interface SeekProps {
   activeMarkerId?: string | null;
   loopA?: number | null;
   loopB?: number | null;
+  glass?: boolean;
 }
 
-export function SeekBar({ current, duration, onSeek, playing, compact, markers, activeMarkerId, loopA, loopB }: SeekProps) {
+export function SeekBar({ current, duration, onSeek, playing, compact, markers, activeMarkerId, loopA, loopB, glass }: SeekProps) {
   return (
     <WaveSeek
       current={current}
@@ -24,6 +25,7 @@ export function SeekBar({ current, duration, onSeek, playing, compact, markers, 
       activeMarkerId={activeMarkerId}
       loopA={loopA}
       loopB={loopB}
+      glass={glass}
     />
   );
 }

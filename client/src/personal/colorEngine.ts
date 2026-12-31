@@ -406,9 +406,16 @@ export function applyUnifiedPalette(
   const s = root.style;
   const light = p.mode === 'light';
 
-  const effectiveAccent = overlay ? (light ? overlay.accentLight : overlay.accentDark) : p.accent;
-  const effectiveAura2 = overlay ? (light ? mix(overlay.secondary, '#ffffff', 0.16) : overlay.horizonB) : p.aura2;
-  const effectiveLyric = overlay ? effectiveAccent : p.lyric;
+  // BIB-43：用户手动指定的主色（自定义 RGB / 区域主色）优先于「随专辑封面变色」，直到用户重置。
+  const manualAccent = isHexColor(zones.accentColor) || isHexColor(theme.customAccent);
+  const accentOverlay = manualAccent ? null : overlay;
+  const effectiveAccent = accentOverlay ? (light ? accentOverlay.accentLight : accentOverlay.accentDark) : p.accent;
+  const effectiveAura2 = accentOverlay
+    ? (light ? mix(accentOverlay.secondary, '#ffffff', 0.16) : accentOverlay.horizonB)
+    : manualAccent && overlay && !isHexColor(zones.aura2Color)
+      ? mix(p.accent, light ? '#ffffff' : '#000000', 0.18)
+      : p.aura2;
+  const effectiveLyric = accentOverlay ? effectiveAccent : manualAccent && overlay && !isHexColor(zones.lyricColor) ? p.accent : p.lyric;
 
   const [ar, ag, ab] = hexToRgb(effectiveAccent);
   const [br, bgc, bb] = hexToRgb(p.canvasBg);

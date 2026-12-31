@@ -369,7 +369,6 @@ export function FilmPostcard({
       <div className="ag-postcard-modal" onClick={(e) => e.stopPropagation()}>
         <header className="ag-postcard-head">
           <div>
-            <p className="ag-eyebrow">DARKROOM FILM · 3:4</p>
             <h3>胶片明信片</h3>
           </div>
           <button type="button" className="ag-console-close" aria-label="关闭明信片" onClick={onClose}>

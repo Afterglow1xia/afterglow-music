@@ -22,7 +22,6 @@ export function SourceHelpModal({ onClose }: { onClose: () => void }) {
       >
         <header className="ag-help-head">
           <div>
-            <p className="ag-help-eyebrow">AFTERGLOW · SOURCE GUIDE</p>
             <h2 id="help-title">音源接入操作指南</h2>
           </div>
           <button type="button" className="ag-help-close" aria-label="关闭指南" onClick={onClose}>×</button>

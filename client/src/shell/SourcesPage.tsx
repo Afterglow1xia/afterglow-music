@@ -25,20 +25,22 @@ export function SourcesPage({ startOn, forceHelp }: { startOn: 'list' | 'edit'; 
         <>
           <header className="sources-title-row">
             <div>
-              <p className="sources-eyebrow">SOURCES · AFTERGLOW</p>
               <h1>音源接入</h1>
             </div>
             <SourceHelpButton onClick={() => setHelp(true)} />
           </header>
           <PlatformSyncCard />
           <div className="sources-list">
-            <h2 className="sources-subtitle">已添加的音源</h2>
-            {added.length === 0 && <p className="sources-empty">还没有保存过自定义音源。</p>}
+            <div className="sources-subtitle-row">
+              <h2 className="sources-subtitle">已添加的音源</h2>
+            </div>
+            {added.length === 0 && library.sources.length === 0 && <p className="sources-empty">还没有保存过自定义音源。</p>}
             <ul>
               {library.sources.map((source) => (
                 <li key={source.id}>
                   <div className="source-row-meta">
                     <strong>{source.id === 'local' ? '本地曲库' : source.name}</strong>
+                    {source.id === 'local' && <span className="source-builtin">内置</span>}
                     <span className={source.enabled ? 'source-status-pill on' : 'source-status-pill'}>
                       {source.enabled ? '已启用' : '已关闭'}
                     </span>
@@ -49,16 +51,12 @@ export function SourcesPage({ startOn, forceHelp }: { startOn: 'list' | 'edit'; 
                 </li>
               ))}
             </ul>
-            <button type="button" className="primary-button" onClick={() => setTab('edit')}>
-              新建音源
-            </button>
           </div>
         </>
       ) : (
         <>
           <header className="sources-title-row">
             <div>
-              <p className="sources-eyebrow">SOURCES · AFTERGLOW</p>
               <h1>音源接入</h1>
             </div>
             <SourceHelpButton onClick={() => setHelp(true)} />

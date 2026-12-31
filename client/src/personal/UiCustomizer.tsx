@@ -145,6 +145,7 @@ export function UiCustomizer() {
   const [activeRoomId, setActiveRoomState] = useState<string | null>(() => getActiveRoomId());
   const [newRoomName, setNewRoomName] = useState('');
   const [recipeOpen, setRecipeOpen] = useState(false);
+  const [shareMenu, setShareMenu] = useState<'share' | 'import' | null>(null);
   const [recipeDraft, setRecipeDraft] = useState('');
   const [lastRecipeCode, setLastRecipeCode] = useState<string | null>(null);
   const [roomNotice, setRoomNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -202,9 +203,9 @@ export function UiCustomizer() {
     setLastRecipeCode(code);
     try {
       await navigator.clipboard.writeText(code);
-      setRoomNotice({ kind: 'ok', text: 'AG1 配方码已复制到剪贴板，发给朋友即可一键复刻' });
+      setRoomNotice({ kind: 'ok', text: '配置码已复制到剪贴板，发给朋友即可一键复刻' });
     } catch {
-      setRoomNotice({ kind: 'ok', text: '已生成 AG1 配方码，可直接选中下方文本复制' });
+      setRoomNotice({ kind: 'ok', text: '已生成配置码，可直接选中下方文本复制' });
     }
   }
 
@@ -221,7 +222,7 @@ export function UiCustomizer() {
     setActiveRoomId(res.profile.id);
     setRecipeDraft('');
     setRecipeOpen(false);
-    setRoomNotice({ kind: 'ok', text: `已通过配方码载入「${res.profile.name}」` });
+    setRoomNotice({ kind: 'ok', text: `已通过配置码载入「${res.profile.name}」` });
   }
 
   function handleExportRoomFile() {
@@ -394,7 +395,6 @@ export function UiCustomizer() {
       <aside className="ag-customizer-drawer" role="dialog" aria-modal="false" aria-label="自由界面自定义">
         <header className="ag-cz-head">
           <div>
-            <p className="ag-cz-eyebrow">FREEFORM STUDIO</p>
             <h2>界面自定义</h2>
           </div>
           <button type="button" className="ag-cz-close" onClick={closeCustomizer} aria-label="关闭界面自定义">
@@ -407,7 +407,7 @@ export function UiCustomizer() {
           <section className="ag-cz-section ag-rooms-sec" data-section="personal-rooms">
             <div className="ag-cz-sec-head">
               <h3>私人房间与分享</h3>
-              <small>一键切换视觉与声场 · AG1 配方码分享</small>
+              <small>一键切换视觉与声场，也可以分享给朋友</small>
             </div>
 
             <div className="ag-room-grid" role="list" aria-label="私人房间列表">
@@ -460,7 +460,7 @@ export function UiCustomizer() {
                 className="ag-room-name-input"
                 value={newRoomName}
                 onChange={(e) => setNewRoomName(e.target.value)}
-                placeholder="给当前搭配起个房间名（如：凌晨两点听雨）"
+                placeholder="给这套搭配起个名字"
                 maxLength={28}
                 aria-label="新房间名称"
               />
@@ -475,38 +475,50 @@ export function UiCustomizer() {
             </div>
 
             <div className="ag-room-share-bar">
-              <button
-                type="button"
-                className="ag-cz-btn"
-                data-action="copy-recipe"
-                onClick={() => void handleCopyRecipeCode()}
-              >
-                复制配方码
-              </button>
-              <button
-                type="button"
-                className={recipeOpen ? 'ag-cz-btn on' : 'ag-cz-btn'}
-                data-action="toggle-import-recipe"
-                onClick={() => setRecipeOpen((v) => !v)}
-              >
-                导入配方码
-              </button>
-              <button
-                type="button"
-                className="ag-cz-btn ghost"
-                data-action="export-room-json"
-                onClick={handleExportRoomFile}
-              >
-                导出 .json
-              </button>
-              <button
-                type="button"
-                className="ag-cz-btn ghost"
-                data-action="import-room-json"
-                onClick={() => roomFileInputRef.current?.click()}
-              >
-                导入 .json
-              </button>
+              <div className="ag-share-menu-wrap">
+                <button
+                  type="button"
+                  className={shareMenu === 'share' ? 'ag-cz-btn on' : 'ag-cz-btn'}
+                  data-action="share-config"
+                  aria-haspopup="menu"
+                  aria-expanded={shareMenu === 'share'}
+                  onClick={() => setShareMenu((v) => (v === 'share' ? null : 'share'))}
+                >
+                  分享配置
+                </button>
+                {shareMenu === 'share' && (
+                  <div className="ag-share-menu" role="menu">
+                    <button type="button" role="menuitem" data-action="copy-recipe" onClick={() => { setShareMenu(null); void handleCopyRecipeCode(); }}>
+                      复制配置码
+                    </button>
+                    <button type="button" role="menuitem" data-action="export-room-json" onClick={() => { setShareMenu(null); handleExportRoomFile(); }}>
+                      导出为文件
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="ag-share-menu-wrap">
+                <button
+                  type="button"
+                  className={shareMenu === 'import' || recipeOpen ? 'ag-cz-btn on' : 'ag-cz-btn'}
+                  data-action="import-config"
+                  aria-haspopup="menu"
+                  aria-expanded={shareMenu === 'import'}
+                  onClick={() => setShareMenu((v) => (v === 'import' ? null : 'import'))}
+                >
+                  导入配置
+                </button>
+                {shareMenu === 'import' && (
+                  <div className="ag-share-menu" role="menu">
+                    <button type="button" role="menuitem" data-action="toggle-import-recipe" onClick={() => { setShareMenu(null); setRecipeOpen(true); }}>
+                      粘贴配置码
+                    </button>
+                    <button type="button" role="menuitem" data-action="import-room-json" onClick={() => { setShareMenu(null); roomFileInputRef.current?.click(); }}>
+                      从文件导入
+                    </button>
+                  </div>
+                )}
+              </div>
               <input
                 ref={roomFileInputRef}
                 type="file"
@@ -522,7 +534,7 @@ export function UiCustomizer() {
                   type="text"
                   readOnly
                   value={lastRecipeCode}
-                  aria-label="已生成的 AG1 配方码"
+                  aria-label="已生成的配置码"
                   onFocus={(e) => e.currentTarget.select()}
                 />
               </div>
@@ -533,9 +545,9 @@ export function UiCustomizer() {
                 <textarea
                   value={recipeDraft}
                   onChange={(e) => setRecipeDraft(e.target.value)}
-                  placeholder="粘贴 AG1:... 配方码，自动安全校验并一键还原整套房间…"
+                  placeholder="粘贴配置码，自动校验并还原整套搭配…"
                   rows={3}
-                  aria-label="粘贴 AG1 配方码"
+                  aria-label="粘贴配置码"
                   data-recipe-input="true"
                 />
                 <div className="ag-cz-import-foot">

@@ -316,40 +316,16 @@ export function DesktopShell() {
           </div>
         );
       case 'search':
-        return searchOpen ? (
-          <form key={id} className="ag-inline-search" onSubmit={search}>
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-              <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-              <path d="M16 16l4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-            <input
-              ref={searchInputRef}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') setSearchOpen(false);
-              }}
-              placeholder="搜索歌名、歌手…"
-              aria-label="搜索"
-              maxLength={80}
-            />
-            <button
-              type="button"
-              className="ag-inline-close"
-              aria-label="收起搜索"
-              onClick={() => setSearchOpen(false)}
-            >
-              ×
-            </button>
-          </form>
-        ) : (
+        return (
           <button
             key={id}
             type="button"
             className={navActive('search') ? 'ag-nav-item on' : 'ag-nav-item'}
             onClick={() => {
               setPlaylistsOpen(false);
-              setSearchOpen(true);
+              setSearchOpen(false);
+              library.setPanel('none');
+              setCenter('search');
             }}
           >
             <span>{label}</span>
@@ -527,12 +503,11 @@ export function DesktopShell() {
               <section className="page-block ag-view-wrap">
                 <header className="page-hero">
                   <div>
-                    <p className="ag-eyebrow">SEARCH · 声源检索</p>
                     <h1>搜索</h1>
                     <p>在已启用的音源和本地音乐里查找。</p>
                   </div>
                 </header>
-                <SearchView key={query} initialQuery={query} onPlay={library.playAggregated} onAdd={library.askAdd} />
+                <SearchView key={query} initialQuery={query} onPlay={library.playAggregated} onAdd={library.askAdd} onAddSource={() => { setSourceTab('list'); library.setPanel('sources'); }} onImportLocal={() => library.setPanel('local')} />
               </section>
             </FreeDraggable>
           ) : center === 'playlist' ? (
@@ -567,7 +542,6 @@ export function DesktopShell() {
               <section className="page-block ag-view-wrap">
                 <header className="page-hero">
                   <div>
-                    <p className="ag-eyebrow">RECENT · 聆听足迹</p>
                     <h1>最近播放</h1>
                     <p>刚刚听过的歌会留在这里。</p>
                   </div>
@@ -580,7 +554,6 @@ export function DesktopShell() {
               <section className="page-block ag-view-wrap">
                 <header className="page-hero">
                   <div>
-                    <p className="ag-eyebrow">LIKED · 心动收藏</p>
                     <h1>我喜欢</h1>
                     <p>在纯享模式里点亮爱心后，会出现在这里。</p>
                   </div>

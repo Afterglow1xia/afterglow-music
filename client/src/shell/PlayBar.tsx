@@ -14,6 +14,161 @@ import { usePersonal } from '../personal/themeStore';
 import { useUiConfig } from '../personal/uiConfigStore';
 import { formatClock } from '../format';
 
+
+/** BIB-43 · 竖向雾化玻璃音量杆：悬停 / 点击喇叭弹出，向上拖更响；点喇叭静音；滚轮与方向键可调。 */
+function VolumePop({ volume, onVolume }: { volume: number; onVolume: (v: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const rodRef = useRef<HTMLDivElement>(null);
+  const beforeMute = useRef(0.8);
+  const closeTimer = useRef<number>(0);
+  const dragging = useRef(false);
+  const [adjusting, setAdjusting] = useState(false);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  const show = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = 0;
+    setOpen(true);
+  };
+  const hideLater = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      // 鼠标离开后收起；拖动中不收。键盘焦点留在杆上时也不收，方便方向键继续调。
+      const active = document.activeElement;
+      const keyboardFocus = active === rodRef.current && active?.matches(':focus-visible');
+      if (!dragging.current && !keyboardFocus) setOpen(false);
+    }, 300);
+  };
+
+  useEffect(() => () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+  }, []);
+
+  // 滚轮调节（非 passive，避免页面跟着滚）
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const dir = event.deltaY < 0 ? 1 : -1;
+      onVolume(clamp(Math.round((volumeRef.current + dir * 0.05) * 100) / 100));
+      show();
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [onVolume]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: MouseEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const fromPointer = (clientY: number) => {
+    const rect = rodRef.current?.getBoundingClientRect();
+    if (!rect || rect.height <= 0) return;
+    onVolume(clamp(Math.round((1 - (clientY - rect.top) / rect.height) * 100) / 100));
+  };
+
+  const toggleMute = () => {
+    if (volume > 0.001) {
+      beforeMute.current = volume;
+      onVolume(0);
+    } else {
+      onVolume(beforeMute.current > 0.001 ? beforeMute.current : 0.8);
+    }
+    show();
+  };
+
+  const pct = Math.round(volume * 100);
+  const muted = volume <= 0.001;
+  return (
+    <div
+      ref={wrapRef}
+      className={open ? 'play-volume play-vol-pop-host is-open' : 'play-volume play-vol-pop-host'}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') show(); }}
+      onPointerLeave={hideLater}
+    >
+      <button
+        type="button"
+        className={muted ? 'play-icon play-vol-btn spring-press is-muted' : 'play-icon play-vol-btn spring-press'}
+        aria-label={muted ? '取消静音' : '静音'}
+        aria-expanded={open}
+        title={muted ? '取消静音' : '静音'}
+        onClick={toggleMute}
+        onFocus={show}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path fill="currentColor" d="M4 9h3.2L12 5.2v13.6L7.2 15H4V9z" />
+          {muted ? (
+            <path d="M15 9.5l5 5m0-5l-5 5" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+          ) : (
+            <>
+              <path d="M14.2 10.2a3.2 3.2 0 0 1 0 3.6" stroke="currentColor" strokeWidth="1.5" fill="none" />
+              {volume > 0.5 && <path d="M16.4 8a6 6 0 0 1 0 8" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />}
+            </>
+          )}
+        </svg>
+      </button>
+      <div className={adjusting ? 'play-vol-pop is-adjusting' : 'play-vol-pop'} aria-hidden={!open}>
+        <span className="play-vol-pct ag-tabular">{pct}</span>
+        <div
+          ref={rodRef}
+          className="play-vol-rod"
+          role="slider"
+          tabIndex={open ? 0 : -1}
+          aria-label="音量"
+          aria-orientation="vertical"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+          aria-valuetext={`${pct}%`}
+          style={{ ['--vol' as string]: `${pct}%` }}
+          onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAdjusting(true); }}
+          onPointerLeave={() => { if (!dragging.current) setAdjusting(false); }}
+          onPointerDown={(e) => {
+            dragging.current = true;
+            setAdjusting(true);
+            e.currentTarget.setPointerCapture(e.pointerId);
+            fromPointer(e.clientY);
+          }}
+          onPointerMove={(e) => { if (dragging.current) fromPointer(e.clientY); }}
+          onPointerUp={(e) => {
+            if (!dragging.current) return;
+            dragging.current = false;
+            if (e.pointerType !== 'mouse') setAdjusting(false);
+            fromPointer(e.clientY);
+          }}
+          onPointerCancel={() => { dragging.current = false; setAdjusting(false); }}
+          onKeyDown={(e) => {
+            const step = e.shiftKey ? 0.1 : 0.05;
+            if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); onVolume(clamp(volume + step)); }
+            else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); onVolume(clamp(volume - step)); }
+            else if (e.key === 'Home') { e.preventDefault(); onVolume(0); }
+            else if (e.key === 'End') { e.preventDefault(); onVolume(1); }
+          }}
+        >
+          <i className="play-vol-fill" aria-hidden="true" />
+          <i className="play-vol-thumb" aria-hidden="true" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AmbientFlow({ active }: { active: boolean }) {
   return (
     <div className={active ? 'ambient-flow on' : 'ambient-flow'} aria-hidden="true">
@@ -289,6 +444,7 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
                 playing={playing}
                 markers={markers}
                 activeMarkerId={activeEcho?.id ?? null}
+                glass
               />
             )}
           </div>
@@ -327,6 +483,7 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
                   onSeek={player.seek}
                   playing={playing}
                   compact
+                  glass
                   markers={markers}
                   activeMarkerId={activeEcho?.id ?? null}
                 />
@@ -393,23 +550,7 @@ export function PlayBar({ compact = false }: { compact?: boolean }) {
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="4" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="7.5" cy="12" r="1.6" fill="currentColor"/><path d="M12 12h5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
               </button>
             )}
-            <label className="play-volume">
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path fill="currentColor" d="M4 9h3.2L12 5.2v13.6L7.2 15H4V9z" />
-                <path d="M14.2 10.2a3.2 3.2 0 0 1 0 3.6" stroke="currentColor" strokeWidth="1.5" fill="none" />
-              </svg>
-              <input
-                className="seek volume-range"
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={player.volume}
-                aria-label="音量"
-                style={{ ['--p' as string]: `${player.volume * 100}%` }}
-                onChange={(event) => player.setVolume(Number(event.target.value))}
-              />
-            </label>
+            <VolumePop volume={player.volume} onVolume={player.setVolume} />
           </div>
         )}
       </div>

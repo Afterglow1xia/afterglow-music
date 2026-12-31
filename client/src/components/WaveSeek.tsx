@@ -19,6 +19,8 @@ interface Props {
   activeMarkerId?: string | null;
   loopA?: number | null;
   loopB?: number | null;
+  /** 播放栏专用：雾化玻璃滑动杆（细玻璃轨道 + 玻璃滑块 + 玻璃后的轻水波） */
+  glass?: boolean;
 }
 
 interface WaveLayer {
@@ -105,6 +107,7 @@ export function WaveSeek({
   activeMarkerId = null,
   loopA = null,
   loopB = null,
+  glass = false,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -113,10 +116,12 @@ export function WaveSeek({
   const currentRef = useRef(current);
   const durationRef = useRef(duration);
   const playingRef = useRef(playing);
+  const glassRef = useRef(glass);
   const [preview, setPreview] = useState<{ x: number; time: number } | null>(null);
   currentRef.current = current;
   durationRef.current = duration;
   playingRef.current = playing;
+  glassRef.current = glass;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -128,7 +133,7 @@ export function WaveSeek({
     let frame = 0;
     let width = wrap.clientWidth;
     let height = wrap.clientHeight;
-    let amp = compact ? 2.6 : 4.8;
+    let amp = glass ? 0.18 : compact ? 2.6 : 4.8;
     let glow = 0.28;
     let bass = 0.22;
     const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -154,6 +159,111 @@ export function WaveSeek({
     };
     const ro = new ResizeObserver(syncSize);
     ro.observe(wrap);
+
+    // 雾化玻璃滑动杆：轨道与滑块由 DOM/CSS 画，画布只负责玻璃后面的轻水波和已播放的低饱和淡染。
+    let dark = false;
+    const readMode = () => {
+      dark = document.documentElement.dataset.agColorMode !== 'light';
+    };
+    readMode();
+    const moGlass = new MutationObserver(readMode);
+    moGlass.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ag-color-mode'] });
+
+    const drawGlass = (now: number, ratio: number) => {
+      const pixelW = Math.floor(width * ratio);
+      const pixelH = Math.floor(height * ratio);
+      if (canvas.width !== pixelW || canvas.height !== pixelH) {
+        canvas.width = pixelW;
+        canvas.height = pixelH;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        canvas.style.position = 'absolute';
+        canvas.style.left = '0';
+        canvas.style.top = '0';
+        canvas.style.pointerEvents = 'none';
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.shadowBlur = 0;
+
+      const reduced = reducedQuery.matches;
+      const live = playingRef.current;
+      const energy = readAudioEnergy(live);
+      bass = lerp(bass, live ? energy.bass : 0, reduced ? 1 : 0.06);
+      // 静止 / 暂停：几乎平直；播放时随音乐轻轻起伏，幅度限制在玻璃轨道内
+      const cap = Math.max(0.3, Math.min(height * 0.5 - 1.6, compact ? 0.6 : 1.4));
+      const target = live ? Math.min(cap, (compact ? 0.9 : 1.3) + bass * (compact ? 0.9 : 1.5) + energy.level * 0.7) : 0.18;
+      amp = lerp(amp, target, reduced ? 1 : 0.06);
+
+      const durationNow = durationRef.current;
+      const progress = durationNow > 0 ? Math.min(1, Math.max(0, currentRef.current / durationNow)) : 0;
+      const playX = progress * width;
+      const mid = height / 2;
+      const t = reduced ? 0 : now / 1000;
+      const wavelength = compact ? 64 : 118;
+      const phase = t * 0.9;
+      const yAt = (x: number, a: number, ph: number) =>
+        mid + Math.sin((x / wavelength) * Math.PI * 2 + ph) * a + Math.sin((x / (wavelength * 0.53)) * Math.PI * 2 - ph * 0.7) * a * 0.22;
+
+      const crest = (a: number, ph: number, dy: number) => {
+        ctx.beginPath();
+        ctx.moveTo(0, yAt(0, a, ph) + dy);
+        for (let x = 2; x < width; x += 2) ctx.lineTo(x, yAt(x, a, ph) + dy);
+        ctx.lineTo(width, yAt(width, a, ph) + dy);
+      };
+
+      // 已播放段：低饱和主色渐变（.35 → .70），带一层很柔的外发光
+      const radius = height / 2;
+      const rodPath = () => {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(0, 0, width, height, radius);
+        else ctx.rect(0, 0, width, height);
+      };
+      ctx.save();
+      rodPath();
+      ctx.clip();
+      if (playX > 0.5) {
+        const played = ctx.createLinearGradient(0, 0, Math.max(1, playX), 0);
+        played.addColorStop(0, rgba(amber, 0.35));
+        played.addColorStop(1, rgba(amber, 0.7));
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, playX, height);
+        ctx.clip();
+        ctx.shadowColor = rgba(amber, 0.28);
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = played;
+        ctx.fillRect(0, 0, playX, height);
+        ctx.restore();
+        ctx.shadowBlur = 0;
+      }
+
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      // 玻璃里的轻水波：透明度约 .35
+      if (live && amp > 0.4) {
+        crest(amp * 0.62, -phase * 0.8 + 1.9, 0.4);
+        ctx.strokeStyle = rgba(amber, 0.24);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      crest(amp, phase, 0);
+      ctx.strokeStyle = 'rgba(52, 56, 68, 0.32)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      if (playX > 0.5) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, playX, height);
+        ctx.clip();
+        crest(amp, phase, 0);
+        ctx.strokeStyle = rgba(amber, 0.55);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    };
 
     const draw = (now: number) => {
       if (width < 2 || height < 2) {
@@ -182,6 +292,11 @@ export function WaveSeek({
       ctx.setTransform(ratio, 0, 0, ratio, 0, beadPadding * ratio);
       ctx.clearRect(0, -beadPadding, width, height + beadPadding * 2);
 
+      if (glassRef.current) {
+        drawGlass(now, ratio);
+        frame = requestAnimationFrame(draw);
+        return;
+      }
       const reduced = reducedQuery.matches;
       const livePlaying = playingRef.current;
       const energy = readAudioEnergy(livePlaying);
@@ -325,6 +440,7 @@ export function WaveSeek({
       cancelAnimationFrame(frame);
       ro.disconnect();
       mo.disconnect();
+      moGlass.disconnect();
     };
   }, [compact]);
 
@@ -371,7 +487,7 @@ export function WaveSeek({
   }
 
   return (
-    <div className={compact ? 'wave-seek compact' : 'wave-seek'}>
+    <div className={(compact ? 'wave-seek compact' : 'wave-seek') + (glass ? ' glass' : '')}>
       {!compact && <span className="time">{formatClock(current)}</span>}
       <div
         ref={wrapRef}
@@ -392,6 +508,13 @@ export function WaveSeek({
         }}
       >
         <canvas ref={canvasRef} aria-hidden="true" />
+        {glass && duration > 0 && (
+          <span
+            className={preview ? 'wave-glass-thumb hot' : 'wave-glass-thumb'}
+            aria-hidden="true"
+            style={{ left: `${Math.min(100, Math.max(0, (current / duration) * 100))}%` }}
+          />
+        )}
         {duration > 0 && loopA !== null && (
           <div className="wave-ab-layer" aria-hidden="true">
             {loopB !== null && loopB > loopA + 0.5 && (
