@@ -84,6 +84,8 @@ export function shouldUseNativePlayback(platform: string, url: string): boolean 
 }
 
 export interface LocalTrackPlayability {
+  /** 由刷新本地列表的一方标记：服务端托管，或从手机/浏览器文件选择器导入 */
+  origin?: 'server' | 'phone';
   url?: string;
   nativeUri?: string;
   hasIdbBlob?: boolean;
@@ -95,11 +97,19 @@ export interface LocalTrackPlayability {
  */
 export function isLocalTrackPlayable(track: LocalTrackPlayability, memoryUrl?: string): boolean {
   if (track.missing) return false;
+  // 服务端曲库的记录不带音频地址；服务端通过 /api/stream 提供音频。
+  if (track.origin === 'server') return true;
   if (track.nativeUri && isNativePlayableUrl(track.nativeUri)) return true;
   if (track.hasIdbBlob) return true;
   if (memoryUrl && memoryUrl.trim().length > 0) return true;
   if (track.url && track.url.trim().length > 0 && !track.url.trim().startsWith('blob:')) return true;
   return false;
+}
+
+/** 只有缺少可播放文件的手机导入曲目才需要「重新关联」。 */
+export function needsLocalTrackRelink(track: LocalTrackPlayability, memoryUrl?: string): boolean {
+  if (track.origin !== 'phone') return false;
+  return !isLocalTrackPlayable(track, memoryUrl);
 }
 
 export interface DedupeTrackLike {

@@ -219,6 +219,10 @@ function loadLocal(): PhoneLocalTrack[] {
   }
 }
 
+export function phoneTrackMemoryUrl(trackId: string): string | undefined {
+  return memoryAudio.get(trackId);
+}
+
 export function isPhoneApp(): boolean {
   return Capacitor.isNativePlatform();
 }

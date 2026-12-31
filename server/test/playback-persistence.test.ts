@@ -6,6 +6,7 @@ import {
   computeStableTrackIdFromMeta,
   dedupeLocalTracks,
   isLocalTrackPlayable,
+  needsLocalTrackRelink,
   isNativePlayableUrl,
   shouldAcceptNativeEvent,
   shouldUseNativePlayback,
@@ -143,4 +144,35 @@ test('11 · computeResumeSnapshot preserves last valid resume on showcase and re
   // Negative time clamped to 0
   const r4 = computeResumeSnapshot([A1], 0, -5);
   assert.deepEqual(r4, { queue: [A1], index: 0, time: 0 });
+});
+
+test('01 · server-hosted local tracks are playable; only missing phone imports need relinking', () => {
+  const serverTracks = [
+    { origin: 'server' as const }, // GET /api/local/tracks returns metadata only
+    { origin: 'server' as const, url: '/api/stream?source=local&trackId=1' },
+    { origin: 'server' as const, url: '/api/local/tracks/1' },
+    { url: 'http://127.0.0.1:3780/api/stream?source=local&trackId=1' },
+  ];
+  for (const track of serverTracks) {
+    assert.equal(isLocalTrackPlayable(track), true);
+    assert.equal(needsLocalTrackRelink(track), false);
+  }
+
+  const phoneMissing = [
+    { origin: 'phone' as const, url: '' },
+    { origin: 'phone' as const, url: 'blob:http://localhost/dead' },
+    { origin: 'phone' as const, nativeUri: 'file:///app/a.mp3', missing: true },
+  ];
+  for (const track of phoneMissing) {
+    assert.equal(isLocalTrackPlayable(track), false);
+    assert.equal(needsLocalTrackRelink(track), true);
+  }
+
+  for (const track of [
+    { origin: 'phone' as const, nativeUri: 'file:///app/a.mp3' },
+    { origin: 'phone' as const, url: '', hasIdbBlob: true },
+  ]) {
+    assert.equal(needsLocalTrackRelink(track), false);
+  }
+  assert.equal(needsLocalTrackRelink({ origin: 'phone', url: '' }, 'blob:http://localhost/live'), false);
 });

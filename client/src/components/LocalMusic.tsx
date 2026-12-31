@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { localTracks, scanLocalFolder } from '../api';
 import { saveParsedCover } from '../covers/resolve';
-import { isPhoneApp, persistPhoneTrackAudio, relinkPhoneTrack } from '../standalone/dispatch';
-import { computeStableTrackIdFromBytes, isLocalTrackPlayable } from '../playback-logic';
+import { isPhoneApp, persistPhoneTrackAudio, phoneTrackMemoryUrl, relinkPhoneTrack } from '../standalone/dispatch';
+import { computeStableTrackIdFromBytes, needsLocalTrackRelink } from '../playback-logic';
 import { metadataWithFallback, readAudioTags } from '../standalone/audio-tags';
 import { fileStem, importSummary, pairLyrics, unmatchedLyrics, type ImportCounts } from '../standalone/import-logic';
 import { readDurationWithElement, readLyricFile, savePhoneLyrics } from '../standalone/phone-lyrics';
@@ -14,6 +14,7 @@ import { CategoryBar, CategoryTag, useCategoryFilter } from './CategoryBar';
 
 interface LocalTrack {
   id: string;
+  origin?: 'server' | 'phone';
   title: string;
   artist: string;
   album: string;
@@ -91,11 +92,16 @@ export function LocalMusic({ onClose }: { onClose: () => void }) {
       // 手机宽度的网页没有手机内置曲库，文件选择导入的歌存在本机记录里。
       const server = await localTracks().then((body) => body.tracks ?? []).catch(() => [] as LocalTrack[]);
       const ids = new Set(server.map((track) => track.id));
-      setTracks([...storedPhoneTracks().filter((track) => !ids.has(track.id)), ...server]);
+      const phone: LocalTrack[] = storedPhoneTracks()
+        .filter((track) => !ids.has(track.id))
+        .map((track) => ({ ...track, origin: 'phone' }));
+      const hosted: LocalTrack[] = server.map((track) => ({ ...track, origin: 'server' }));
+      setTracks([...phone, ...hosted]);
       return;
     }
     const body = await localTracks();
-    setTracks(body.tracks ?? []);
+    const origin = isPhoneApp() ? 'phone' : 'server';
+    setTracks((body.tracks ?? []).map((track) => ({ ...track, origin })));
   }
 
   useEffect(() => {
@@ -381,7 +387,7 @@ export function LocalMusic({ onClose }: { onClose: () => void }) {
             <span className="song-album">{track.album || '本地'}</span>
             <CategoryTag track={{ ...track, source: 'local', sourceTrackId: track.id }} />
             <span className="song-time">{track.durationMs ? Math.floor(track.durationMs / 60000) + ':' + String(Math.floor((track.durationMs / 1000) % 60)).padStart(2, '0') : '—'}</span>
-            {picker && (track.missing || track.playable === false || !isLocalTrackPlayable(track)) && (
+            {picker && needsLocalTrackRelink(track, phoneTrackMemoryUrl(track.id)) && (
               <label
                 className="ghost-button"
                 style={{ fontSize: 12, padding: '2px 8px', marginLeft: 6 }}
