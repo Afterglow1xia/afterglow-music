@@ -1,3 +1,6 @@
+import { isPhoneApp } from '../standalone/dispatch';
+import { serializeSources, sourceImportNotice } from '../../../shared/source-export';
+import type { CustomSourceConfig } from '../../../shared/types';
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { request } from '../api';
@@ -13,7 +16,7 @@ type SourceRow = {
 };
 type TrackRow = {
   id: string; title: string; artist: string; album: string; durationMs: number;
-  hasCover: boolean; duplicateKind?: 'confirmed' | 'suspected' | null;
+  hasCover: boolean; coverSrc?: string; error?: string; duplicateKind?: 'confirmed' | 'suspected' | null;
 };
 type PlaylistRow = { id: string; name: string; trackCount: number };
 type Toast = { text: string; undo?: () => void } | null;
@@ -149,8 +152,10 @@ function Cb({ state }: { state?: '' | 'on' | 'mixed' }) {
   return <i className={`cb ${state || ''}`} />;
 }
 
-function Cover({ id, hasCover, label, size }: { id?: string; hasCover?: boolean; label: string; size?: number }) {
+function Cover({ id, hasCover, label, size, src }: { id?: string; hasCover?: boolean; label: string; size?: number; src?: string }) {
   const style = size ? { width: size, height: size, borderRadius: size > 40 ? 8 : 6 } : undefined;
+  if (hasCover && id && src) return <img className="cover" alt="" src={src} style={style} />;
+  if (hasCover && id && isPhoneApp()) return <i className={"cover " + artOf(label)} style={style} />;
   if (hasCover && id) return <img className="cover" alt="" src={`/api/cover?source=local&trackId=${encodeURIComponent(id)}`} style={style} />;
   return <i className={`cover ${artOf(label)}`} style={style} />;
 }
@@ -349,6 +354,7 @@ function Sources({ go, notify, importPreview, setImportPreview }: { go: (page: P
       setBusy('');
     }
   }
+  const [importNotice, setImportNotice] = useState('');
   const sources = data?.sources ?? [];
   return (
     <div className="page">
@@ -358,9 +364,20 @@ function Sources({ go, notify, importPreview, setImportPreview }: { go: (page: P
           <button type="button" className="btn ghost" onClick={() => { for (const source of sources) void testOne(source); }}>全部测试</button>
           <button type="button" className="btn gold" onClick={() => go('source-edit')}>新增音源</button>
         </div>
+        <button type="button" className="btn ghost" onClick={() => {
+            void request<{ sources: CustomSourceConfig[] }>('/api/admin/sources/export').then((result) => {
+              const blob = new Blob([serializeSources(result.sources)], { type: 'application/json;charset=utf-8' });
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(blob);
+              link.download = 'afterglow-sources.json';
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            }).catch((reason: Error) => notify(reason.message));
+          }}>导出音源</button>
       </div>
       {phase === 'loading' ? <p className="sub">正在加载</p> : null}
       {phase === 'error' ? <div className="errbox"><p>{error}</p><button type="button" className="btn gold" onClick={() => void reload()}>重试</button></div> : null}
+      {importNotice ? <div className="panel" role="status" style={{ background: '#fff', color: '#1c2426' }}><p style={{ color: '#1c2426', lineHeight: 1.6 }}>{importNotice}</p><button type="button" className="btn tiny ghost" onClick={() => setImportNotice('')}>知道了</button></div> : null}
       {phase === 'ready' && sources.length === 0 ? <div className="empty"><b>还没有音源</b><button type="button" className="btn gold" onClick={() => go('source-edit')}>新增音源</button></div> : null}
       {sources.length > 0 ? (
         <>
@@ -418,6 +435,7 @@ function Sources({ go, notify, importPreview, setImportPreview }: { go: (page: P
           <div className="modal" style={{ width: 520 }} role="dialog">
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><h2>导入预览</h2><button type="button" className="x" onClick={() => setImportPreview(null)}>×</button></div>
             <p className="sub">{importPreview.fileName} · 新增 {importPreview.created.length} 个，同名 {importPreview.conflicts.length} 个</p>
+            {sourceImportNotice(importPreview.raw) ? <p className="sub" role="status">{sourceImportNotice(importPreview.raw)}</p> : null}
             {importPreview.created.map((name) => (
               <div key={name} className="rowline"><span>{name}</span><span className="tag solid">新增</span></div>
             ))}
@@ -442,7 +460,13 @@ function Sources({ go, notify, importPreview, setImportPreview }: { go: (page: P
                     await request('/api/admin/sources/import', { method: 'POST', body: JSON.stringify({ sources: one, mode }) });
                   }
                   setImportPreview(null);
-                  notify('导入完成');
+                  const imported = importPreview.raw.filter((item) => {
+                    const name = sourceName(item);
+                    return !importPreview.conflicts.includes(name) || importPreview.mode[name] !== 'skip';
+                  });
+                  const notice = sourceImportNotice(imported);
+                  setImportNotice(notice);
+                  notify(notice ? '导入完成，请补填未导出的字段' : '导入完成');
                   void reload();
                 })().catch((reason: Error) => notify(reason.message));
               }}>确认导入</button>
@@ -501,7 +525,9 @@ function SourceEdit({ id, go, notify, onImport }: { id?: string; go: (page: Page
               const file = event.target.files?.[0];
               if (!file) return;
               void file.text().then(async (text) => {
-                const raw = JSON.parse(text) as unknown[];
+                const parsed = JSON.parse(text) as unknown[] | { sources?: unknown[] };
+                const raw = (Array.isArray(parsed) ? parsed : parsed.sources) as unknown[];
+                if (!Array.isArray(raw)) throw new Error('文件里没有 sources 列表');
                 const body = await request<{ create: number; conflicts: string[] }>('/api/admin/sources/preview', { method: 'POST', body: JSON.stringify({ sources: raw }) });
                 const mode: Record<string, 'overwrite' | 'skip' | 'rename'> = {};
                 for (const item of body.conflicts) mode[item] = 'skip';
@@ -557,6 +583,7 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
   const [addPick, setAddPick] = useState<string[]>([]);
   const [listQuery, setListQuery] = useState('');
   const [scan, setScan] = useState<{ scanned: number; added: number; failed: number; total: number; running: boolean } | null>(null);
+  const [scanError, setScanError] = useState('');
   const [root, setRoot] = useState('');
   const [failed, setFailed] = useState(0);
   const { phase, data, error, reload } = useLoad(
@@ -566,7 +593,7 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
   useEffect(() => {
     void request<{ roots: string[] }>('/api/admin/library/roots').then((body) => setRoot(body.roots[0] || '')).catch(() => undefined);
     void request<{ failures: unknown[] }>('/api/admin/library/failures').then((body) => setFailed(body.failures.length)).catch(() => undefined);
-    void request<{ scanned: number; added: number; failed: number; total: number; running: boolean }>('/api/admin/library/scan').then(setScan).catch(() => undefined);
+    void request<{ scanned: number; added: number; failed: number; total: number; running: boolean }>('/api/admin/library/scan').then((body) => { setScan(body); setFailed(body.failed); setScanError(''); }).catch((reason: Error) => { setScan(null); setScanError(reason.message || '扫描失败'); });
   }, [phase]);
   const tracks = (data?.tracks ?? []).filter((track) => filter === 'all' || track.duplicateKind === filter).slice().sort((a, b) => {
     if (sort === 'duration') return a.durationMs - b.durationMs;
@@ -576,6 +603,21 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
     setPicked((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
   async function chooseFolder() {
+    if (isPhoneApp()) {
+      try {
+        const body = await request<{ scanned: number; added: number; failed: number; total: number; running: boolean }>('/api/admin/library/scan', { method: 'POST', body: '{}' });
+        setScan(body);
+        setFailed(body.failed);
+        setScanError('');
+        await reload();
+        notify('已检查 ' + body.scanned + ' 首，失败 ' + body.failed + ' 首');
+      } catch (reason) {
+        setScan(null);
+        setScanError(reason instanceof Error ? reason.message : '扫描失败');
+        throw reason;
+      }
+      return;
+    }
     const folder = await window.feimaoDesktop?.pickFolder();
     if (!folder) return;
     await request('/api/admin/library/roots', { method: 'POST', body: JSON.stringify({ path: folder }) });
@@ -595,10 +637,17 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
         </div>
       ) : (
         <div className="head">
-          <div><h1>歌曲库</h1><p className="d-only">{phase === 'ready' && (data?.total ?? 0) === 0 ? '还没有歌曲。' : '只扫描你选过的文件夹。'}</p></div>
-          {phase === 'ready' && (data?.total ?? 0) === 0 ? null : <button type="button" className="btn gold" onClick={() => void chooseFolder().catch((reason: Error) => notify(reason.message))}>扫描文件夹</button>}
+          <div><h1>歌曲库</h1><p className="d-only">{isPhoneApp() ? '检查手机上已导入的音乐。扫描文件夹：暂不支持。' : phase === 'ready' && (data?.total ?? 0) === 0 ? '还没有歌曲。' : '只扫描你选过的文件夹。'}</p></div>
+          {phase === 'ready' && (data?.total ?? 0) === 0 ? null : <button type="button" className="btn gold" onClick={() => void chooseFolder().catch((reason: Error) => notify(reason.message))}>{isPhoneApp() ? '检查曲库' : '扫描文件夹'}</button>}
         </div>
       )}
+      {scanError ? <div className="errbox" role="alert">扫描失败：{scanError}</div> : null}
+      {isPhoneApp() && !scanError && phase === 'ready' && picked.length === 0 ? (
+        <div className="rowline sub">
+          <span>{scan ? '已检查 ' + scan.scanned + ' / ' + scan.total + ' 首 · 扫描文件夹：暂不支持' : '正在检查曲库'}</span>
+          {scan ? <button type="button" className="btn tiny ghost" onClick={() => go('failures')}>失败 {scan.failed}</button> : null}
+        </div>
+      ) : null}
       {phase === 'error' ? (
         <div className="errbox">
           <span className="status"><i className="dot bad" />{error}</span>
@@ -610,15 +659,15 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
         <div className="empty">
           <div className="vinyl"><img src="/icons/cover-fallback.png" alt="" /></div>
           <b>曲库是空的</b>
-          <p className="sub">选一个文件夹开始扫描，不会修改你的文件。支持 MP3 / FLAC / M4A / OGG / WAV。</p>
-          <button type="button" className="btn gold" onClick={() => void chooseFolder().catch((reason: Error) => notify(reason.message))}>扫描文件夹</button>
+          <p className="sub">{isPhoneApp() ? '手机版暂不支持扫描文件夹，请在本地音乐中导入文件。' : '选一个文件夹开始扫描，不会修改你的文件。支持 MP3 / FLAC / M4A / OGG / WAV。'}</p>
+          <button type="button" className="btn gold" onClick={() => void chooseFolder().catch((reason: Error) => notify(reason.message))}>{isPhoneApp() ? '检查曲库' : '扫描文件夹'}</button>
         </div>
       ) : null}
       {phase !== 'error' && (phase === 'loading' || (data?.total ?? 0) > 0) ? (
         <>
           {picked.length === 0 ? (
-            <section className="panel d-only" style={{ marginTop: 0, marginBottom: 12 }}>
-              <div className="rowline"><span>增量扫描{root ? ` · ${root}` : ''}</span><span>已扫描 {scan?.scanned ?? data?.total ?? 0} · 新增 {scan?.added ?? 0} · <button type="button" className="btn tiny ghost" onClick={() => go('failures')}>失败 {failed || scan?.failed || 0}</button></span></div>
+            isPhoneApp() ? null : <section className="panel d-only" style={{ marginTop: 0, marginBottom: 12 }}>
+              <div className="rowline"><span>增量扫描{root ? ` · ${root}` : ''}</span><span>已扫描 {scan?.scanned ?? data?.total ?? 0} · 新增 {scan?.added ?? 0} · <button type="button" className="btn tiny ghost" onClick={() => go('failures')}>失败 {scanError ? '扫描失败' : scan ? scan.failed || failed : failed}</button></span></div>
               <div className="progress"><i style={{ width: `${scan?.total ? Math.round(((scan.scanned || 0) / scan.total) * 100) : 68}%` }} /></div>
             </section>
           ) : (
@@ -659,7 +708,7 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
                   {tracks.map((track) => (
                     <tr key={track.id} className={picked.includes(track.id) ? 'sel' : ''}>
                       <td className="check"><button type="button" style={{ border: 0, background: 'transparent' }} onClick={() => toggle(track.id)}><Cb state={picked.includes(track.id) ? 'on' : ''} /></button></td>
-                      <td><div className="who"><Cover id={track.id} hasCover={track.hasCover} label={track.title} />{track.title}</div></td>
+                      <td><div className="who"><Cover id={track.id} src={track.coverSrc} hasCover={track.hasCover} label={track.title} />{track.title}{track.error ? <small className="faint"> · {track.error}</small> : null}</div></td>
                       <td>{track.artist}</td>
                       <td>{track.album}</td>
                       <td className="num">{clock(track.durationMs)}</td>
@@ -672,8 +721,8 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
               <div className="m-only">
                 {tracks.map((track) => (
                   <button key={track.id} type="button" className="mcard" style={picked.includes(track.id) ? { background: '#dff6f3' } : undefined} onClick={() => { if (picked.length) toggle(track.id); else { setCoverData(null); setEdit(track); setWriteTags(false); } }}>
-                    <Cover id={track.id} hasCover={track.hasCover} label={track.title} size={48} />
-                    <span><b>{track.title}</b><small>{track.artist}{track.duplicateKind === 'suspected' ? ' · 疑似重复' : track.duplicateKind === 'confirmed' ? ' · 确定重复' : ` · ${clock(track.durationMs)}`}</small></span>
+                    <Cover id={track.id} src={track.coverSrc} hasCover={track.hasCover} label={track.title} size={48} />
+                    <span><b>{track.title}</b><small>{track.artist}{track.error ? ' · ' + track.error : ''}{track.duplicateKind === 'suspected' ? ' · 疑似重复' : track.duplicateKind === 'confirmed' ? ' · 确定重复' : ` · ${clock(track.durationMs)}`}</small></span>
                     {picked.length ? <Cb state={picked.includes(track.id) ? 'on' : ''} /> : <More />}
                   </button>
                 ))}
@@ -733,16 +782,17 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
           </div>
           <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10, overflow: 'auto' }}>
             <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-              <Cover id={edit.id} hasCover={edit.hasCover || Boolean(coverData)} label={edit.title} size={72} />
+              <Cover id={edit.id} src={edit.coverSrc} hasCover={edit.hasCover || Boolean(coverData)} label={edit.title} size={72} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <label className="btn tiny ghost">更换封面<input type="file" accept="image/*" hidden onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setCoverData(String(reader.result || '')); reader.readAsDataURL(file); }} /></label>
-                <button type="button" className="btn tiny ghost" onClick={() => { setCoverData(null); void request(`/api/admin/library/${edit.id}`, { method: 'PUT', body: JSON.stringify({ title: edit.title, artist: edit.artist, album: edit.album, writeTags: false, restoreCover: true }) }).then(() => { notify('已恢复原封面'); setEdit({ ...edit, hasCover: true }); }); }}>恢复原封面</button>
+                {isPhoneApp() ? <span className="faint">更换封面：暂不支持</span> : <><label className="btn tiny ghost">更换封面<input type="file" accept="image/*" hidden onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setCoverData(String(reader.result || '')); reader.readAsDataURL(file); }} /></label></>}
+                {isPhoneApp() ? null : <><button type="button" className="btn tiny ghost" onClick={() => { setCoverData(null); void request(`/api/admin/library/${edit.id}`, { method: 'PUT', body: JSON.stringify({ title: edit.title, artist: edit.artist, album: edit.album, writeTags: false, restoreCover: true }) }).then(() => { notify('已恢复原封面'); setEdit({ ...edit, hasCover: true }); }); }}>恢复原封面</button></>}
               </div>
             </div>
             <label className="field">歌名<input value={edit.title} onChange={(event) => setEdit({ ...edit, title: event.target.value })} /></label>
             <label className="field">歌手<input value={edit.artist} onChange={(event) => setEdit({ ...edit, artist: event.target.value })} /></label>
             <label className="field">专辑<input value={edit.album} onChange={(event) => setEdit({ ...edit, album: event.target.value })} /></label>
-            <div className="switch-row"><span>写回文件标签</span><button type="button" className={writeTags ? 'switch on' : 'switch'} onClick={() => setWriteTags((value) => !value)}><i /></button></div>
+            {isPhoneApp() ? <div className="switch-row"><span>写回文件标签</span><span className="faint">暂不支持</span></div> : null}
+            {!isPhoneApp() ? <><div className="switch-row"><span>写回文件标签</span><button type="button" className={writeTags ? 'switch on' : 'switch'} onClick={() => setWriteTags((value) => !value)}><i /></button></div></> : null}
           </div>
           <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'flex-end', gap: 8, padding: 16, borderTop: '1px solid #d8ebe8' }}>
             <button type="button" className="btn ghost" onClick={() => setEdit(null)}>取消</button>
@@ -757,16 +807,17 @@ function Library({ go, notify, mobile }: { go: (page: Page, id?: string) => void
             <header style={{ display: 'flex', justifyContent: 'space-between' }}><div><h2>编辑歌曲</h2><p className="sub">只改曲库里的信息。</p></div><button type="button" className="x" onClick={() => setEdit(null)}>×</button></header>
             <div className="body">
               <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                <Cover id={edit.id} hasCover={edit.hasCover || Boolean(coverData)} label={edit.title} size={96} />
+                <Cover id={edit.id} src={edit.coverSrc} hasCover={edit.hasCover || Boolean(coverData)} label={edit.title} size={96} />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
-                  <label className="btn tiny ghost">更换封面<input type="file" accept="image/*" hidden onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setCoverData(String(reader.result || '')); reader.readAsDataURL(file); }} /></label>
-                  <button type="button" className="btn tiny ghost" onClick={() => { setCoverData(null); void request(`/api/admin/library/${edit.id}`, { method: 'PUT', body: JSON.stringify({ title: edit.title, artist: edit.artist, album: edit.album, writeTags: false, restoreCover: true }) }).then(() => notify('已恢复原封面')); }}>恢复原封面</button>
+                  {isPhoneApp() ? <span className="faint">更换封面：暂不支持</span> : <><label className="btn tiny ghost">更换封面<input type="file" accept="image/*" hidden onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setCoverData(String(reader.result || '')); reader.readAsDataURL(file); }} /></label></>}
+                  {isPhoneApp() ? null : <><button type="button" className="btn tiny ghost" onClick={() => { setCoverData(null); void request(`/api/admin/library/${edit.id}`, { method: 'PUT', body: JSON.stringify({ title: edit.title, artist: edit.artist, album: edit.album, writeTags: false, restoreCover: true }) }).then(() => notify('已恢复原封面')); }}>恢复原封面</button></>}
                 </div>
               </div>
               <label className="field">歌名<input value={edit.title} onChange={(event) => setEdit({ ...edit, title: event.target.value })} /></label>
               <label className="field">歌手<input value={edit.artist} onChange={(event) => setEdit({ ...edit, artist: event.target.value })} /></label>
               <label className="field">专辑<input value={edit.album} onChange={(event) => setEdit({ ...edit, album: event.target.value })} /></label>
-              <div className="switch-row"><div><b style={{ fontSize: 14 }}>写回文件标签</b></div><button type="button" className={writeTags ? 'switch on' : 'switch'} onClick={() => setWriteTags((value) => !value)}><i /></button></div>
+              {isPhoneApp() ? <div className="switch-row"><span>写回文件标签</span><span className="faint">暂不支持</span></div> : null}
+              {!isPhoneApp() ? <><div className="switch-row"><div><b style={{ fontSize: 14 }}>写回文件标签</b></div><button type="button" className={writeTags ? 'switch on' : 'switch'} onClick={() => setWriteTags((value) => !value)}><i /></button></div></> : null}
             </div>
             <footer><span className="faint" style={{ marginRight: 'auto' }}>有未保存的修改</span><button type="button" className="btn ghost" onClick={() => setEdit(null)}>取消</button>
               <button type="button" className="btn gold" onClick={() => void request(`/api/admin/library/${edit.id}`, { method: 'PUT', body: JSON.stringify({ title: edit.title, artist: edit.artist, album: edit.album, writeTags, coverBase64: coverData }) }).then(() => { setEdit(null); notify('已保存'); void reload(); }).catch((reason: Error) => notify(reason.message))}>保存</button>
@@ -796,12 +847,12 @@ function Duplicates({ go, notify }: { go: (page: Page) => void; notify: (text: s
     <div className="page">
       <p className="crumb"><button type="button" className="link" onClick={() => go('library')}><b>歌曲库</b></button> / 重复歌曲</p>
       <div className="head">
-        <div><h1>重复歌曲</h1><p>{group ? `${group.tracks[0]?.title || ''} · ${group.tracks[0]?.artist || ''} · 共 ${groups.length} 组，当前第 ${index + 1} 组` : '没有重复。'}</p></div>
+        <div><h1>重复歌曲</h1><p>{phase === 'error' ? '无法读取重复歌曲' : group ? `${group.tracks[0]?.title || ''} · ${group.tracks[0]?.artist || ''} · 共 ${groups.length} 组，当前第 ${index + 1} 组` : '没有重复。'}</p></div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" className="btn ghost tiny" onClick={() => setIndex((value) => Math.max(0, value - 1))}>上一组</button>
           <button type="button" className="btn ghost tiny" onClick={() => setIndex((value) => Math.min(groups.length - 1, value + 1))}>下一组</button>
-          <button type="button" className="btn ghost" disabled={!group} onClick={() => group && void request('/api/admin/library/duplicates', { method: 'POST', body: JSON.stringify({ action: 'merge', ids: group.tracks.map((track) => track.id), keepId: group.tracks[0].id }) }).then(() => { notify('已合并'); void reload(); })}>合并</button>
-          <button type="button" className="btn ghost" disabled={!group} onClick={() => group && void request('/api/admin/library/duplicates', { method: 'POST', body: JSON.stringify({ action: 'ignore', ids: group.tracks.map((track) => track.id), keepId: group.tracks[0].id }) }).then(() => { notify('已忽略这组'); void reload(); })}>忽略这组</button>
+          {isPhoneApp() ? <span className="faint">合并：暂不支持</span> : <><button type="button" className="btn ghost" disabled={!group} onClick={() => group && void request('/api/admin/library/duplicates', { method: 'POST', body: JSON.stringify({ action: 'merge', ids: group.tracks.map((track) => track.id), keepId: group.tracks[0].id }) }).then(() => { notify('已合并'); void reload(); }).catch((reason: Error) => notify(reason.message))}>合并</button></>}
+          <button type="button" className="btn ghost" disabled={!group} onClick={() => group && void request('/api/admin/library/duplicates', { method: 'POST', body: JSON.stringify({ action: 'ignore', ids: group.tracks.map((track) => track.id), keepId: group.tracks[0].id }) }).then(() => { notify('已忽略这组'); void reload(); }).catch((reason: Error) => notify(reason.message))}>忽略这组</button>
         </div>
       </div>
       {phase === 'error' ? <div className="errbox"><p>{error}</p><button type="button" className="btn gold" onClick={() => void reload()}>重试</button></div> : null}
@@ -811,13 +862,13 @@ function Duplicates({ go, notify }: { go: (page: Page) => void; notify: (text: s
           <div className="compare">
             {group.tracks.slice(0, 2).map((track, trackIndex) => (
               <div key={track.id} className="cmp">
-                <Cover id={track.id} hasCover={track.hasCover} label={track.title} size={64} />
+                <Cover id={track.id} src={track.coverSrc} hasCover={track.hasCover} label={track.title} size={64} />
                 <b>{track.title}</b>
-                {trackIndex === 0 ? <span className="tag warn">推荐 · 音质更高</span> : null}
+                {trackIndex === 0 ? <span className="tag warn">{isPhoneApp() ? '第一首' : '推荐 · 音质更高'}</span> : null}
                 <span className="meta">{[track.filePath?.split('.').pop()?.toUpperCase(), track.bitrate ? `${track.bitrate} kbps` : '', track.fileSize ? fileBytes(track.fileSize) : ''].filter(Boolean).join(' · ')}</span>
                 {track.filePath ? <span className="path">{track.filePath}</span> : null}
                 <span className="same">时长 {clock(track.durationMs)}</span>
-                <button type="button" className={trackIndex === 0 ? 'btn gold' : 'btn ghost'} onClick={() => void request('/api/admin/library/duplicates', { method: 'POST', body: JSON.stringify({ action: 'keep', ids: group.tracks.map((item) => item.id), keepId: track.id }) }).then(() => { notify('已保留一首'); void reload(); })}>保留这首</button>
+                <button type="button" className={trackIndex === 0 ? 'btn gold' : 'btn ghost'} onClick={() => void request('/api/admin/library/duplicates', { method: 'POST', body: JSON.stringify({ action: 'keep', ids: group.tracks.map((item) => item.id), keepId: track.id }) }).then(() => { notify('已保留一首'); void reload(); }).catch((reason: Error) => notify(reason.message))}>保留这首</button>
               </div>
             ))}
           </div>
@@ -834,8 +885,12 @@ function Failures({ go, notify }: { go: (page: Page) => void; notify: (text: str
   return (
     <div className="page">
       <p className="crumb"><button type="button" className="link" onClick={() => go('library')}><b>歌曲库</b></button> / 扫描失败</p>
-      <div className="head"><div><h1>扫描失败</h1><p>{rows.length} 个文件没有读入曲库。</p></div>
-        <button type="button" className="btn gold" onClick={() => void request('/api/admin/library/scan', { method: 'POST', body: '{}' }).then(() => { notify('已重新扫描'); void reload(); })}>全部重试</button>
+      <div className="head"><div><h1>扫描失败</h1><p>{phase === 'ready' ? rows.length + (isPhoneApp() ? ' 个文件无法读取。' : ' 个文件没有读入曲库。') : ''}</p></div>
+        <button type="button" className="btn gold" onClick={() => void request('/api/admin/library/scan', { method: 'POST', body: '{}' }).then((result) => {
+        const body = result as { failed?: number } | undefined;
+        notify(isPhoneApp() ? '已重新扫描，失败 ' + (body?.failed ?? 0) + ' 个' : '已重新扫描');
+        void reload();
+      }).catch((reason: Error) => notify(reason.message))}>全部重试</button>
       </div>
       {phase === 'loading' ? <p className="sub">正在加载</p> : null}
       {phase === 'error' ? <div className="errbox"><p>{error}</p><button type="button" className="btn gold" onClick={() => void reload()}>重试</button></div> : null}
@@ -844,7 +899,7 @@ function Failures({ go, notify }: { go: (page: Page) => void; notify: (text: str
         <table><thead><tr><th>文件</th><th>原因</th><th /></tr></thead><tbody>
           {rows.map((row) => (
             <tr key={row.filePath}><td>{row.filePath.split(/[/\\]/).pop()}<div className="faint">{row.filePath}</div></td><td>{row.reason}</td>
-              <td><button type="button" className="btn tiny ghost" onClick={() => void request('/api/admin/library/scan', { method: 'POST', body: '{}' }).then(() => reload())}>重试</button> <button type="button" className="btn tiny ghost" onClick={() => void window.feimaoDesktop?.showItem?.(row.filePath)}>打开所在文件夹</button></td>
+              <td><button type="button" className="btn tiny ghost" onClick={() => void request('/api/admin/library/scan', { method: 'POST', body: '{}' }).then(() => reload()).catch((reason: Error) => notify(reason.message))}>重试</button> {isPhoneApp() ? <span className="faint">打开文件夹：暂不支持</span> : <button type="button" className="btn tiny ghost" onClick={() => void window.feimaoDesktop?.showItem?.(row.filePath)}>打开所在文件夹</button>}</td>
             </tr>
           ))}
         </tbody></table>

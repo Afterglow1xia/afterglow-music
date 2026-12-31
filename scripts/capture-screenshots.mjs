@@ -1,19 +1,25 @@
 #!/usr/bin/env node
 // Real running-app screenshots for Afterglow, captured with Playwright (Chromium browser emulation).
 // Usage:
-//   node scripts/capture-screenshots.mjs --base http://127.0.0.1:3791 --out docs/screenshots/latest [--before http://127.0.0.1:3792] [--empty http://127.0.0.1:3793]
+//   node scripts/capture-screenshots.mjs --base http://127.0.0.1:3791 --out artifacts/screenshots [--before http://127.0.0.1:3792] [--empty http://127.0.0.1:3793]
 // The server must already hold the test library (generated tones imported through /api/local/scan and
 // playlists created through /api/playlists). Nothing is mocked: every image is a viewport capture of the live UI.
 import fs from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 let chromium;
-try {
-  ({ chromium } = await import('playwright-core'));
-} catch {
-  ({ chromium } = await import(process.env.PLAYWRIGHT_CORE || '/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core/index.mjs'));
+for (const name of ['playwright-core', 'playwright']) {
+  try {
+    ({ chromium } = await import(pathToFileURL(require.resolve(name)).href));
+    if (chromium) break;
+  } catch {}
+}
+if (!chromium) {
+  const fallback = process.env.PLAYWRIGHT_CORE || '/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core/index.mjs';
+  ({ chromium } = await import(fallback.startsWith('/') ? pathToFileURL(fallback).href : fallback));
 }
 void require;
 
@@ -22,11 +28,12 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) =>
   return acc;
 }, []));
 const BASE = args.base || 'http://127.0.0.1:3791';
-const OUT = path.resolve(args.out || 'docs/screenshots/latest');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = args.out ? path.resolve(args.out) : path.join(ROOT, 'artifacts', 'screenshots');
 const BEFORE = args.before;
 const EMPTY = args.empty;
 const BEFORE_OUT = args['before-out'] ? path.resolve(args['before-out']) : null;
-const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+const CHROME = process.env.CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find((file) => fs.existsSync(file));
 
 const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 } },
@@ -38,7 +45,7 @@ const RECENT_TITLES = ['晚风写信', '海边的旧唱片', '北岛来信', '�
 const LONG_TITLE = '在很长很长的夜里写给远方的一封没有寄出的信';
 
 const log = [];
-const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ ...(CHROME ? { executablePath: CHROME } : {}), args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 
 async function open(base, device, theme, { stage } = {}) {
   const ctx = await browser.newContext(DEVICES[device]);
@@ -307,11 +314,8 @@ if (BEFORE) {
     const device = 'mobile'; DEVICE = device;
     const { ctx, page, errors } = await open(BASE, device, 'light');
     await openLocal(page, device);
-    const badPath = path.join('/workspace/v0511-cap', 'corrupt-sample.mp3');
-    fs.mkdirSync(path.dirname(badPath), { recursive: true });
-    fs.writeFileSync(badPath, 'NOT_AN_AUDIO_FILE_HEADER_CORRUPT_DATA');
     const fileInput = page.locator('input[type="file"]').first();
-    await fileInput.setInputFiles(badPath);
+    await fileInput.setInputFiles({ name: 'corrupt-sample.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('NOT_AN_AUDIO_FILE_HEADER_CORRUPT_DATA') });
     await page.waitForTimeout(1400);
     await shot(page, path.join(S, 'mobile-import-failure-light.png'), errors, 'import failure: corrupt mp3 rejected with clear message');
     await ctx.close();

@@ -91,6 +91,8 @@ h1, h2, h3, p { margin: 0; }
 .brand h1 { font-size: 1.35rem; letter-spacing: 0.04em; }
 .brand p, .source-line, .footer-note, .lyric-hint, .result-count { color: var(--muted); font-size: 0.86rem; }
 .header-actions, .track-actions, .detail-head, .create-row, .search-row, .controls { display: flex; gap: 8px; align-items: center; }
+.playlist-browser .create-row { flex-wrap: wrap; }
+.playlist-browser .create-row .create-error { flex: 0 0 100%; margin: 0; color: #d94b45; font-size: 13px; overflow-wrap: anywhere; }
 .header-actions { flex-wrap: wrap; justify-content: flex-end; }
 .header-actions .ghost-button {
   border-color: rgba(255, 255, 255, 0.86);

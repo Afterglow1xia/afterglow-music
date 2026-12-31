@@ -191,13 +191,26 @@ export function HomePlaylists({
     };
   }, [list.length]);
 
+  const [saving, setSaving] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const saveLock = useRef(false);
   const submit = async (e: ReactFormEvent) => {
     e.preventDefault();
     const n = name.trim();
-    if (!n) return;
-    await library.createNamedPlaylist(n);
-    setName('');
-    setCreating(false);
+    if (!n || saveLock.current) return;
+    saveLock.current = true;
+    setSaving(true);
+    setCreateError('');
+    try {
+      await library.createNamedPlaylist(n);
+      setName('');
+      setCreating(false);
+    } catch (error) {
+      setCreateError('新建歌单失败：' + (error instanceof Error && error.message ? error.message : '请重试'));
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
   };
 
   return (
@@ -223,13 +236,15 @@ export function HomePlaylists({
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Escape') { setName(''); setCreating(false); } }}
+            onKeyDown={(e) => { if (e.key === 'Escape' && !saveLock.current) { setName(''); setCreating(false); setCreateError(''); } }}
+            readOnly={saving}
             placeholder="歌单名称"
             aria-label="新建歌单名称"
             maxLength={40}
           />
-          <button type="submit" disabled={!name.trim()}>创建</button>
-          <button type="button" onClick={() => { setName(''); setCreating(false); }}>取消</button>
+          <button type="submit" disabled={saving || !name.trim()}>{saving ? '创建中…' : '创建'}</button>
+          <button type="button" disabled={saving} onClick={() => { setName(''); setCreating(false); setCreateError(''); }}>取消</button>
+          {createError && <p role="alert" style={{ flexBasis: '100%', color: '#d94b45', fontSize: 13, margin: 0, width: '100%' }}>{createError}</p>}
         </form>
       )}
       <div className="ag-hpl-row" ref={rowRef}>

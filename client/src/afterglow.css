@@ -389,6 +389,7 @@ img {
 }
 
 .ag-popover-create {
+  flex-wrap: wrap;
   display: flex;
   gap: 6px;
   padding-top: 8px;

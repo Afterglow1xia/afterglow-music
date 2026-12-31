@@ -3887,12 +3887,12 @@ html[data-ag-color-mode] .pl-menu {
   gap: 2px;
   border-radius: 14px;
   border: 1px solid rgba(255,255,255,.6);
-  background: rgba(255,255,255,.88);
+  background: #fff;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 8px 24px rgba(20,24,36,.14);
 }
-html[data-ag-color-mode='dark'] .pl-menu { background: rgba(35,36,46,.94); border-color: rgba(255,255,255,.1); }
+html[data-ag-color-mode='dark'] .pl-menu { background: rgb(35,36,46); border-color: rgba(255,255,255,.1); }
 html[data-ag-color-mode] .playlist-browser .pl-menu button {
   width: 100%;
   min-height: 40px;

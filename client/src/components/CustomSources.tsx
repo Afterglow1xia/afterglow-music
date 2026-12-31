@@ -1,3 +1,4 @@
+import { sourceImportNotice } from '../../../shared/source-export';
 /** 给不会写代码的人用的接口表。填地址和字段位置，就能接上一个音乐软件。 */
 
 import { useEffect, useState } from 'react';
@@ -178,7 +179,8 @@ export function CustomSources({ onChanged, onHelp }: { onChanged: () => void; on
                   if (!list) throw new Error('文件里没有 sources 列表');
                   await importCustomSources(list);
                   await reload();
-                  setMessage(`已导入 ${list.length} 个音源。`);
+                  const notice = sourceImportNotice(list);
+                  setMessage('已导入 ' + list.length + ' 个音源。' + (notice ? ' ' + notice : ''));
                   setSheet(null);
                 }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : '导入失败'));
               }}

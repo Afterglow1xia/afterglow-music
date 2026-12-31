@@ -807,6 +807,7 @@ html[data-ag-color-mode] .ag-cont-card .ag-cont-go,
 .ag-hpl-head .ag-hpl-count + .ag-hpl-add { margin-left: 4px; }
 .ag-hpl-add:hover { background: rgba(var(--ag-rgb), 0.14); }
 .ag-hpl-create {
+  flex-wrap: wrap;
   display: flex;
   gap: 8px;
   margin: 0 0 10px;

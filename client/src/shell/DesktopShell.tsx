@@ -54,6 +54,8 @@ export function DesktopShell() {
   const [workbenchOpen, setWorkbenchOpen] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
   const [creatingPlaylist, setCreatingPlaylist] = useState(false);
+  const [playlistCreateError, setPlaylistCreateError] = useState('');
+  const playlistCreateLock = useRef(false);
   const [locals, setLocals] = useState<LocalTrack[]>([]);
   const [covers, setCovers] = useState<Record<string, { source: string; trackId: string; title: string; artist: string }>>({});
   const [homeTracks, setHomeTracks] = useState<QueueItem[]>([]);
@@ -168,15 +170,20 @@ export function DesktopShell() {
   async function handleCreatePlaylist(event: FormEvent) {
     event.preventDefault();
     const trimmed = newPlaylistName.trim();
-    if (!trimmed || creatingPlaylist) return;
+    if (!trimmed || creatingPlaylist || playlistCreateLock.current) return;
+    playlistCreateLock.current = true;
     setCreatingPlaylist(true);
+    setPlaylistCreateError('');
     try {
       await library.createNamedPlaylist(trimmed);
       setNewPlaylistName('');
       setPlaylistsOpen(false);
       library.setPanel('none');
       setCenter('playlist');
+    } catch (error) {
+      setPlaylistCreateError('新建歌单失败：' + (error instanceof Error && error.message ? error.message : '请重试'));
     } finally {
+      playlistCreateLock.current = false;
       setCreatingPlaylist(false);
     }
   }
@@ -324,6 +331,7 @@ export function DesktopShell() {
                   <button type="submit" disabled={creatingPlaylist || !newPlaylistName.trim()}>
                     + 新建
                   </button>
+                  {playlistCreateError && <p role="alert" style={{ color: '#d94b45', fontSize: 13, margin: 0 }}>{playlistCreateError}</p>}
                 </form>
               </div>
             )}

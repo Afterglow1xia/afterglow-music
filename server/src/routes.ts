@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
+import { exportSources } from '../../shared/source-export';
 import { demoHttpExample, kugouTemplate, neteaseTemplate } from './custom/examples';
 import { listLocalTracks, localCoverBytes, scanLocalFolder } from './local/library';
 import { registerOpenDemo } from './custom/open-demo';
@@ -80,7 +81,7 @@ export function registerRoutes(app: FastifyInstance, deps: Deps): void {
     netease: neteaseTemplate(),
     kugou: kugouTemplate(),
   }));
-  app.get('/api/custom-sources/export', async () => ({ sources: deps.custom.list() }));
+  app.get('/api/custom-sources/export', async () => ({ sources: exportSources(deps.custom.list()), secretsIncluded: false }));
   app.get('/api/custom-sources', async () => ({ sources: deps.custom.list() }));
   app.post('/api/custom-sources/test', async (request) => {
     const body = (request.body ?? {}) as { config?: unknown; keyword?: string };

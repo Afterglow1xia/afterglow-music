@@ -1,5 +1,5 @@
 .admin {
-  --bg: transparent; --bg-1: rgba(255, 255, 255, 0.62); --bg-2: rgba(232, 242, 244, 0.58); --bg-3: #163532;
+  --bg: #f1f6f6; --glass-strong: rgba(255,255,255,.94); --bg-1: rgba(255, 255, 255, 0.62); --bg-2: rgba(232, 242, 244, 0.58); --bg-3: #163532;
   --text: #1c2426; --muted: #6b7c80; --gold: #0891b2; --gold-ink: #0e7490;
   --ok: #15803d; --err: #dc2626;
   --line: rgba(186, 204, 208, 0.72);
@@ -104,7 +104,7 @@
 .admin .dot.idle { background: #9bb3b1; }
 .admin .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .admin .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
-.admin .searchbox { display: flex; align-items: center; gap: 8px; width: 280px; height: 36px; padding: 0 12px; background: var(--glass-strong); border: 1px solid var(--line); border-radius: 10px; }
+.admin .searchbox { display: flex; align-items: center; gap: 8px; width: 280px; height: 36px; padding: 0 12px; background: #ffffff; border: 1px solid var(--line); border-radius: 10px; }
 .admin .searchbox.full { width: 100%; }
 .admin .searchbox input { border: 0; background: transparent; height: 34px; flex: 1; min-width: 0; padding: 0; outline: none; }
 .admin .searchbox input::placeholder { color: #7a9391; }

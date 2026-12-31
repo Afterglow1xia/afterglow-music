@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "../server/test/phone-admin-fixes.test.ts",
+    "../shared/types.ts"
+  ]
+}

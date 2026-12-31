@@ -254,7 +254,7 @@ export async function dispatchPhone(path: string, init?: RequestInit): Promise<u
   const method = (init?.method || 'GET').toUpperCase();
   const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
 
-  const admin = dispatchAdmin(url, method, body);
+  const admin = dispatchAdmin(url, method, body, phoneTrackMemoryUrl);
   if (admin !== undefined) return admin;
   if (url.pathname === '/api/health') return { ok: true, name: 'Afterglow', phase: 1 };
   if (url.pathname === '/api/sources' && method === 'GET') {

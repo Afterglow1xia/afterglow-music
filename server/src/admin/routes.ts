@@ -2,6 +2,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { CustomSourceConfig } from '../../../shared/types';
+import { exportSources } from '../../../shared/source-export';
 import type { CustomSourceStore } from '../custom/store';
 import { normalizeCustomSource } from '../custom/store';
 import { HttpError } from '../errors';
@@ -230,7 +231,7 @@ export function registerAdminRoutes(app: FastifyInstance, deps: Deps): void {
   app.get('/api/admin/sources/export', async (request) => {
     guard(request);
     const secrets = (request.query as { secrets?: string }).secrets === '1';
-    const sources = deps.custom.list().map((item) => (secrets ? item : secretFree(item)));
+    const sources = secrets ? deps.custom.list() : exportSources(deps.custom.list());
     return {
       sources,
       secretsIncluded: secrets,

@@ -52,6 +52,8 @@ export function PlaylistBrowser({
   const [draft, setDraft] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const creatingRef = useRef(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const activeId = active?.id;
@@ -80,13 +82,19 @@ export function PlaylistBrowser({
   async function create(event: FormEvent) {
     event.preventDefault();
     const next = name.trim();
-    if (!next || busy) return;
-    setName('');
-    setAdding(false);
+    if (!next || creatingRef.current || busy) return;
+    creatingRef.current = true;
+    setCreateError('');
     setBusy(true);
     try {
       await onCreate(next);
+      setName('');
+      setAdding(false);
+    } catch (error) {
+      const reason = error instanceof Error && error.message ? error.message : '请重试';
+      setCreateError('新建歌单失败：' + reason);
     } finally {
+      creatingRef.current = false;
       setBusy(false);
     }
   }
@@ -102,15 +110,17 @@ export function PlaylistBrowser({
             </button>
           </div>
           {adding && (
-            <form className="create-row" onSubmit={(event) => void create(event)}>
+            <form className="create-row" aria-busy={busy} onSubmit={(event) => void create(event)}>
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="歌单名称"
                 aria-label="新歌单名称"
                 maxLength={30}
+                readOnly={busy}
                 autoFocus
               />
+              {createError && <p className="field-error create-error" role="alert">{createError}</p>}
             </form>
           )}
           {playlists.length === 0 && !adding && (
@@ -144,17 +154,19 @@ export function PlaylistBrowser({
       {mode !== 'detail' && !rail && (
         <div className="playlist-list">
           <h2>歌单</h2>
-          <form className="create-row" onSubmit={(event) => void create(event)}>
+          <form className="create-row" aria-busy={busy} onSubmit={(event) => void create(event)}>
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="新歌单名称"
               aria-label="新歌单名称"
               maxLength={30}
+              readOnly={busy}
             />
             <button className="primary-button" type="submit" disabled={busy}>
-              新建
+              {busy ? '创建中…' : '新建'}
             </button>
+            {createError && <p className="field-error create-error" role="alert">{createError}</p>}
           </form>
           {playlists.length === 0 && <p className="empty">还没有歌单。先建一个，再把搜索结果加进来。</p>}
           <ul>

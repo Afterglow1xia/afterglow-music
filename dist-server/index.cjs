@@ -50785,6 +50785,197 @@ function pathJoin(dir, name) {
   return `${dir.replace(/[\\/]$/, "")}/${name}`;
 }
 
+// shared/source-export.ts
+var CAPS = ["search", "getPlayUrl", "getLyric", "getCover", "getPlaylist"];
+var CAP_FIELDS = ["method", "path", "body", "listPath", "idPath", "titlePath", "artistPath", "albumPath", "durationPath", "durationUnit", "coverPath", "urlPath", "lyricPath", "namePath"];
+var SAFE_HEADERS = /* @__PURE__ */ new Set(["accept", "accept-language", "content-type", "user-agent"]);
+var SENSITIVE = /(auth|token|cookie|secret|passw|pwd|credential|api[-_]?key|access[-_]?key|private[-_]?key|client[-_]?key|key|sign|signature|sig|session|sessid|jwt|bearer|ticket|license|oauth|code)/i;
+var isObj = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+function decode(value) {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, " "));
+  } catch {
+    return value;
+  }
+}
+function sensitive(name) {
+  return SENSITIVE.test(decode(name));
+}
+function isTemplate(value) {
+  return /^\{[a-zA-Z]+\}$/.test(decode(value));
+}
+function cleanUrl(input, removed) {
+  let value = input;
+  value = value.replace(/^([a-z][a-z\d+.-]*:\/\/|\/\/)[^/?#]*@/i, (_all, prefix) => {
+    removed();
+    return prefix;
+  });
+  const q = value.search(/[?#]/);
+  let base = q < 0 ? value : value.slice(0, q);
+  const rest = q < 0 ? "" : value.slice(q);
+  base = base.replace(/;([^/;=]+)=([^/]*)/g, (all, key, val) => {
+    if (sensitive(key) && val && !isTemplate(val)) {
+      removed();
+      return "";
+    }
+    return all;
+  });
+  base = base.replace(/\/(token|access_token|api[-_]?key|apikey|secret|auth)\/([^/?#]+)/gi, (all, key, val) => {
+    if (isTemplate(val)) return all;
+    removed();
+    return "/" + key;
+  });
+  const hashAt = rest.indexOf("#");
+  const query = hashAt < 0 ? rest : rest.slice(0, hashAt);
+  const hash = hashAt < 0 ? "" : rest.slice(hashAt);
+  const cleanPairs = (text, prefix) => {
+    const kept = [];
+    for (const pair of text.split("&")) {
+      const eq = pair.indexOf("=");
+      const key = eq < 0 ? pair : pair.slice(0, eq);
+      const val = eq < 0 ? "" : pair.slice(eq + 1);
+      if (sensitive(key) && val !== "" && !isTemplate(val)) {
+        removed();
+        continue;
+      }
+      const decoded = decode(val);
+      if (/https?:\/\/|[?&]/i.test(decoded)) {
+        const cleaned = cleanUrl(decoded, removed);
+        if (cleaned !== decoded) {
+          kept.push(key + "=" + encodeURIComponent(cleaned));
+          continue;
+        }
+      }
+      kept.push(pair);
+    }
+    return kept.length ? prefix + kept.join("&") : "";
+  };
+  let cleanQuery = query.startsWith("?") ? cleanPairs(query.slice(1), "?") : query;
+  let cleanHash = "";
+  if (hash) {
+    const fragment = hash.slice(1);
+    if (fragment.includes("=")) cleanHash = cleanPairs(fragment, "#");
+    else if (sensitive(fragment) || /\b(bearer|jwt)\b/i.test(fragment)) removed();
+    else cleanHash = hash;
+  }
+  return base + cleanQuery + cleanHash;
+}
+function cleanBody(body, removedFields, label) {
+  const clean = (value, path9) => {
+    if (Array.isArray(value)) return value.map((v, i) => clean(v, path9 + "[" + i + "]"));
+    if (isObj(value)) {
+      const out = {};
+      for (const [key, val] of Object.entries(value)) {
+        const next = path9 ? path9 + "." + key : key;
+        if (sensitive(key) && val !== null && val !== "" && !(typeof val === "string" && isTemplate(val))) {
+          removedFields.add(label + "." + next);
+          continue;
+        }
+        const child = clean(val, next);
+        if (child !== void 0) {
+          Object.defineProperty(out, key, { value: child, enumerable: true, writable: true, configurable: true });
+        }
+      }
+      return out;
+    }
+    if (typeof value === "string" && (/^(https?:)?\/\//i.test(value) || /[?&][^=]+=/.test(value))) {
+      return cleanUrl(value, () => removedFields.add(label + "." + path9));
+    }
+    return value;
+  };
+  let parsed;
+  let isJson = true;
+  const placeholders = [];
+  try {
+    const masked = body.replace(/(?<=[:,\[]\s*)\{(keyword|id|page)\}(?=\s*[,}\]])/g, (match) => {
+      placeholders.push(match);
+      return JSON.stringify("__afterglow_placeholder_" + (placeholders.length - 1) + "__");
+    });
+    parsed = JSON.parse(masked);
+  } catch {
+    isJson = false;
+  }
+  if (isJson) {
+    const previous = new Set(removedFields);
+    removedFields.clear();
+    const cleaned = clean(parsed, "");
+    const found = [...removedFields];
+    removedFields.clear();
+    for (const field of previous) removedFields.add(field);
+    for (const field of found) removedFields.add(field);
+    if (!found.length) return body;
+    let output = JSON.stringify(cleaned);
+    placeholders.forEach((match, i) => {
+      output = output.replace(JSON.stringify("__afterglow_placeholder_" + i + "__"), match);
+    });
+    return output;
+  }
+  {
+    let changed = false;
+    const parts = body.split(/([&;\n])/);
+    const out = [];
+    for (const part of parts) {
+      const m = part.match(/^\s*["']?([^=:\s"']+)["']?\s*[:=]\s*(.*)$/);
+      if (m && sensitive(m[1]) && m[2] && !isTemplate(m[2].trim().replace(/^["']|["']$/g, ""))) {
+        removedFields.add(label + "." + m[1]);
+        changed = true;
+        continue;
+      }
+      if (/https?:\/\//i.test(part)) {
+        const cleaned = part.replace(/https?:\/\/[^\s"'&]+/gi, (url) => cleanUrl(url, () => removedFields.add(label)));
+        if (cleaned !== part) changed = true;
+        out.push(cleaned);
+      } else out.push(part);
+    }
+    if (!changed) return body;
+    return out.join("").replace(/&{2,}/g, "&").replace(/^[&;\n]+|[&;\n]+$/g, "");
+  }
+}
+function exportSource(input) {
+  const raw = input;
+  const removed = /* @__PURE__ */ new Set();
+  const out = {
+    id: typeof raw.id === "string" ? raw.id : "",
+    name: typeof raw.name === "string" ? raw.name : "",
+    enabled: raw.enabled !== false,
+    baseUrl: typeof raw.baseUrl === "string" ? cleanUrl(raw.baseUrl, () => removed.add("baseUrl")) : "",
+    headers: {}
+  };
+  if (isObj(raw.headers)) {
+    for (const [name, value] of Object.entries(raw.headers)) {
+      if (SAFE_HEADERS.has(name.toLowerCase()) && typeof value === "string" && !/(bearer\s+|https?:\/\/[^/\s]*@)/i.test(value)) {
+        out.headers[name] = /[?&]/.test(value) ? cleanUrl(value, () => removed.add("headers." + name)) : value;
+      } else {
+        removed.add("headers." + name);
+      }
+    }
+  }
+  for (const cap of CAPS) {
+    const value = raw[cap];
+    if (!isObj(value)) continue;
+    const copied = {};
+    for (const field of CAP_FIELDS) {
+      const v = value[field];
+      if (typeof v !== "string") continue;
+      if (field === "path") copied.path = cleanUrl(v, () => removed.add(cap + ".path"));
+      else if (field === "body") copied.body = cleanBody(v, removed, cap + ".body");
+      else copied[field] = v;
+    }
+    if (copied.method !== "POST") copied.method = "GET";
+    out[cap] = copied;
+  }
+  if (Array.isArray(raw.reenterFields)) {
+    for (const field of raw.reenterFields) {
+      if (typeof field === "string" && /^(baseUrl|headers\.[A-Za-z0-9_-]+|(search|getPlayUrl|getLyric|getCover|getPlaylist)\.(path|body)(\.[A-Za-z0-9_\[\]-]+)*)$/.test(field)) removed.add(field);
+    }
+  }
+  if (removed.size) out.reenterFields = [...removed];
+  return out;
+}
+function exportSources(input) {
+  return input.map((source) => exportSource(source));
+}
+
 // server/src/custom/store.ts
 var import_node_crypto2 = require("node:crypto");
 
@@ -81305,7 +81496,7 @@ function registerAdminRoutes(app, deps) {
   app.get("/api/admin/sources/export", async (request) => {
     guard(request);
     const secrets = request.query.secrets === "1";
-    const sources = deps.custom.list().map((item) => secrets ? item : secretFree(item));
+    const sources = secrets ? deps.custom.list() : exportSources(deps.custom.list());
     return {
       sources,
       secretsIncluded: secrets,
@@ -83040,7 +83231,7 @@ function registerRoutes(app, deps) {
     netease: neteaseTemplate(),
     kugou: kugouTemplate()
   }));
-  app.get("/api/custom-sources/export", async () => ({ sources: deps.custom.list() }));
+  app.get("/api/custom-sources/export", async () => ({ sources: exportSources(deps.custom.list()), secretsIncluded: false }));
   app.get("/api/custom-sources", async () => ({ sources: deps.custom.list() }));
   app.post("/api/custom-sources/test", async (request) => {
     const body = request.body ?? {};
@@ -83193,6 +83384,10 @@ function registerRoutes(app, deps) {
       durationMs: typeof body.durationMs === "number" ? body.durationMs : 0
     });
     return reply.code(saved.duplicate ? 200 : 201).send(saved);
+  });
+  app.post("/api/playlists/:id/tracks/reorder", async (request) => {
+    const ids = (request.body?.ids ?? []).filter((item) => typeof item === "string");
+    return { playlist: deps.store.reorderTracks(paramValue(request.params, "id"), ids) };
   });
   app.delete("/api/playlists/:id/tracks/:itemId", async (request) => {
     deps.store.removeTrack(paramValue(request.params, "id"), paramValue(request.params, "itemId"));
