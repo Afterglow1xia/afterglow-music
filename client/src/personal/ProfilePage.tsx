@@ -704,11 +704,6 @@ export function ProfilePage({ onImportLocal, onAddSource, compact = false, onNav
                           </span>
                           <span className="pf-theme-meta">
                             <strong>{preset.name}</strong>
-                            {on && (
-                              <span className="pf-theme-check" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                              </span>
-                            )}
                           </span>
                         </button>
                       );

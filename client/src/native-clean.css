@@ -3809,10 +3809,10 @@ html[data-ag-color-mode] .pl-heading { display: flex; align-items: center; gap: 
 html[data-ag-color-mode] .pl-heading > .pl-cover {
   box-sizing: border-box;
   display: block;
-  width: 168px;
-  height: 168px;
-  min-width: 168px;
-  flex: 0 0 168px;
+  width: 184px;
+  height: 184px;
+  min-width: 184px;
+  flex: 0 0 184px;
   object-fit: cover;
   border-radius: 16px !important;
   overflow: hidden;
@@ -3961,8 +3961,8 @@ html[data-ag-color-mode] .playlist-browser.is-detail-page .cat-bar {
 @media (max-width: 760px) {
   html[data-ag-color-mode] .pl-hero { padding: 0 0 12px; }
   html[data-ag-color-mode] .pl-top { margin-bottom: 12px; }
-  html[data-ag-color-mode] .pl-heading { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
-  html[data-ag-color-mode] .pl-heading > .pl-cover { width: 120px; height: 120px; min-width: 120px; }
+  html[data-ag-color-mode] .pl-heading { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; align-items: center; }
+  html[data-ag-color-mode] .pl-heading > .pl-cover { width: 140px; height: 140px; min-width: 140px; }
   html[data-ag-color-mode] .pl-meta { display: contents; }
   html[data-ag-color-mode] .pl-meta h2 { align-self: end; font-size: 24px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   html[data-ag-color-mode] .pl-summary { grid-column: 2; align-self: start; margin-top: -8px; }
@@ -4401,3 +4401,309 @@ html[data-ag-color-mode] :is(.play-dock, .play-bar, .m-mini) button.play-mini-to
   color: #ffffff !important;
 }
 html[data-ag-color-mode] .play-dock button.play-mini-toggle:not(:disabled) svg { color: #ffffff !important; }
+
+/* ===== v0.5.11 玻璃卡片、设置、歌单与首页快捷入口 ===== */
+html[data-ag-color-mode] {
+  --ag-polish-glass: rgba(255, 255, 255, 0.55);
+  --ag-polish-border: rgba(255, 255, 255, 0.6);
+  --ag-polish-shadow: 0 8px 24px rgba(var(--ag-rgb), 0.08);
+  --ag-polish-sep: rgba(20, 24, 36, 0.06);
+  --ag-polish-text: 20, 24, 36;
+}
+html[data-ag-color-mode='dark'] {
+  --ag-polish-glass: rgba(255, 255, 255, 0.06);
+  --ag-polish-border: rgba(255, 255, 255, 0.10);
+  --ag-polish-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --ag-polish-sep: rgba(255, 255, 255, 0.06);
+  --ag-polish-text: 255, 255, 255;
+}
+html[data-ag-color-mode] .ag-app .ag-cont-card,
+html[data-ag-color-mode] .ag-mobile .ag-cont-card,
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ca-card, .zc-panel, .pfc-card, .ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list),
+html[data-ag-color-mode] .ag-app .song-grid-card {
+  background: var(--ag-polish-glass) !important;
+  border: 1px solid var(--ag-polish-border) !important;
+  box-shadow: var(--ag-polish-shadow) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* 桌面设置抽屉 */
+@media (min-width: 761px) {
+  html[data-ag-color-mode] .ag-customizer-drawer {
+    width: 420px !important;
+    max-width: 100vw !important;
+  }
+  html[data-ag-color-mode] .ag-customizer-drawer > .ag-cz-head {
+    padding: 16px 24px 13px !important;
+  }
+  html[data-ag-color-mode] .ag-customizer-drawer > .ag-cz-body {
+    padding: 16px 24px 24px !important;
+    gap: 24px !important;
+  }
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-section {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 10px !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-sec-head h3, .pfc-pane-title strong) {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: rgb(var(--ag-polish-text)) !important;
+  -webkit-text-fill-color: currentColor !important;
+  opacity: 0.55 !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-sec-head small, .pfc-pane-title small, .ca-auto-row small, .ca-desc, .pfc-card small, .pfc-menu-row small, .pfc-hint, .zc-meta small, .ag-cz-font-hint, .ag-cz-switch-row small) {
+  font-size: 12px !important;
+  color: rgb(var(--ag-polish-text)) !important;
+  -webkit-text-fill-color: currentColor !important;
+  opacity: 0.55 !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer :is(.ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) {
+  display: flex;
+  flex-direction: column;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin-top: 0;
+  border-radius: 16px !important;
+  overflow: hidden;
+  list-style: none;
+}
+html[data-ag-color-mode] .ag-customizer-drawer :is(.ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) > * {
+  box-sizing: border-box !important;
+  height: auto !important;
+  min-height: 52px !important;
+  margin: 0 !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer :is(.ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) > * + * {
+  border-top: 1px solid var(--ag-polish-sep) !important;
+}
+
+/* 桌面布局设置：同一组内连续排列 */
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-layout-section {
+  gap: 0 !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-layout-section > .ag-cz-sec-head {
+  margin-bottom: 10px !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-layout-section > :not(.ag-cz-sec-head) {
+  box-sizing: border-box;
+  min-height: 52px;
+  margin: 0 !important;
+  padding: 12px !important;
+  background: var(--ag-polish-glass) !important;
+  border: 0 !important;
+  border-left: 1px solid var(--ag-polish-border) !important;
+  border-right: 1px solid var(--ag-polish-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-layout-section > :not(.ag-cz-sec-head) + :not(.ag-cz-sec-head) {
+  border-top: 1px solid var(--ag-polish-sep) !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-layout-section > .ag-cz-sec-head + * {
+  border-top: 1px solid var(--ag-polish-border) !important;
+  border-radius: 16px 16px 0 0 !important;
+}
+html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-layout-section > *:last-child {
+  border-bottom: 1px solid var(--ag-polish-border) !important;
+  border-radius: 0 0 16px 16px !important;
+}
+
+/* 封面取色与配色列表 */
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ca-card, .zc-panel, .pfc-card) {
+  border-radius: 16px !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-card {
+  gap: 0 !important;
+  padding: 4px 14px 14px !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-card .ca-auto-row {
+  box-sizing: border-box !important;
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  margin: 0 !important;
+  padding: 8px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-card > .ca-auto-row + .ca-auto-row,
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-card > .ca-auto-row + .ca-head {
+  border-top: 1px solid var(--ag-polish-sep) !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-card > .ca-head { padding-top: 12px; margin-bottom: 8px; }
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-card > .ca-pills { margin-bottom: 8px; }
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-card > .ca-desc { margin-bottom: 10px; }
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.zc-list, .pf-pure-prefs) {
+  margin: 0;
+  padding: 0;
+  gap: 0 !important;
+  list-style: none;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.zc-list > .zc-row, .pf-pure-prefs > *, .pfc-card > .pfc-sub-row) {
+  box-sizing: border-box;
+  min-height: 52px;
+  margin: 0 !important;
+  padding: 8px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.zc-list > .zc-row + .zc-row, .pf-pure-prefs > * + *, .pfc-card > .pfc-sub-row + .pfc-sub-row) {
+  border-top: 1px solid var(--ag-polish-sep) !important;
+}
+html[data-ag-color-mode] .pfc-settings .pfc-menu-row {
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 8px 14px;
+  background: var(--ag-polish-glass) !important;
+  border: 1px solid var(--ag-polish-border) !important;
+  box-shadow: var(--ag-polish-shadow) !important;
+  backdrop-filter: blur(20px);
+}
+html[data-ag-color-mode] .pfc-settings .pfc-pane {
+  gap: 24px !important;
+}
+
+/* 主题选择：一行圆形色块 */
+html[data-ag-color-mode] :is(.pfc-settings .pf-theme-grid.pfc-theme-grid, .ag-customizer-drawer .zc-presets),
+html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 2px 6px !important;
+  scrollbar-width: none;
+  background: transparent !important;
+  border: 0 !important;
+}
+html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid::-webkit-scrollbar { display: none; }
+html[data-ag-color-mode] :is(.pfc-settings .pf-theme-grid .pf-theme-card, .ag-customizer-drawer .zc-presets .zc-preset),
+html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid .pf-theme-card {
+  box-sizing: border-box !important;
+  flex: 1 0 44px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 44px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 4px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  outline: none;
+  text-align: center;
+}
+html[data-ag-color-mode] :is(.pfc-settings .pf-theme-grid .pf-theme-card .pf-theme-swatch, .ag-customizer-drawer .zc-presets .zc-preset > i) {
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--ag-polish-text), 0.12) !important;
+}
+html[data-ag-color-mode] :is(.pfc-settings .pf-theme-grid .pf-theme-card.on .pf-theme-swatch, .ag-customizer-drawer .zc-presets .zc-preset.on > i) {
+  outline: 2px solid rgb(var(--ag-rgb)) !important;
+  outline-offset: 2px !important;
+}
+html[data-ag-color-mode] :is(.pfc-settings .pf-theme-grid .pf-theme-card, .ag-customizer-drawer .zc-presets .zc-preset):focus-visible > :first-child {
+  outline: 2px solid rgb(var(--ag-rgb)) !important;
+  outline-offset: 2px !important;
+}
+html[data-ag-color-mode] :is(.pfc-settings .pf-theme-grid .pf-theme-meta, .pfc-settings .pf-theme-grid .pf-theme-meta strong, .ag-customizer-drawer .zc-presets .zc-preset > span) {
+  display: block !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 16px !important;
+  white-space: nowrap;
+  color: rgb(var(--ag-polish-text)) !important;
+}
+
+html[data-ag-color-mode] .pfc-settings .pfc-sheet-body {
+  box-sizing: border-box;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px) !important;
+  scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer .ag-cz-btn.primary, .ag-customizer-drawer .ca-extract, .pfc-settings .ca-extract, .pfc-settings .pf-mini-btn.primary) {
+  background: rgb(var(--ag-rgb)) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: transparent !important;
+}
+html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ca-switch.on, .gold-switch.on) {
+  background: rgb(var(--ag-rgb)) !important;
+  border-color: transparent !important;
+}
+
+/* 歌单详情 */
+html[data-ag-color-mode] .playlist-browser.is-detail-page .cat-bar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  max-width: 100%;
+  padding-right: 28px !important;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+html[data-ag-color-mode] .playlist-browser.is-detail-page .cat-bar::-webkit-scrollbar { display: none; }
+html[data-ag-color-mode] .playlist-browser.is-detail-page .cat-bar > * { flex-shrink: 0; }
+/* 手机首页快捷入口 */
+html[data-ag-color-mode] .ag-mobile .ag-quick5 .ag-quick5-item > i {
+  box-sizing: border-box;
+  width: 44px !important;
+  height: 44px !important;
+  display: grid !important;
+  place-items: center;
+  border-radius: 50% !important;
+  background: rgba(var(--ag-rgb), 0.10) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: rgb(var(--ag-rgb)) !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-quick5 .ag-quick5-item > i svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+html[data-ag-color-mode] .ag-mobile .ag-quick5 .ag-quick5-item > span {
+  font-size: 12px !important;
+  line-height: 16px;
+  color: rgb(var(--ag-polish-text)) !important;
+  opacity: 0.65 !important;
+}
