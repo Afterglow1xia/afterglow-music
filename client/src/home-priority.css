@@ -1036,3 +1036,124 @@ html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255
 @media (max-width: 340px) {
   html[data-ag-color-mode] .ag-mobile .ag-discover { --ag-home-cover: 86px; }
 }
+
+/* ===== 桌面首页：1120px 居中，充分利用宽度 ===== */
+@media (min-width: 980px) {
+  html[data-ag-color-mode] .ag-app .ag-stage .ag-dd {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1120px !important;
+    margin-inline: auto;
+    padding: 0 0 24px;
+    gap: 0;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-dd-head { margin: 0; }
+  html[data-ag-color-mode] .ag-dd .ag-top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px;
+    margin: 20px 0 0;
+    align-items: start;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-top-row:not(:has(.ag-cont)) { grid-template-columns: minmax(0, 1fr); }
+  html[data-ag-color-mode] .ag-dd .ag-top-row .ag-cont {
+    margin: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-top-row .ag-cont::before {
+    content: '上次收听';
+    height: 30px;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ag-ink);
+  }
+  html[data-ag-color-mode] .ag-dd .ag-top-row .ag-cont-card {
+    box-sizing: border-box;
+    width: 100%;
+    height: 112px;
+    min-height: 112px;
+    padding: 12px 16px;
+    gap: 14px;
+    border-radius: 18px;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-top-row .ag-cont-card .ag-cont-open { gap: 16px; }
+  html[data-ag-color-mode] .ag-dd .ag-top-row .ag-cont-cover {
+    width: 86px;
+    height: 86px;
+    min-width: 86px;
+    flex: 0 0 86px;
+    border-radius: 12px;
+    object-fit: cover;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-top-row .ag-cont-meta { flex: 1; min-width: 0; }
+  html[data-ag-color-mode] .ag-dd .ag-top-row .ag-cont-meta strong { font-size: 18px; }
+  html[data-ag-color-mode] .ag-dd .ag-top-row .ag-hpl {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    justify-content: flex-start;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-hpl .ag-hpl-head {
+    min-height: 30px;
+    margin: 0 0 10px;
+    align-items: center;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-hpl .ag-hpl-head h2 {
+    margin: 0 !important;
+    font-size: 18px !important;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-hpl .ag-hpl-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    padding: 0;
+    overflow: visible;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-hpl .ag-hpl-tile {
+    width: 100%;
+    min-width: 0;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-hpl .ag-hpl-tile > .ag-hpl-cover {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 14px;
+    overflow: hidden;
+    object-fit: cover;
+  }
+  html[data-ag-color-mode] .ag-dd .ag-home-head { margin: 28px 0 10px; align-items: center; }
+  html[data-ag-color-mode] .ag-dd .ag-home-head .section-title { margin: 0 !important; font-size: 20px !important; }
+  html[data-ag-color-mode] .ag-dd .song-table.is-home { width: 100%; max-width: none; }
+  html[data-ag-color-mode] .ag-dd .song-table.is-home .song-row.is-home {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 62px;
+    min-height: 62px;
+    padding: 0 12px;
+    grid-template-columns: 32px 46px minmax(0, 3fr) minmax(0, 2fr) 52px 28px !important;
+    align-items: center;
+    column-gap: 14px;
+  }
+  html[data-ag-color-mode] .ag-dd .song-table.is-home .song-row.is-home :is(img, .song-cover) {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+  }
+  html[data-ag-color-mode] .ag-dd .song-table.is-home .song-title strong { font-size: 15px; }
+  html[data-ag-color-mode] .ag-dd .song-table.is-home .song-album { display: block; }
+  /* 没有「继续播放」时，歌单保持合适尺寸并排铺开 */
+  html[data-ag-color-mode] .ag-dd .ag-top-row:not(:has(.ag-cont)) .ag-hpl .ag-hpl-row {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 156px));
+  }
+}

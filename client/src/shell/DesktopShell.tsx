@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { PlayerPanel } from '../components/PlayerPanel';
 import { PlaylistBrowser } from '../components/PlaylistBrowser';
 import { SearchView } from '../components/SearchView';
@@ -598,56 +598,8 @@ export function DesktopShell() {
             >
               {!libraryEmpty && (
                 <>
-                  {effectiveHomeOrder(uiConfig.homeOrder)
-                    .filter((modId) => !uiConfig.homeHidden.includes(modId))
-                    .map((modId) => {
-                      if (modId === 'categories') {
-                        // BIB-45 r2 · 歌曲分类移出首页，保留在本地音乐页
-                        return null;
-                        return (
-                          <div key="home-categories" data-home-module="categories">
-                            <CategoryBar tracks={homeTracks} value={homeCategory} onChange={setHomeCategory} />
-                          </div>
-                        );
-                      }
-                      if (modId === 'smartPlaylists') {
-                        return (
-                          <div key="home-smartPlaylists" data-home-module="smartPlaylists">
-                            <SmartPlaylistSection />
-                          </div>
-                        );
-                      }
-                      if (modId === 'recent') {
-                        const topRecent = excludeContinue(recent.filter((t) => t.source !== 'showcase'), continueTarget).slice(0, 5);
-                        if (topRecent.length === 0) return null;
-                        return (
-                          <div key="home-recent" data-home-module="recent">
-                            <div className="ag-home-head">
-                              <h2 className="section-title">最近播放</h2>
-                              <button type="button" className="ag-home-more" onClick={() => { library.setPanel('none'); setCenter('recent'); }}>全部 ›</button>
-                            </div>
-                            <TrackRows home tracks={topRecent} onPlay={(index) => player.playQueue(topRecent, index)} />
-                          </div>
-                        );
-                      }
-                      if (modId === 'playlists') {
-                        // BIB-45 r2 · 我的歌单已移到顶部继续播放右侧
-                        return null;
-                        if (library.playlists.length === 0) return null;
-                        return (
-                          <div key="home-playlists" data-home-module="playlists">
-                            <h2 className="section-title">我的歌单</h2>
-                            <PlaylistGrid
-                              playlists={library.playlists}
-                              covers={covers}
-                              onOpen={(id) => { void library.selectPlaylist(id).then(() => setCenter('playlist')); }}
-                            />
-                          </div>
-                        );
-                      }
-                      return null;
-                    })}
                   {(() => {
+                    const localSection = (() => {
                     const localPreview = (() => {
                       const map = new Map<string, QueueItem>();
                       for (const t of [...locals.map(fromLocal), ...playlistSongs.filter((t) => t.source === 'local')]) {
@@ -670,10 +622,68 @@ export function DesktopShell() {
                           )}
                         </div>
                         <SplitStage enabled={isSplit}>
-                          <TrackRows home tracks={preview.slice(0, 5)} onPlay={(index) => player.playQueue(preview, index)} />
+                          <TrackRows home tracks={preview.slice(0, 8)} onPlay={(index) => player.playQueue(preview, index)} />
                         </SplitStage>
                         {loadNote && <p className="ag-home-note" role="status">{loadNote}</p>}
                       </div>
+                    );
+                  })();
+                    return (
+                      <>
+                  {effectiveHomeOrder(uiConfig.homeOrder)
+                    .filter((modId) => !uiConfig.homeHidden.includes(modId))
+                    .map((modId) => {
+                      if (modId === 'categories') {
+                        // BIB-45 r2 · 歌曲分类移出首页，保留在本地音乐页
+                        return null;
+                        return (
+                          <div key="home-categories" data-home-module="categories">
+                            <CategoryBar tracks={homeTracks} value={homeCategory} onChange={setHomeCategory} />
+                          </div>
+                        );
+                      }
+                      if (modId === 'smartPlaylists') {
+                        return (
+                          <div key="home-smartPlaylists" data-home-module="smartPlaylists">
+                            <SmartPlaylistSection />
+                          </div>
+                        );
+                      }
+                      if (modId === 'recent') {
+                        const topRecent = excludeContinue(recent.filter((t) => t.source !== 'showcase'), continueTarget).slice(0, 5);
+                        if (topRecent.length === 0) return <Fragment key="home-recent">{localSection}</Fragment>;
+                        return (
+                          <Fragment key="home-recent">
+                          <div data-home-module="recent">
+                            <div className="ag-home-head">
+                              <h2 className="section-title">最近播放</h2>
+                              <button type="button" className="ag-home-more" onClick={() => { library.setPanel('none'); setCenter('recent'); }}>全部 ›</button>
+                            </div>
+                            <TrackRows home tracks={topRecent} onPlay={(index) => player.playQueue(topRecent, index)} />
+                          </div>
+                          {localSection}
+                          </Fragment>
+                        );
+                      }
+                      if (modId === 'playlists') {
+                        // BIB-45 r2 · 我的歌单已移到顶部继续播放右侧
+                        return null;
+                        if (library.playlists.length === 0) return null;
+                        return (
+                          <div key="home-playlists" data-home-module="playlists">
+                            <h2 className="section-title">我的歌单</h2>
+                            <PlaylistGrid
+                              playlists={library.playlists}
+                              covers={covers}
+                              onOpen={(id) => { void library.selectPlaylist(id).then(() => setCenter('playlist')); }}
+                            />
+                          </div>
+                        );
+                      }
+                      return null;
+                    })}
+                        {(!effectiveHomeOrder(uiConfig.homeOrder).includes('recent') || uiConfig.homeHidden.includes('recent')) && localSection}
+                      </>
                     );
                   })()}
                 </>
