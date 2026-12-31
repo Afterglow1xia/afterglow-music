@@ -977,3 +977,23 @@ html[data-ag-color-mode='dark'] .ag-hpl-create input { background: rgba(255, 255
 @media (max-width: 760px) {
   .song-table.is-home .song-row.is-home > .song-album { display: none !important; }
 }
+
+/* ===== v0.5.11 ===== */
+/* 歌单详情行：行内「下一首播放」与 … 重复，收进「更多」菜单（深浅色一致） */
+.song-line.has-more .song-row .song-next { display: none !important; }
+.song-more-menu button.song-more-neutral { color: var(--ag-ink, #1e2230); }
+.song-more-menu button.song-more-neutral:hover { background: rgba(var(--ag-rgb), 0.08); }
+/* 手机首页：收紧区块间距，让「本地音乐」第一行在未滚动时完整露在迷你播放栏上方 */
+@media (max-width: 760px) {
+  .ag-mobile .m-page.ag-discover { gap: 10px; }
+}
+/* 手机首页：最近播放有 3 行时，也让「本地音乐」第一行在未滚动时完整露在迷你播放栏上方 */
+@media (max-width: 760px) {
+  .ag-mobile .ag-discover .ag-hpl.is-compact .ag-hpl-tile { flex-basis: 84px; width: 84px; }
+  .ag-mobile .ag-discover .ag-hpl.is-compact .ag-hpl-cover,
+  .ag-mobile .ag-discover .ag-hpl.is-compact .ag-hpl-tile > .ag-hpl-cover { width: 84px; height: 84px; }
+  .ag-mobile .ag-discover .song-table.is-home .song-row.is-home { height: 52px; min-height: 52px; }
+  .ag-mobile .ag-discover .ag-shelf-head { margin-bottom: 6px; }
+  .ag-mobile .ag-discover .ag-cont.is-compact { margin-top: 4px; }
+  .ag-mobile .ag-discover .ag-hpl.is-compact { margin-top: 4px; }
+}

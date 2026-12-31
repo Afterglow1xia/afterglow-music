@@ -440,16 +440,30 @@ function SmartScroll({ focus }: { focus: number }) {
 
 const MOBILE_SEARCH_HINT = '先添加音源，或播放本地音乐和歌单。';
 
+const mobileSearchMemory: {
+  query: string;
+  tracks: AggregatedTrack[];
+  noResult: boolean;
+  message: string;
+  playlistHits: { id: string; name: string; trackCount: number }[];
+} = { query: '', tracks: [], noResult: false, message: MOBILE_SEARCH_HINT, playlistHits: [] };
+
 function MobileSearch({ onAddSource, onImportLocal, onOpenPlaylist }: { onAddSource: () => void; onImportLocal: () => void; onOpenPlaylist: (id: string) => void }) {
   const library = useLibrary();
   const player = usePlayer();
-  const [query, setQuery] = useState('');
-  const [tracks, setTracks] = useState<AggregatedTrack[]>([]);
+  // v0.5.11 · 去本地音乐 / 歌单再回到搜索时，保留关键词和结果（组件会因切换页面被卸载）。
+  const [query, setQueryState] = useState(mobileSearchMemory.query);
+  const [tracks, setTracksState] = useState<AggregatedTrack[]>(mobileSearchMemory.tracks);
   const [loading, setLoading] = useState(false);
-  const [noResult, setNoResult] = useState(false);
-  const [message, setMessage] = useState(MOBILE_SEARCH_HINT);
-  const [playlistHits, setPlaylistHits] = useState<{ id: string; name: string; trackCount: number }[]>([]);
+  const [noResult, setNoResultState] = useState(mobileSearchMemory.noResult);
+  const [message, setMessageState] = useState(mobileSearchMemory.message);
+  const [playlistHits, setPlaylistHitsState] = useState<{ id: string; name: string; trackCount: number }[]>(mobileSearchMemory.playlistHits);
   const seq = useRef(0);
+  const setQuery = (value: string) => { mobileSearchMemory.query = value; setQueryState(value); };
+  const setTracks = (value: AggregatedTrack[]) => { mobileSearchMemory.tracks = value; setTracksState(value); };
+  const setNoResult = (value: boolean) => { mobileSearchMemory.noResult = value; setNoResultState(value); };
+  const setMessage = (value: string) => { mobileSearchMemory.message = value; setMessageState(value); };
+  const setPlaylistHits = (value: { id: string; name: string; trackCount: number }[]) => { mobileSearchMemory.playlistHits = value; setPlaylistHitsState(value); };
 
   // BIB-44 · 清空：回到初始状态，并让还在路上的旧请求作废（seq 不一致时结果会被丢弃）。
   function reset() {

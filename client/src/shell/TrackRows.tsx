@@ -257,6 +257,17 @@ export function TrackRows({
                   <button
                     type="button"
                     role="menuitem"
+                    className="song-more-neutral"
+                    onClick={() => {
+                      setMenuKey(null);
+                      player.playNext(track);
+                    }}
+                  >
+                    下一首播放
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => {
                       setMenuKey(null);
                       onRemove(track);

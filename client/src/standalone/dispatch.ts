@@ -21,6 +21,7 @@ import {
 import { phoneLyrics } from './phone-lyrics';
 import { phoneCustomLyrics, phoneSourceMeta, resolvePhoneCustomPlayback, searchPhoneCustomSources } from './phone-sources';
 import { matchesText } from './import-logic';
+import { reorderPlaylistTrackList } from './playlist-order';
 
 const PLAYLISTS = 'feimao.playlists.v1';
 const LOCAL = 'feimao.local.tracks';
@@ -365,6 +366,31 @@ export async function dispatchPhone(path: string, init?: RequestInit): Promise<u
     playlist.trackCount = playlist.tracks.length;
     savePlaylists(all);
     return { track, duplicate: false };
+  }
+  // v0.5.11 · 撤销「从歌单移除」后把歌曲放回原来的位置（与服务端 /tracks/reorder 一致）
+  const trackReorder = url.pathname.match(/^\/api\/playlists\/([^/]+)\/tracks\/reorder$/);
+  if (trackReorder && method === 'POST') {
+    const all = loadPlaylists();
+    const playlist = all.find((item) => item.id === trackReorder[1]);
+    if (!playlist) throw new Error('没有这个歌单');
+    const ids = Array.isArray(body.ids) ? (body.ids as unknown[]).filter((item): item is string => typeof item === 'string') : [];
+    playlist.tracks = reorderPlaylistTrackList(playlist.tracks, ids);
+    playlist.trackCount = playlist.tracks.length;
+    playlist.updatedAt = new Date().toISOString();
+    savePlaylists(all);
+    return { playlist };
+  }
+  // v0.5.11 · 手机端此前没有「从歌单移除单曲」接口，歌单详情的移除在 APK 里会失败
+  const trackRemove = url.pathname.match(/^\/api\/playlists\/([^/]+)\/tracks\/([^/]+)$/);
+  if (trackRemove && method === 'DELETE') {
+    const all = loadPlaylists();
+    const playlist = all.find((item) => item.id === trackRemove[1]);
+    if (!playlist) throw new Error('没有这个歌单');
+    playlist.tracks = playlist.tracks.filter((track) => track.id !== trackRemove[2]);
+    playlist.trackCount = playlist.tracks.length;
+    playlist.updatedAt = new Date().toISOString();
+    savePlaylists(all);
+    return { ok: true };
   }
   if (url.pathname === '/api/local/tracks') {
     return {

@@ -10,6 +10,7 @@ import {
   listPlaylists,
   removeTrack,
   renamePlaylist,
+  reorderPlaylistTracks,
   setSourceEnabled,
 } from '../api';
 import { preferredVariant } from '../format';
@@ -237,11 +238,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const ids = order.filter((id) => id !== track.id);
       ids.splice(Math.min(index, ids.length), 0, saved.track.id);
       try {
-        await fetch(`/api/playlists/${encodeURIComponent(playlistId)}/tracks/reorder`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ids }),
-        });
+        // 走统一请求层：手机 APK 里由 dispatchPhone 处理，网页里走服务端接口。
+        await reorderPlaylistTracks(playlistId, ids);
       } catch {
         /* 排序失败时歌曲仍已放回歌单末尾 */
       }

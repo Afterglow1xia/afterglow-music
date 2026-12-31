@@ -119,6 +119,14 @@ export function addTrack(
   });
 }
 
+export function reorderPlaylistTracks(id: string, ids: string[]): Promise<{ playlist: PlaylistDetail }> {
+  return request(`/api/playlists/${encodeURIComponent(id)}/tracks/reorder`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  });
+}
+
 export function removeTrack(playlistId: string, itemId: string): Promise<{ ok: boolean }> {
   return request(`/api/playlists/${playlistId}/tracks/${itemId}`, { method: 'DELETE' });
 }
