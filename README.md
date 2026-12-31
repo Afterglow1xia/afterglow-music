@@ -21,13 +21,13 @@
 
 ## 运行截图
 
-以下截图都是在 main 分支代码上真实运行应用后，用 **Playwright 浏览器模拟**（Chromium）截取的，**不是真机截图**：桌面端视口 1440×900，手机端视口 390×844（2 倍像素密度，模拟手机浏览器）。浅色使用应用自带的「经典白」主题，深色使用「暗夜黑」主题。测试音乐是本地生成的纯音调测试音频和内置试听曲，没有使用任何私人音乐。点击任意缩略图可查看原图。
+以下截图都是在 **v0.5.11** 代码上真实运行应用后，在**桌面 Chrome 浏览器模拟环境**（Playwright Chromium）下截取的，**不是原生 Android APK / 真机截图**：桌面端视口 1440×900，手机端视口 390×844（2 倍像素密度，模拟手机浏览器）。浅色使用应用自带的「经典白」主题，深色使用「暗夜黑」主题。测试音乐是本地生成的纯音调测试音频（配同名 `.lrc` 歌词）和内置试听曲，没有使用任何私人音乐。点击任意缩略图可查看原图。
 
-> 说明：播放页和歌词页都是纯享模式（Pure Mode）。手机上点底部迷你播放条会直接进入纯享模式；播放页截图把纯享模式切到了黑胶舞台，歌词页是默认的歌词舞台。纯享模式本身是深色电影感背景，所以浅色和深色主题下看起来接近。
+> 说明：手机上点底部迷你播放条会先打开常规播放页（含黑胶舞台、进度条与播放控制，右上角可一键进入纯享模式），桌面端点击底栏封面/歌名展开完整播放面板；歌词页截图为纯享模式（Pure Mode）的错落歌词舞台。播放舞台与纯享模式本身为深色电影感背景，所以浅色和深色主题下舞台区域视觉接近。
 
 ### 手机端改版前后对比
 
-左边是改版前（main 提交 `742ca0a`），右边是当前版本，使用相同的测试音乐、视口和播放状态。
+左边是改版前（v0.5.10，提交 `91a07bb`），右边是当前版本（v0.5.11），使用同一首歌（《凌晨三点的便利店》）、同一播放时间点（0:30）与同一视口宽度。
 
 | 页面 | 改版前 | 当前版本 |
 | --- | --- | --- |
@@ -36,7 +36,7 @@
 | 手机播放页（浅色） | <a href="docs/screenshots/latest/before/mobile-player-light-before.png"><img src="docs/screenshots/latest/before/mobile-player-light-before.png" width="240"></a> | <a href="docs/screenshots/latest/mobile-player-light.png"><img src="docs/screenshots/latest/mobile-player-light.png" width="240"></a> |
 | 手机播放页（深色） | <a href="docs/screenshots/latest/before/mobile-player-dark-before.png"><img src="docs/screenshots/latest/before/mobile-player-dark-before.png" width="240"></a> | <a href="docs/screenshots/latest/mobile-player-dark.png"><img src="docs/screenshots/latest/mobile-player-dark.png" width="240"></a> |
 
-桌面端改版前：[desktop-home-light](docs/screenshots/latest/before/desktop-home-light-before.png) · [desktop-home-dark](docs/screenshots/latest/before/desktop-home-dark-before.png) · [desktop-player-light](docs/screenshots/latest/before/desktop-player-light-before.png) · [desktop-player-dark](docs/screenshots/latest/before/desktop-player-dark-before.png)
+更多改版前对照（v0.5.10）：手机歌单 [浅色](docs/screenshots/latest/before/mobile-playlist-light-before.png) / [深色](docs/screenshots/latest/before/mobile-playlist-dark-before.png) · 手机设置 [浅色](docs/screenshots/latest/before/mobile-settings-light-before.png) / [深色](docs/screenshots/latest/before/mobile-settings-dark-before.png) · 桌面首页 [浅色](docs/screenshots/latest/before/desktop-home-light-before.png) / [深色](docs/screenshots/latest/before/desktop-home-dark-before.png) · 桌面播放页 [浅色](docs/screenshots/latest/before/desktop-player-light-before.png) / [深色](docs/screenshots/latest/before/desktop-player-dark-before.png) · 桌面歌单 [浅色](docs/screenshots/latest/before/desktop-playlist-light-before.png) / [深色](docs/screenshots/latest/before/desktop-playlist-dark-before.png) · 桌面设置 [浅色](docs/screenshots/latest/before/desktop-settings-light-before.png) / [深色](docs/screenshots/latest/before/desktop-settings-dark-before.png)
 
 ### 各页面
 
@@ -51,11 +51,15 @@
 
 ### 其他状态
 
-| 空资料库首页（桌面） | 空资料库首页（手机） | 搜索无结果（桌面） | 搜索无结果（手机） | 长歌名 + 底部迷你播放条（手机） |
-| --- | --- | --- | --- | --- |
-| <a href="docs/screenshots/latest/states/desktop-home-empty-light.png"><img src="docs/screenshots/latest/states/desktop-home-empty-light.png" width="300"></a> | <a href="docs/screenshots/latest/states/mobile-home-empty-light.png"><img src="docs/screenshots/latest/states/mobile-home-empty-light.png" width="160"></a> | <a href="docs/screenshots/latest/states/desktop-search-no-results-light.png"><img src="docs/screenshots/latest/states/desktop-search-no-results-light.png" width="300"></a> | <a href="docs/screenshots/latest/states/mobile-search-no-results-light.png"><img src="docs/screenshots/latest/states/mobile-search-no-results-light.png" width="160"></a> | <a href="docs/screenshots/latest/states/mobile-long-title-bottom-light.png"><img src="docs/screenshots/latest/states/mobile-long-title-bottom-light.png" width="160"></a> |
+| 空资料库首页（桌面） | 空资料库首页（手机） | 搜索无结果（桌面） | 搜索无结果（手机） |
+| --- | --- | --- | --- |
+| <a href="docs/screenshots/latest/states/desktop-home-empty-light.png"><img src="docs/screenshots/latest/states/desktop-home-empty-light.png" width="300"></a> | <a href="docs/screenshots/latest/states/mobile-home-empty-light.png"><img src="docs/screenshots/latest/states/mobile-home-empty-light.png" width="160"></a> | <a href="docs/screenshots/latest/states/desktop-search-no-results-light.png"><img src="docs/screenshots/latest/states/desktop-search-no-results-light.png" width="300"></a> | <a href="docs/screenshots/latest/states/mobile-search-no-results-light.png"><img src="docs/screenshots/latest/states/mobile-search-no-results-light.png" width="160"></a> |
 
-原图目录：[docs/screenshots/latest/](docs/screenshots/latest/)，本版本存档：[docs/screenshots/v0.5.10/](docs/screenshots/v0.5.10/)。截图脚本：[`scripts/capture-screenshots.mjs`](scripts/capture-screenshots.mjs)。
+| 导入失败提示（手机） | 320px 窄屏首页（手机） | 长歌名 + 底部迷你播放条（手机） |
+| --- | --- | --- |
+| <a href="docs/screenshots/latest/states/mobile-import-failure-light.png"><img src="docs/screenshots/latest/states/mobile-import-failure-light.png" width="160"></a> | <a href="docs/screenshots/latest/states/mobile-narrow-320-light.png"><img src="docs/screenshots/latest/states/mobile-narrow-320-light.png" width="160"></a> | <a href="docs/screenshots/latest/states/mobile-long-title-bottom-light.png"><img src="docs/screenshots/latest/states/mobile-long-title-bottom-light.png" width="160"></a> |
+
+原图目录：[docs/screenshots/latest/](docs/screenshots/latest/)，v0.5.11 存档：[docs/screenshots/v0.5.11/](docs/screenshots/v0.5.11/)（历史版本 [v0.5.10](docs/screenshots/v0.5.10/) 保留）。截图脚本：[`scripts/capture-screenshots.mjs`](scripts/capture-screenshots.mjs)。
 
 ## 能做什么
 
