@@ -4621,7 +4621,7 @@ html[data-ag-color-mode] .pfc-settings .pfc-pane {
 
 /* 主题选择：一行圆形色块 */
 html[data-ag-color-mode] :is(.pfc-settings .pf-theme-grid.pfc-theme-grid, .ag-customizer-drawer .zc-presets),
-html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid {
+html[data-ag-color-mode][data-ag-color-mode] .pf-theme-grid.pfc-theme-grid {
   display: flex !important;
   flex-wrap: nowrap !important;
   justify-content: space-between;
@@ -4636,7 +4636,7 @@ html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid 
 }
 html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid::-webkit-scrollbar { display: none; }
 html[data-ag-color-mode] :is(.pfc-settings .pf-theme-grid .pf-theme-card, .ag-customizer-drawer .zc-presets .zc-preset),
-html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid .pf-theme-card {
+html[data-ag-color-mode][data-ag-color-mode] .pf-theme-grid.pfc-theme-grid .pf-theme-card {
   box-sizing: border-box !important;
   flex: 1 0 44px !important;
   display: flex !important;
@@ -4995,7 +4995,7 @@ html[data-ag-color-mode] .ag-customizer-drawer .ag-cz-font-hint code {
 
 /* 整套主题：手机与桌面共用 7 个圆形预设 + 自定义主色（4 列 × 2 行，60px 列，16px 间距居中） */
 html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid,
-html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid {
+html[data-ag-color-mode][data-ag-color-mode] .pf-theme-grid.pfc-theme-grid {
   display: grid !important;
   grid-template-columns: repeat(4, 60px) !important;
   column-gap: 16px !important;
@@ -5009,7 +5009,7 @@ html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid 
   box-shadow: none !important;
 }
 html[data-ag-color-mode] :is(.pfc-settings, .ag-customizer-drawer) .pf-theme-grid.pfc-theme-grid > .pf-theme-card,
-html[data-ag-color-mode] html[data-ag-color-mode] .pf-theme-grid.pfc-theme-grid .pf-theme-card {
+html[data-ag-color-mode][data-ag-color-mode] .pf-theme-grid.pfc-theme-grid .pf-theme-card {
   box-sizing: border-box !important;
   position: relative;
   flex: 0 0 60px !important;
@@ -5298,4 +5298,50 @@ html[data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ll-opt, 
   .song-line.has-more .song-row.has-cat-pill {
     grid-template-columns: 40px minmax(0, 1fr) auto !important;
   }
+}
+
+/* ===== v0.5.11 final review adjustments ===== */
+html[data-ag-color-mode][data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg, .ag-cz-seg-2, .ag-cz-seg-3, .ag-cz-seg-4, .ca-pills, .pf-chip-row.pf-seg, .pfc-tabs),
+html[data-ag-color-mode][data-ag-color-mode] .ag-customizer-drawer .ag-cz-font-grid {
+  background: rgba(var(--ag-polish-text, 20, 24, 36), 0.05) !important;
+  border-radius: 10px !important;
+  padding: 3px !important;
+  box-sizing: border-box !important;
+}
+html[data-ag-color-mode='light'][data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg-btn.is-active, .ca-pill.on, .pf-chip-row.pf-seg .pf-chip.on, .pfc-tab.on) {
+  background: rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+html[data-ag-color-mode][data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-seg, .ag-cz-seg-2, .ag-cz-seg-3, .ag-cz-seg-4, .ca-pills, .pf-chip-row.pf-seg, .pfc-tabs) > :not(.is-active):not(.on) {
+  border: 0 !important;
+  outline: none;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-ag-color-mode][data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-pills {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  grid-auto-flow: column !important;
+}
+html[data-ag-color-mode][data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) .ca-pills > .ca-pill {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 2px !important;
+  grid-column: auto !important;
+}
+html[data-ag-color-mode][data-ag-color-mode] :is(.ag-customizer-drawer, .pfc-settings) :is(.ag-cz-toggles, .ag-cz-sliders-stack, .ag-cz-module-list, .ag-cz-mod-list, .ag-cz-nav-list) > * + * {
+  border-top: 1px solid rgba(var(--ag-polish-text, 20, 24, 36), 0.06) !important;
+}
+@media (max-width: 760px) {
+  html[data-ag-color-mode][data-ag-color-mode] .ag-customizer-backdrop,
+  html[data-ag-color-mode='light'][data-ag-color-mode][data-ag-color-mode] .ag-customizer-backdrop {
+    background: rgba(20, 16, 30, 0.16) !important;
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important;
+  }
+}
+html[data-ag-color-mode='light'][data-ag-color-mode][data-ag-color-mode] .ag-customizer-backdrop {
+  background: rgba(20, 16, 30, 0.16) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
